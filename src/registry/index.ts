@@ -7,6 +7,8 @@ import { knowledgeFeature } from '@/features/knowledge/manifest';
 import { reviewFeature } from '@/features/review/manifest';
 import { favoritesFeature } from '@/features/favorites/manifest';
 import { finalExamsFeature } from '@/features/final-exams/manifest';
+import { linearPracticeFeature } from '@/features/linear-practice/manifest';
+import { cetFeature } from '@/features/cet/manifest';
 import { statsFeature } from '@/features/stats/manifest';
 import { gpaFeature } from '@/features/gpa/manifest';
 import { offlineFeature } from '@/features/offline/manifest';
@@ -27,6 +29,8 @@ export const FEATURES: FeatureModule[] = [
   reviewFeature,
   favoritesFeature,
   finalExamsFeature,
+  linearPracticeFeature,
+  cetFeature,
   statsFeature,
   gpaFeature,
   offlineFeature,

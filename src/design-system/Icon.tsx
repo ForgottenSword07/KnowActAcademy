@@ -68,6 +68,21 @@ export function Icon({ name, size = 20, class: className = '' }: IconProps) {
           <path d="M14 2v6h6M8 13h8M8 17h6" />
         </svg>
       );
+    case 'headphones':
+      return (
+        <svg {...props}>
+          <path d="M4 13a8 8 0 0116 0" />
+          <rect x="3" y="13" width="4" height="7" rx="1.5" />
+          <rect x="17" y="13" width="4" height="7" rx="1.5" />
+        </svg>
+      );
+    case 'grid':
+      return (
+        <svg {...props}>
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <path d="M4 10h16M4 15h16M10 4v16" />
+        </svg>
+      );
     case 'history':
       return (
         <svg {...props}>

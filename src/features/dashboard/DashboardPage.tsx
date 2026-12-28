@@ -189,6 +189,8 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
           { label: '间隔复习', href: '#/spaced' },
           { label: '模拟考试', href: '#/exams' },
           { label: '历年真题', href: '#/final-exams' },
+          { label: '线代随机练习', href: '#/linear-practice' },
+          { label: '英语四六级', href: '#/cet' },
           { label: '错题回顾', href: '#/review' },
           { label: '我的收藏', href: '#/favorites' },
           { label: '学习资料', href: '#/knowledge' },

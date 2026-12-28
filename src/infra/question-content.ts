@@ -143,7 +143,10 @@ export async function hydrateQuestionMedia(container: HTMLElement): Promise<void
       if (fid) {
         try {
           const dataUrl = await loadNativeFigure(fid, undefined, fetch, nativeFigureChunk(raw));
-          if (img.isConnected) img.src = dataUrl;
+          if (img.isConnected) {
+            img.src = dataUrl;
+            img.dataset.invertDark = 'true';
+          }
         } catch {
           img.alt = img.alt || '插图加载失败';
         }

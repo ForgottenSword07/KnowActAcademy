@@ -15,6 +15,8 @@ export type IconName =
   | 'clock'
   | 'calendar'
   | 'fileText'
+  | 'headphones'
+  | 'grid'
   | 'history'
   | 'star'
   | 'starFill'
