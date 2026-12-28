@@ -1,6 +1,10 @@
 import type { FeatureModule, NavGroup, MobileTab } from './types';
 import { dashboardFeature } from '@/features/dashboard/manifest';
 import { practiceFeature } from '@/features/practice/manifest';
+import { knowledgeFeature } from '@/features/knowledge/manifest';
+import { reviewFeature } from '@/features/review/manifest';
+import { favoritesFeature } from '@/features/favorites/manifest';
+import { statsFeature } from '@/features/stats/manifest';
 import { gpaFeature } from '@/features/gpa/manifest';
 import { offlineFeature } from '@/features/offline/manifest';
 import { dataFeature } from '@/features/data/manifest';
@@ -9,11 +13,15 @@ import { preferencesFeature } from '@/features/preferences/manifest';
 /**
  * Single authoritative registry of all FeatureModules.
  * Adding a new feature in the future only requires creating its directory
- * and adding one entry here — navigation, routing, and search update automatically.
+ * and adding one entry here — navigation, routing, launcher, and search update automatically.
  */
 export const FEATURES: FeatureModule[] = [
   dashboardFeature,
   practiceFeature,
+  knowledgeFeature,
+  reviewFeature,
+  favoritesFeature,
+  statsFeature,
   gpaFeature,
   offlineFeature,
   dataFeature,

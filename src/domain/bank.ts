@@ -5,6 +5,8 @@ export {
   emptyState,
   upgradeBundledBank,
   stats,
+  dayKey,
+  textOnly,
   recordAttempt,
   judge,
   isScorable,

@@ -5,6 +5,7 @@ import type { NavGroup } from '@/registry/types';
 import { Icon } from '@/design-system/Icon';
 import { Button, IconButton } from '@/design-system/components';
 import { SearchDialog } from './SearchDialog';
+import { AppLauncherDialog } from './AppLauncherDialog';
 import { navigateTo } from './router';
 import { updateStudyState, type AppState } from '@/state/store';
 
@@ -18,6 +19,7 @@ export function AppShell({
   children: ComponentChildren;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [launcherOpen, setLauncherOpen] = useState(false);
   const active = matchFeature(routePath);
   const activeNavId = active.parentRouteId ?? active.id;
 
@@ -55,18 +57,22 @@ export function AppShell({
     <div class="min-h-dvh bg-surface text-on-surface flex flex-col lg:flex-row">
       {/* Desktop Navigation Rail / Drawer (pure MD3 surface container, zero glass/WebGL) */}
       <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-outline-variant/60 bg-surface-low px-3 py-4">
-        <a
-          href="#/"
-          class="mb-5 flex items-center gap-3 rounded-2xl px-2.5 py-2 hover:bg-surface-container transition-colors"
-        >
-          <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-on-primary text-[18px] font-bold">
-            知
-          </span>
-          <div class="min-w-0">
+        <div class="mb-5 flex items-center gap-2 px-1">
+          <IconButton
+            icon="apps"
+            label="打开全部功能入口"
+            active={launcherOpen}
+            onClick={() => setLauncherOpen(true)}
+            size={22}
+          />
+          <a
+            href="#/"
+            class="min-w-0 flex-1 rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
+          >
             <div class="truncate text-[15px] font-semibold leading-tight text-on-surface">知行学习</div>
             <div class="truncate text-[11px] text-on-surface-variant">MD3 模块化重构版</div>
-          </div>
-        </a>
+          </a>
+        </div>
 
         <nav aria-label="主导航" class="flex-1 overflow-y-auto space-y-5">
           {groups.map(group => {
@@ -136,10 +142,15 @@ export function AppShell({
       <div class="flex-1 min-w-0 flex flex-col">
         {/* Top App Bar */}
         <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface/95 px-4 lg:px-8 backdrop-blur-sm">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <a href="#/" class="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-on-primary text-[15px] font-bold">
-              知
-            </a>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <IconButton
+              icon="apps"
+              label="打开全部功能入口"
+              class="lg:hidden -ml-1.5"
+              active={launcherOpen}
+              onClick={() => setLauncherOpen(true)}
+              size={22}
+            />
             <span class="truncate text-[15px] font-semibold text-on-surface">{active.title}</span>
           </div>
 
@@ -247,6 +258,14 @@ export function AppShell({
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         appState={appState}
+        onNavigate={navigateTo}
+      />
+
+      <AppLauncherDialog
+        open={launcherOpen}
+        onClose={() => setLauncherOpen(false)}
+        appState={appState}
+        activeId={activeNavId}
         onNavigate={navigateTo}
       />
     </div>

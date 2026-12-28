@@ -183,6 +183,26 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
         </section>
       )}
 
+      {/* Quick Links */}
+      <section class="flex flex-wrap gap-2.5" aria-label="常用入口">
+        {[
+          { label: '错题回顾', href: '#/review' },
+          { label: '我的收藏', href: '#/favorites' },
+          { label: '学习资料', href: '#/knowledge' },
+          { label: '学习统计', href: '#/stats' },
+          { label: 'GPA 计算器', href: '#/gpa' },
+          { label: '数据与备份', href: '#/data' },
+        ].map(link => (
+          <a
+            key={link.href}
+            href={link.href}
+            class="md-press inline-flex items-center rounded-full border border-outline-variant/70 bg-surface-lowest px-4 py-2 text-[13px] font-medium text-on-surface hover:bg-surface-container"
+          >
+            {link.label}
+          </a>
+        ))}
+      </section>
+
       {/* Bank Metadata Footer */}
       {totalCounts.total > 0 && (
         <p class="text-[12px] text-on-surface-variant px-1">{questionCountDescription(bank.questions)}</p>

@@ -41,20 +41,28 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
 
   const subjectId = query.get('subject') || bank.subjects?.[0]?.id || '';
   const chapterId = query.get('chapter') || '';
+  const idsParam = query.get('ids') || '';
+  const explicitIds = useMemo(
+    () => idsParam.split(',').map(s => s.trim()).filter(id => id && bankIndex.questions.has(id)),
+    [idsParam, bankIndex],
+  );
   const subject = useMemo(
     () => bank.subjects?.find((s: any) => s.id === subjectId) ?? bank.subjects?.[0],
     [bank.subjects, subjectId],
   );
   const chapters = useMemo(() => topLevelChapters(subject), [subject]);
 
-  // Build candidate question ID pool (chapterQuestions already includes descendant sections)
+  // Build candidate question ID pool (explicit `?ids=` takes priority, else chapter/subject)
   const pool = useMemo(() => {
+    if (explicitIds.length) {
+      return explicitIds.map(id => bankIndex.questions.get(id)).filter(Boolean);
+    }
     if (!subject) return [];
     if (chapterId) {
       return bankIndex.chapterQuestions?.get(subject.id)?.get(chapterId) ?? [];
     }
     return bankIndex.subjectQuestions?.get(subject.id) ?? [];
-  }, [bankIndex, subject, chapterId]);
+  }, [explicitIds, bankIndex, subject, chapterId]);
 
   const [sessionIdx, setSessionIdx] = useState(0);
   const [question, setQuestion] = useState<any>(null);
@@ -69,15 +77,18 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
   const [answeredCount, setAnsweredCount] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
 
-  // Sample up to 10 questions deterministically per scope change
-  const sessionIds = useMemo(() => pool.slice(0, 10).map((q: any) => q.id), [pool]);
+  // Sample up to 10 questions (or use full explicit list up to 20)
+  const sessionIds = useMemo(
+    () => (explicitIds.length ? pool.slice(0, 20) : pool.slice(0, 10)).map((q: any) => q.id),
+    [explicitIds.length, pool],
+  );
 
   useEffect(() => {
     setSessionIdx(0);
     setSessionDone(false);
     setAnsweredCount(0);
     setCorrectCount(0);
-  }, [subjectId, chapterId]);
+  }, [subjectId, chapterId, idsParam]);
 
   const currentId = sessionIds[sessionIdx];
 
@@ -342,10 +353,37 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
         </Card>
       ) : (
         <Card padding="lg" class="space-y-5">
-          <div class="flex flex-wrap items-center gap-2">
-            <Chip tone="primary">{question.type === 'multiple' ? '多选题' : question.type === 'fill' ? '填空题' : question.type === 'solution' ? '解答题' : '单选题'}</Chip>
-            {question.difficulty && <Chip>{question.difficulty}</Chip>}
-            {question.id && <span class="text-[11px] font-mono text-on-surface-variant">{question.id}</span>}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <Chip tone="primary">{question.type === 'multiple' ? '多选题' : question.type === 'fill' ? '填空题' : question.type === 'solution' ? '解答题' : '单选题'}</Chip>
+              {question.difficulty && <Chip>{question.difficulty}</Chip>}
+              {question.id && <span class="text-[11px] font-mono text-on-surface-variant">{question.id}</span>}
+            </div>
+            {(() => {
+              const isFav = (state.favorites ?? []).includes(question.id);
+              return (
+                <Button
+                  variant={isFav ? 'tonal' : 'outlined'}
+                  size="sm"
+                  icon={isFav ? 'bookmarkFill' : 'bookmark'}
+                  onClick={() => {
+                    updateStudyState(
+                      prev => {
+                        const list = prev.favorites ?? [];
+                        const next = list.includes(question.id)
+                          ? list.filter((id: string) => id !== question.id)
+                          : [...list, question.id];
+                        return { ...prev, favorites: next };
+                      },
+                      { immediate: true },
+                    );
+                    showToast(isFav ? '已取消收藏' : '已加入收藏');
+                  }}
+                >
+                  {isFav ? '已收藏' : '收藏'}
+                </Button>
+              );
+            })()}
           </div>
 
           <div class="text-[16px] leading-relaxed text-on-surface">
@@ -485,6 +523,32 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                       不会做
                     </Button>
                   </div>
+                )}
+                {feedback.correct === true && state.mistakes?.[question.id] && !state.mistakes[question.id].resolved && (
+                  <Button
+                    variant="tonal"
+                    size="sm"
+                    icon="check"
+                    onClick={() => {
+                      updateStudyState(
+                        prev => ({
+                          ...prev,
+                          mistakes: {
+                            ...(prev.mistakes ?? {}),
+                            [question.id]: {
+                              ...prev.mistakes[question.id],
+                              resolved: true,
+                              resolvedAt: Date.now(),
+                            },
+                          },
+                        }),
+                        { immediate: true },
+                      );
+                      showToast('已标记为掌握');
+                    }}
+                  >
+                    标记已掌握
+                  </Button>
                 )}
               </div>
 

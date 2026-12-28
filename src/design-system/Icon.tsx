@@ -21,6 +21,52 @@ export function Icon({ name, size = 20, class: className = '' }: IconProps) {
   };
 
   switch (name) {
+    case 'apps':
+      /* Material Icons: apps (e5c3) */
+      return (
+        <svg {...props} stroke="none" fill="currentColor">
+          <path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z" />
+        </svg>
+      );
+    case 'bookmark':
+      return (
+        <svg {...props}>
+          <path d="M6 4a2 2 0 012-2h8a2 2 0 012 2v17l-6-4-6 4V4z" />
+        </svg>
+      );
+    case 'bookmarkFill':
+      return (
+        <svg {...props} fill="currentColor">
+          <path d="M6 4a2 2 0 012-2h8a2 2 0 012 2v17l-6-4-6 4V4z" />
+        </svg>
+      );
+    case 'chart':
+      return (
+        <svg {...props}>
+          <path d="M4 20h16" />
+          <path d="M7 16v-5M12 16V8M17 16v-8" />
+        </svg>
+      );
+    case 'history':
+      return (
+        <svg {...props}>
+          <path d="M3 12a9 9 0 103-6.7L3 8" />
+          <path d="M3 3.5V8h4.5" />
+          <path d="M12 7.5v4.5l3 2" />
+        </svg>
+      );
+    case 'star':
+      return (
+        <svg {...props}>
+          <path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z" />
+        </svg>
+      );
+    case 'starFill':
+      return (
+        <svg {...props} fill="currentColor">
+          <path d="M12 3l2.8 5.6 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.1l1.1-6.2L3 9.5l6.2-.9L12 3z" />
+        </svg>
+      );
     case 'home':
       return (
         <svg {...props}>

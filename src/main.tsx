@@ -75,7 +75,7 @@ function App() {
       <div class="py-12 text-center text-[14px] text-on-surface-variant">页面加载中…</div>
     );
   } else {
-    content = <Page query={route.query} navigate={navigateTo} />;
+    content = <Page path={route.path} query={route.query} navigate={navigateTo} />;
   }
 
   return (

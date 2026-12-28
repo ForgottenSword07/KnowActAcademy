@@ -5,9 +5,16 @@ export type NavGroup = 'study' | 'review' | 'manage';
 export type MobileTab = 'dashboard' | 'practice' | 'knowledge' | 'account';
 
 export type IconName =
+  | 'apps'
   | 'home'
   | 'play'
   | 'book'
+  | 'bookmark'
+  | 'bookmarkFill'
+  | 'chart'
+  | 'history'
+  | 'star'
+  | 'starFill'
   | 'calculate'
   | 'database'
   | 'download'
@@ -40,6 +47,7 @@ export interface SearchItem {
 }
 
 export interface FeaturePageProps {
+  path: string;
   query: URLSearchParams;
   navigate: (href: string) => void;
 }
