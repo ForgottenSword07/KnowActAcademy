@@ -6,7 +6,7 @@
 
 **行是知之始，知是行之成。**
 
-高等数学 · 线性代数 · 英语四六级
+高等数学 · 线性代数 · 普通化学 · 英语四六级
 
 [进入学习](https://pilotmiku.github.io/KnowActAcademy/#/) · [开始练题](https://pilotmiku.github.io/KnowActAcademy/#/practice) · [查找期末真题](https://pilotmiku.github.io/KnowActAcademy/#/final-exams) · [English](README.en.md)
 
@@ -25,6 +25,7 @@
 | 找出考试前最需要补的内容 | 在[备考模式](https://pilotmiku.github.io/KnowActAcademy/#/prepare)选章测评，再到[复习日历](https://pilotmiku.github.io/KnowActAcademy/#/calendar)设置考试日期和每天可用的时间。 |
 | 重练做错的题 | 到[错题本](https://pilotmiku.github.io/KnowActAcademy/#/review)按章节或错因筛选，也可以打开[间隔复习](https://pilotmiku.github.io/KnowActAcademy/#/spaced)查看到期题目。 |
 | 考前练一套卷 | 在[历年期末真题](https://pilotmiku.github.io/KnowActAcademy/#/final-exams)按学年查找东北大学试卷，或用[模拟考试](https://pilotmiku.github.io/KnowActAcademy/#/exams)按章节配比组卷。 |
+| 练普通化学 | 在[题库练习](https://pilotmiku.github.io/KnowActAcademy/#/practice?subject=chemistry)选择「普通化学」，按章节练习 302 道解答题，对照参考推导自评。 |
 | 练听力、读真题 | 到[英语四六级](https://pilotmiku.github.io/KnowActAcademy/#/cet)选择四级或六级，查看历年真题、听力和笔记。 |
 | 查公式、看例题 | 在[学习资料](https://pilotmiku.github.io/KnowActAcademy/#/knowledge)查找小节知识卡，或阅读习概、编程等课程资料。 |
 | 计算学期绩点 | 在[GPA 计算器](https://pilotmiku.github.io/KnowActAcademy/#/gpa)输入成绩与学分，计算加权平均绩点。 |
@@ -69,6 +70,8 @@
 
 仅供查阅的 45 条记录存在内容缺损或答案待核实的情况，不计入评分、掌握度和复习计划。全库已做一致性扫描，仍有部分公式转写待校对，多数答案尚未独立复算。
 
+**普通化学**以课程包形式单独收录：从 328 条原始记录中复核出 302 道解答题，覆盖 13 章。参考答案为 AI 推导，页面会明确标注，请对照教材核实。加上普通化学后，网站共收录 8,727 道题。
+
 发现问题时，可以在[题目质量与纠错](https://pilotmiku.github.io/KnowActAcademy/#/quality)查看核对情况。向项目反馈时，请附上题号、具体疑点和推导或原卷截图，方便复核。
 
 [分章题量](docs/QUESTION_COUNTS.md) · [难度评级](docs/QUESTION_DIFFICULTY.md) · [逐题扫描报告](docs/QUESTION_AUDIT.md) · [独立复算报告](docs/INDEPENDENT_RECOMPUTE.md) · [公式与重复题复核](docs/TRANSCRIPTION_DUPLICATES.md)
@@ -97,6 +100,7 @@ npm run dev
 npm run check:bank
 npm test
 npm run test:python
+npm run typecheck
 npm run build
 npm run verify
 npx playwright install chromium webkit
@@ -110,10 +114,26 @@ npm run test:browser
 </details>
 
 <details>
+<summary>预览新版界面（开发中）</summary>
+
+新版界面基于 Preact、TypeScript、Tailwind CSS 和 Vite，源码位于 `src/`。线上网站和 `npm run build` 仍使用当前界面。
+
+```sh
+npm run build        # 先生成题库等静态数据
+npm run dev:web      # Vite 开发服务器，支持热更新
+npm run build:next   # 用新版界面构建 _site/，随后可运行 npm run dev 与 npm run verify
+```
+
+备考模式、复习日历和题目质量页尚未迁移到新版界面。架构、兼容约束和迁移进度见[前端架构与维护指南](docs/FRONTEND_ARCHITECTURE.md)。
+
+</details>
+
+<details>
 <summary>维护题库与线代出题引擎</summary>
 
 - 运行 `python3 scripts/count_questions.py --check` 核对题量，运行 `python3 scripts/question_difficulty.py` 更新难度初评。
 - 修改 `data/readable-formulas.json` 后运行 `python3 scripts/readable_formulas.py`。原件与转写流程见[题库转写说明](docs/题库转写说明.md)和[原件归档登记](data/archived-math-sources.json)。
+- 导入或更新课程包：`python3 scripts/import_course_pack.py <源目录> --id chemistry --symbol C`，格式与合并规则见[课程包导入与维护](docs/COURSE_PACKS.md)。
 - 线代随机练习按需加载仓库内的 WebAssembly。升级 [NEUMathe la-dsl](https://github.com/neumathe/la-dsl/tree/2024e000c37941aeb08973da42d5629d42865cf6) 时，先更新 [Go 依赖](tools/la-dsl-web/go.mod)和校验文件，再使用 Go 1.25.8 重建并验证。
 
 ```sh
@@ -123,7 +143,7 @@ npx playwright install chromium
 npm run test:browser -- linear-practice-browser
 ```
 
-[开发与实现记录](docs/REVIEW.md) · [Markdown 题库](question-bank-markdown/) · [逐题 Markdown 下载](question-bank-markdown/逐题Markdown.zip)
+[文档索引](docs/README.md) · [开发与实现记录](docs/REVIEW.md) · [Markdown 题库](question-bank-markdown/) · [逐题 Markdown 下载](question-bank-markdown/逐题Markdown.zip)
 
 </details>
 

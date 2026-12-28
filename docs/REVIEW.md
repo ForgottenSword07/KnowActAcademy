@@ -1,5 +1,21 @@
 # 知行学习迁移复审
 
+## 2026-12-28 前端模块化重构（预览）
+
+新增 Preact + TypeScript + Tailwind CSS v4 + Vite 前端（`src/`），以 MD3 设计令牌替代旧版补丁 CSS 和 WebGL 液态玻璃，不做 UA 嗅探。15 个功能页以懒加载 `FeatureModule` 注册在 `src/registry/index.ts`：学习概览、刷题练习、间隔复习、模拟考试、学习资料、错题回顾、我的收藏、历年真题、线代随机练习、英语四六级、学习统计、GPA 计算器、离线题库、数据与备份、偏好设置。存储库名、IndexedDB 结构、离线协议与三种备份格式均与旧版兼容，判分和复习算法通过 `@legacy/*.mjs` 直接复用。
+
+`npm run build:next` 先运行 `vite build`，再由 `build_static.py --web-dist .vite-dist` 用新版前端替换 `dist/` 根目录的旧前端文件；`verify_site.py` 校验 Vite 文件齐全且没有旧前端残留。默认构建与 GitHub Pages 部署仍使用旧版前端；备考模式、复习日历、题目质量、题库管理、章节速查尚未迁移。详见[前端架构与维护指南](FRONTEND_ARCHITECTURE.md)。
+
+提交 `7e45301` 误删根目录 `未完成任务清单.md`（2026-12-13 已完成事项），可用 `git checkout 7e45301~1 -- 未完成任务清单.md` 恢复。
+
+验证：`npm run typecheck`、194 项 Node 单元测试、57 项 Python 测试、`build:next` 与静态校验通过（8,727 题、40,879 张共享插图、38 份知识资料、454 份四六级资料、20 个 Vite 文件）；桌面 1280×820 与移动 390×844 人工实测 15 个功能页，控制台无错误。现有 Playwright 用例只覆盖旧版界面。
+
+## 2026-12-28 课程包：普通化学
+
+新增课程包机制：`scripts/import_course_pack.py` 把外部练习库（`meta.json`、`taxonomy.json`、`questions.jsonl`、`assets/`）转为 `data/packs/<id>/pack.json`，校验通过才替换旧包；`scripts/course_packs.py` 在构建时合并进站点题库，生成新的 `pdf-` 版本号并保留主库 `sourceRevision`，插图发布到 `course-pack-assets/` 并纳入离线清单。
+
+导入普通化学（课程代码 019165）：源记录 328 条，隔离 26 条，并入 302 道解答题，13 章 41 个知识节点、9 张插图。答案均为 AI 参考推导，界面明确标注。数学主库 8,425 条记录及其证据、难度和审计口径不变；合并后站点索引 8,727 条。选择题导入保留选项 ID 与判分值，无效答案会中止导入。详见[课程包导入与维护](COURSE_PACKS.md)。
+
 ## 2026-12-16 公式与重复题复核
 
 对照原图转写泰勒公式应用补充第 4 题的题干、四个选项和解析，极限为 $1/2$，对应 C。历史筛查的 47 个候选均与本次复算结果一致。具体范围见[复算报告](INDEPENDENT_RECOMPUTE.md)。本次没有更改题库答案、评分资格或全站编辑证据状态。

@@ -25,11 +25,14 @@ KnowAct Academy is a browser-based study app inspired by neumath. Most questions
 | [Past finals](https://pilotmiku.github.io/KnowActAcademy/#/final-exams) | Browse 41 Northeastern University papers by subject and year. Compare typeset formulas with scans and reference answers. |
 | [Exam prep](https://pilotmiku.github.io/KnowActAcademy/#/prepare) | Choose chapters, diagnose weak areas and revisit earlier mistakes. |
 | [Review calendar](https://pilotmiku.github.io/KnowActAcademy/#/calendar) | Set an exam date and daily study budget to schedule new questions and spaced review. |
+| [General chemistry](https://pilotmiku.github.io/KnowActAcademy/#/practice?subject=chemistry) | Work through 302 written-response questions across 13 chapters and check your work against reference derivations. |
 | [CET-4 and CET-6](https://pilotmiku.github.io/KnowActAcademy/#/cet) | Read past papers, practice listening and review notes. |
 | [Study materials](https://pilotmiku.github.io/KnowActAcademy/#/knowledge) | Find section summaries, formulas and examples, or resume reading course notes. |
 | [GPA calculator](https://pilotmiku.github.io/KnowActAcademy/#/gpa) | Enter grades and credits to calculate a weighted GPA. |
 
-The fixed bank contains **8,425 records**, of which **8,380 are gradable**. Generated exercises and past exam papers are counted separately. [Question counts by chapter](docs/QUESTION_COUNTS.md)
+The fixed calculus and linear algebra bank contains **8,425 records**, of which **8,380 are gradable**. Generated exercises and past exam papers are counted separately. [Question counts by chapter](docs/QUESTION_COUNTS.md)
+
+**General chemistry** is included as a separate course pack: 302 questions reviewed from 328 source records. Its reference answers are AI-derived and labeled as such, so check them against your textbook. With chemistry, the site contains **8,727 questions** in total.
 
 ![KnowAct Academy website preview](docs/images/preview.png)
 
@@ -82,6 +85,7 @@ npm run test:browser -- linear-practice-browser
 npm run check:bank
 npm test
 npm run test:python
+npm run typecheck
 npm run build
 npm run verify
 npx playwright install chromium webkit
@@ -89,6 +93,22 @@ npm run test:browser
 ```
 
 Test reports and screenshots are saved in the ignored `artifacts/` directory. Pull requests run the checks. Successful checks on the main branch trigger deployment to GitHub Pages.
+
+### Previewing the new interface
+
+A new interface built with Preact, TypeScript, Tailwind CSS and Vite lives in `src/`. The live site and `npm run build` still use the current interface.
+
+```sh
+npm run build        # generate the static question data first
+npm run dev:web      # Vite dev server with hot reload
+npm run build:next   # build _site/ with the new interface, then npm run dev / npm run verify
+```
+
+Exam prep, the review calendar and the question quality page have not been migrated yet. See the [frontend architecture guide](docs/FRONTEND_ARCHITECTURE.md) (Chinese) for structure, compatibility rules and migration status.
+
+### Course packs
+
+Non-math subjects are imported as course packs with `python3 scripts/import_course_pack.py <source-dir> --id chemistry --symbol C`. See the [course pack guide](docs/COURSE_PACKS.md) (Chinese).
 
 ## Data and backups
 
@@ -108,7 +128,8 @@ Backups include personal corrections, notes, exam templates and reading history.
 
 ## Project documentation
 
-- [Development and implementation notes](docs/REVIEW.md)
+- [Documentation index](docs/README.md) · [Development and implementation notes](docs/REVIEW.md)
+- [Frontend architecture](docs/FRONTEND_ARCHITECTURE.md) · [Course packs](docs/COURSE_PACKS.md)
 - [Deploying the sync backend](backend/README.md)
 - [Question transcription and source recovery](docs/题库转写说明.md) · [Source archive registry](data/archived-math-sources.json)
 - [Markdown question bank](question-bank-markdown/) · [Download individual questions in Markdown](question-bank-markdown/逐题Markdown.zip)
