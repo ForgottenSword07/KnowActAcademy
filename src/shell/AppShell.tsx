@@ -62,7 +62,6 @@ export function AppShell({
             class="min-w-0 flex-1 rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
           >
             <div class="truncate text-[15px] font-semibold leading-tight text-on-surface">知行学习</div>
-            <div class="truncate text-[11px] text-on-surface-variant">MD3 模块化重构版</div>
           </a>
         </div>
 
