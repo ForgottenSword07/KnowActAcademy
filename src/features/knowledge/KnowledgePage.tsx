@@ -184,6 +184,17 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
     });
   }, [bundle, selectedGroup, onlyFav, keyword, state.knowledgeFavorites]);
 
+  const groupedFilteredArticles = useMemo(() => {
+    if (selectedGroup) return [];
+    const visibleIds = new Set(filteredArticles.map(article => article.id));
+    return groups
+      .map(group => ({
+        ...group,
+        articles: group.articles.filter(article => visibleIds.has(article.id)),
+      }))
+      .filter(group => group.articles.length > 0);
+  }, [groups, filteredArticles, selectedGroup]);
+
   if (error) {
     return (
       <div class="space-y-4">
@@ -218,6 +229,30 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
 
   const readSet = new Set<string>(state.knowledgeRead ?? []);
   const favSet = new Set<string>(state.knowledgeFavorites ?? []);
+
+  const renderArticleCard = (article: KnowledgeArticle) => {
+    const TitleTag = selectedGroup ? 'h2' : 'h3';
+    return (
+      <a
+        key={article.id}
+        href={`#/knowledge/${encodeURIComponent(article.id)}`}
+        class="md-press flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 hover:bg-surface-container transition-colors"
+      >
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <Chip>{article.category || '资料'}</Chip>
+            {readSet.has(article.id) && <Chip tone="success">已读</Chip>}
+            {favSet.has(article.id) && <Chip tone="warning">收藏</Chip>}
+          </div>
+          <TitleTag class="text-[15px] font-semibold text-on-surface leading-snug">{article.title}</TitleTag>
+        </div>
+        <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
+          <span>{article.minutes ? `约 ${article.minutes} 分钟` : '阅读资料'}</span>
+          <Icon name="arrowRight" size={15} />
+        </div>
+      </a>
+    );
+  };
 
   return (
     <div class="space-y-6 md-enter">
@@ -278,27 +313,31 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
         <Card>
           <p class="py-8 text-center text-[14px] text-on-surface-variant">未找到匹配的学习资料。</p>
         </Card>
-      ) : (
+      ) : selectedGroup ? (
         <div class="grid gap-3 sm:grid-cols-2">
-          {filteredArticles.map(article => (
-            <a
-              key={article.id}
-              href={`#/knowledge/${encodeURIComponent(article.id)}`}
-              class="md-press flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 hover:bg-surface-container transition-colors"
-            >
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <Chip>{article.category || '资料'}</Chip>
-                  {readSet.has(article.id) && <Chip tone="success">已读</Chip>}
-                  {favSet.has(article.id) && <Chip tone="warning">收藏</Chip>}
+          {filteredArticles.map(renderArticleCard)}
+        </div>
+      ) : (
+        <div class="space-y-6">
+          {groupedFilteredArticles.map(group => (
+            <section key={group.id} class="space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 min-w-0">
+                  <h2 class="text-[16px] font-semibold tracking-tight text-on-surface truncate">
+                    {group.name}
+                  </h2>
+                  <span class="shrink-0 rounded-full bg-surface-container px-2 py-0.5 text-[12px] font-medium text-on-surface-variant">
+                    {group.articles.length}
+                  </span>
                 </div>
-                <h2 class="text-[15px] font-semibold text-on-surface leading-snug">{article.title}</h2>
+                <Button variant="text" size="sm" onClick={() => setSelectedGroup(group.id)}>
+                  仅看此类
+                </Button>
               </div>
-              <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
-                <span>{article.minutes ? `约 ${article.minutes} 分钟` : '阅读资料'}</span>
-                <Icon name="arrowRight" size={15} />
+              <div class="grid gap-3 sm:grid-cols-2">
+                {group.articles.map(renderArticleCard)}
               </div>
-            </a>
+            </section>
           ))}
         </div>
       )}
