@@ -141,7 +141,12 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
   const [error, setError] = useState('');
   const [keyword, setKeyword] = useState('');
   const [selectedGroup, setSelectedGroup] = useState(query.get('group') || '');
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [onlyFav, setOnlyFav] = useState(false);
+
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
 
   // Support deep link `#/knowledge/<articleId>`
   const articleIdFromHash = useMemo(() => {
@@ -319,26 +324,52 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
         </div>
       ) : (
         <div class="space-y-6">
-          {groupedFilteredArticles.map(group => (
-            <section key={group.id} class="space-y-3">
-              <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2 min-w-0">
-                  <h2 class="text-[16px] font-semibold tracking-tight text-on-surface truncate">
-                    {group.name}
-                  </h2>
-                  <span class="shrink-0 rounded-full bg-surface-container px-2 py-0.5 text-[12px] font-medium text-on-surface-variant">
-                    {group.articles.length}
-                  </span>
+          {groupedFilteredArticles.map(group => {
+            const isCollapsed = Boolean(collapsedGroups[group.id]);
+            return (
+              <section key={group.id} class="space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleGroup(group.id)}
+                    class="md-press flex items-center gap-2 min-w-0 rounded-full py-1 pr-2 text-left cursor-pointer hover:bg-surface-container transition-colors"
+                  >
+                    <svg
+                      width={18}
+                      height={18}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width={1.9}
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden={true}
+                      class={`shrink-0 text-on-surface-variant transition-transform duration-200 motion-reduce:transition-none ${
+                        isCollapsed ? '-rotate-90' : 'rotate-0'
+                      }`}
+                    >
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                    <h2 class="text-[16px] font-semibold tracking-tight text-on-surface truncate">
+                      {group.name}
+                    </h2>
+                    <span class="shrink-0 rounded-full bg-surface-container px-2 py-0.5 text-[12px] font-medium text-on-surface-variant">
+                      {group.articles.length}
+                    </span>
+                  </button>
+                  <Button variant="text" size="sm" onClick={() => setSelectedGroup(group.id)}>
+                    仅看此类
+                  </Button>
                 </div>
-                <Button variant="text" size="sm" onClick={() => setSelectedGroup(group.id)}>
-                  仅看此类
-                </Button>
-              </div>
-              <div class="grid gap-3 sm:grid-cols-2">
-                {group.articles.map(renderArticleCard)}
-              </div>
-            </section>
-          ))}
+                {!isCollapsed && (
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    {group.articles.map(renderArticleCard)}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
     </div>
