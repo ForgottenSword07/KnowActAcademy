@@ -6,8 +6,10 @@ import { Icon } from '@/design-system/Icon';
 import { Button, IconButton } from '@/design-system/components';
 import { SearchDialog } from './SearchDialog';
 import { AppLauncherDialog } from './AppLauncherDialog';
+import { ThemeMenu } from './ThemeMenu';
 import { navigateTo } from './router';
 import { updateStudyState, type AppState } from '@/state/store';
+import type { ThemeChoice } from '@/infra/preferences';
 
 export function AppShell({
   appState,
@@ -34,21 +36,11 @@ export function AppShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const cycleTheme = () => {
-    const order = ['system', 'light', 'dark'] as const;
-    const currentTheme = appState.state?.theme || 'system';
-    const next = order[(order.indexOf(currentTheme) + 1) % order.length];
+  const setTheme = (next: ThemeChoice) => {
     updateStudyState(prev => ({ ...prev, theme: next }), { immediate: true });
   };
 
-  const themeIcon =
-    appState.state?.theme === 'dark' ? 'moon' : appState.state?.theme === 'light' ? 'sun' : 'monitor';
-  const themeLabel =
-    appState.state?.theme === 'dark'
-      ? '主题：深色'
-      : appState.state?.theme === 'light'
-        ? '主题：浅色'
-        : '主题：跟随系统';
+  const currentTheme: ThemeChoice = appState.state?.theme || 'system';
 
   const groups: NavGroup[] = ['study', 'review', 'manage'];
   const mobileTabs = mobileTabFeatures();
@@ -134,7 +126,7 @@ export function AppShell({
                   ? '保存失败'
                   : '已保存在本地'}
           </div>
-          <IconButton icon={themeIcon} label={themeLabel} onClick={cycleTheme} />
+          <ThemeMenu value={currentTheme} onChange={setTheme} placement="top-end" />
         </div>
       </aside>
 
@@ -165,7 +157,7 @@ export function AppShell({
               <kbd class="ml-1 rounded bg-surface-high px-1.5 py-0.5 text-[11px] font-mono">⌘K</kbd>
             </button>
             <IconButton icon="search" label="搜索" class="sm:hidden" onClick={() => setSearchOpen(true)} />
-            <IconButton icon={themeIcon} label={themeLabel} class="lg:hidden" onClick={cycleTheme} />
+            <ThemeMenu value={currentTheme} onChange={setTheme} placement="bottom-end" />
           </div>
         </header>
 
