@@ -186,6 +186,9 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
       {/* Quick Links */}
       <section class="flex flex-wrap gap-2.5" aria-label="常用入口">
         {[
+          { label: '间隔复习', href: '#/spaced' },
+          { label: '模拟考试', href: '#/exams' },
+          { label: '历年真题', href: '#/final-exams' },
           { label: '错题回顾', href: '#/review' },
           { label: '我的收藏', href: '#/favorites' },
           { label: '学习资料', href: '#/knowledge' },

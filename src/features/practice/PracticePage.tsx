@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getBankIndex, judge, recordAttempt, topLevelChapters } from '@/domain/bank';
-import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion } from '@/infra/question-content';
+import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichHtml } from '@/infra/question-content';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
@@ -15,7 +15,7 @@ function RichHtml({ html, class: className = '' }: { html: string; class?: strin
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.innerHTML = html || '';
+    el.innerHTML = prepareRichHtml(html);
     let cancelled = false;
     void (async () => {
       await hydrateQuestionMedia(el);

@@ -1,9 +1,12 @@
 import type { FeatureModule, NavGroup, MobileTab } from './types';
 import { dashboardFeature } from '@/features/dashboard/manifest';
 import { practiceFeature } from '@/features/practice/manifest';
+import { examsFeature } from '@/features/exams/manifest';
+import { spacedFeature } from '@/features/spaced/manifest';
 import { knowledgeFeature } from '@/features/knowledge/manifest';
 import { reviewFeature } from '@/features/review/manifest';
 import { favoritesFeature } from '@/features/favorites/manifest';
+import { finalExamsFeature } from '@/features/final-exams/manifest';
 import { statsFeature } from '@/features/stats/manifest';
 import { gpaFeature } from '@/features/gpa/manifest';
 import { offlineFeature } from '@/features/offline/manifest';
@@ -18,9 +21,12 @@ import { preferencesFeature } from '@/features/preferences/manifest';
 export const FEATURES: FeatureModule[] = [
   dashboardFeature,
   practiceFeature,
+  spacedFeature,
+  examsFeature,
   knowledgeFeature,
   reviewFeature,
   favoritesFeature,
+  finalExamsFeature,
   statsFeature,
   gpaFeature,
   offlineFeature,

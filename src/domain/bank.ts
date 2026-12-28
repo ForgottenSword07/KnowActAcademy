@@ -7,6 +7,10 @@ export {
   stats,
   dayKey,
   textOnly,
+  shuffle,
+  createExam,
+  finishExam,
+  examQuestions,
   recordAttempt,
   judge,
   isScorable,
@@ -15,6 +19,7 @@ export {
   BANK_FORMAT,
   VERSION,
 } from '@legacy/core.mjs';
+export { spacedReview } from '@legacy/study.mjs';
 export { questionCounts, questionCountDescription } from '@legacy/question-counts.mjs';
 export { dailyTarget } from '@legacy/daily-target.mjs';
 export {

@@ -120,6 +120,17 @@ export async function materializeBank(bank: any): Promise<any> {
 }
 
 /**
+ * Rewrite legacy `/api/question-figure/...` and `/api/question-image/...` `src` attributes
+ * to `data-src` before inserting into DOM, preventing spurious `/api/*` requests.
+ */
+export function prepareRichHtml(html: string): string {
+  return String(html || '').replace(
+    /\bsrc=(["'])(\/api\/question-(?:figure|image)\/[^"']+)\1/g,
+    'data-src=$1$2$1',
+  );
+}
+
+/**
  * Hydrate question images/figures inside a rendered container using Vite-safe base URLs.
  */
 export async function hydrateQuestionMedia(container: HTMLElement): Promise<void> {
