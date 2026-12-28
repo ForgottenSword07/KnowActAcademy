@@ -1,0 +1,63 @@
+import type { ComponentType } from 'preact';
+import type { AppState } from '@/state/store';
+
+export type NavGroup = 'study' | 'review' | 'manage';
+export type MobileTab = 'dashboard' | 'practice' | 'knowledge' | 'account';
+
+export type IconName =
+  | 'home'
+  | 'play'
+  | 'book'
+  | 'calculate'
+  | 'database'
+  | 'download'
+  | 'tune'
+  | 'sparkle'
+  | 'search'
+  | 'sun'
+  | 'moon'
+  | 'monitor'
+  | 'check'
+  | 'close'
+  | 'arrowRight'
+  | 'arrowLeft'
+  | 'warning'
+  | 'wifiOff'
+  | 'refresh'
+  | 'plus'
+  | 'trash'
+  | 'upload'
+  | 'menu'
+  | 'layers';
+
+export interface SearchItem {
+  id: string;
+  title: string;
+  subtitle?: string;
+  href: string;
+  icon: IconName;
+  badge?: string;
+}
+
+export interface FeaturePageProps {
+  query: URLSearchParams;
+  navigate: (href: string) => void;
+}
+
+export interface FeatureModule {
+  id: string;
+  route: string; // Hash route path e.g. '/gpa'
+  title: string;
+  nav?: {
+    group: NavGroup;
+    icon: IconName;
+    mobileTab?: MobileTab;
+    mobileLabel?: string;
+    badge?: (ctx: AppState) => number | undefined;
+  };
+  parentRouteId?: string;
+  requiresBank?: boolean;
+  requiresMath?: boolean;
+  load: () => Promise<{ default: ComponentType<FeaturePageProps> }>;
+  search?: (query: string, ctx: AppState) => SearchItem[];
+}

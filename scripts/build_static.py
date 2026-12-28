@@ -66,7 +66,12 @@ def render_document(job):
     return count
 
 
-def build(workers=4):
+def is_legacy_root_frontend(path: Path, dist_root: Path) -> bool:
+    rel = path.relative_to(dist_root)
+    return len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name != 'sw.js'
+
+
+def build(workers=4, web_dist=None):
     verify_audit_snapshot()
     verify_transcription_audit(check=True)
     verify_independent_recompute(check=True)
@@ -105,6 +110,22 @@ def build(workers=4):
     if staging.exists():
         shutil.rmtree(staging)
     shutil.copytree(ROOT / 'dist', staging, ignore=shutil.ignore_patterns('.DS_Store', 'Thumbs.db'))
+    web_files = []
+    if web_dist is not None:
+        web_root = Path(web_dist).resolve()
+        if not (web_root / 'index.html').is_file():
+            raise ValueError(f'Vite 构建产物缺少 index.html：{web_root}')
+        for entry in list(staging.iterdir()):
+            if entry.is_file() and is_legacy_root_frontend(entry, staging):
+                entry.unlink()
+        for src in sorted(web_root.rglob('*')):
+            if not src.is_file():
+                continue
+            rel = src.relative_to(web_root)
+            target = staging / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, target)
+            web_files.append(rel.as_posix())
     build_cet_notes(staging)
     merged_bank, packs_summary = compose_bank(bank, ROOT)
     # Backups fetch the full bank separately from the lazy question catalog.
@@ -194,7 +215,8 @@ def build(workers=4):
               'figures': packed['figures'] + len(list((staging / 'question-figures').glob('*.webp'))),
               'knowledgeSources': len(registry['sources']), 'finalExams': final_exams, 'bytes': total,
               'bankSha256': sha256(staging / 'data/bank.json'),
-              'knowledgeSha256': sha256(ROOT / 'dist/data/knowledge.json')}
+              'knowledgeSha256': sha256(ROOT / 'dist/data/knowledge.json'),
+              **({'frontend': 'vite', 'webFiles': web_files} if web_dist is not None else {})}
     (staging / 'build-manifest.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
     if destination.exists():
         destination.replace(previous)
@@ -212,7 +234,8 @@ def build(workers=4):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, default=min(4, os.cpu_count() or 1))
+    parser.add_argument('--web-dist', type=Path, default=None, help='Overlay a Vite build directory onto the static site')
     args = parser.parse_args()
     if not 1 <= args.workers <= 16:
         parser.error('--workers must be between 1 and 16')
-    build(args.workers)
+    build(args.workers, args.web_dist)

@@ -29,9 +29,23 @@ def verify():
     assert json.loads(published) == merged_bank, '完整导出题库与合并题库不一致'
     assert report['bankSha256'] == hashlib.sha256(published).hexdigest()
     generated = {ROOT / 'dist/data/manifest.json', ROOT / 'dist/data/bank.json'}
+    vite_mode = report.get('frontend') == 'vite'
+    legacy_excluded = {'glass-renderer.mjs', 'navigation-glass.css', 'navigation-glass.mjs', 'navigation-capsule.mjs',
+                       'study-motion.mjs', 'interface-motion.mjs', 'interface-motion.css', 'disclosure-motion.mjs',
+                       'paper-flight.mjs', 'app.mjs', 'styles.css'}
     for source in (ROOT / 'dist').rglob('*'):
+        rel = source.relative_to(ROOT / 'dist')
+        if vite_mode and len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name != 'sw.js':
+            continue
         if source.is_file() and source.name not in {'.DS_Store', 'Thumbs.db'} and not (source.parent.name == 'question-figures' and source.suffix == '.json') and source not in generated:
-            assert source.read_bytes() == (site / source.relative_to(ROOT / 'dist')).read_bytes(), source
+            assert source.read_bytes() == (site / rel).read_bytes(), source
+    if vite_mode:
+        assert report.get('webFiles'), 'Vite 构建产物列表为空'
+        for name in report['webFiles']:
+            target = site / name
+            assert target.is_file() and target.stat().st_size > 0, f'Vite 前端文件缺失：{name}'
+        for forbidden in legacy_excluded:
+            assert not (site / forbidden).exists(), f'Vite 站点不应包含旧前端文件：{forbidden}'
     cet = json.loads((site / 'cet-content/catalog.json').read_text())
     assert cet and len({entry['source'] for entry in cet}) == len(cet)
     for directory in ('cet-content', 'cet-papers'):

@@ -27,7 +27,7 @@ def write_offline_manifest(site, bank, catalog):
         if not path.is_file() or path.name == '.DS_Store':
             continue
         relative = path.relative_to(site).as_posix()
-        if (relative.startswith(('vendor/', 'assets/'))
+        if (relative.startswith(('vendor/', 'assets/', 'web-assets/'))
                 or '/' not in relative and path.suffix in {'.html', '.mjs', '.js', '.css', '.png', '.ico'}
                 or relative in {'config.json', 'data/manifest.json', 'data/knowledge.json', catalog['path']}):
             shell.append(relative)

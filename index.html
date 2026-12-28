@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f9ff" />
+    <meta
+      name="description"
+      content="知行学习 · 高等数学、线性代数、普通化学等课程题库与学习资料，模块化重构版。"
+    />
+    <title>知行学习 · 刷题与复习</title>
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="./favicon.ico"
+      sizes="16x16 32x32 48x48 64x64"
+      data-theme-asset
+      data-light-src="./favicon.ico"
+      data-dark-src="./favicon-dark.ico"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="./assets/brand/icon-light.png"
+      sizes="512x512"
+      data-theme-asset
+      data-light-src="./assets/brand/icon-light.png"
+      data-dark-src="./assets/brand/icon-dark.png"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="./apple-touch-icon.png"
+      data-theme-asset
+      data-light-src="./apple-touch-icon.png"
+      data-dark-src="./apple-touch-icon-dark.png"
+    />
+    <script>
+      try {
+        const key = 'zhixing-ui:' + new URL('./', location.href).pathname;
+        const saved = JSON.parse(localStorage.getItem(key) || '{}');
+        const choice = saved.theme || 'system';
+        const reduced =
+          saved.motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const dark =
+          choice === 'dark' ||
+          (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', dark ? '#111318' : '#f8f9ff');
+        for (const link of document.querySelectorAll('link[data-theme-asset]')) {
+          const src = link.dataset[dark ? 'darkSrc' : 'lightSrc'];
+          if (src) link.setAttribute('href', src);
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <noscript>知行学习需要 JavaScript 才能保存练习进度和进行答题。</noscript>
+  </body>
+</html>

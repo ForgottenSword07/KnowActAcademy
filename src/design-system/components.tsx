@@ -1,0 +1,261 @@
+import type { ComponentChildren, ComponentProps } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { Icon } from './Icon';
+import type { IconName } from '@/registry/types';
+
+type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text';
+type ButtonSize = 'sm' | 'md';
+
+interface ButtonProps extends Omit<ComponentProps<'button'>, 'size'> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: IconName;
+  type?: 'button' | 'submit' | 'reset';
+  disabled?: boolean;
+  children?: ComponentChildren;
+}
+
+const BUTTON_STYLES: Record<ButtonVariant, string> = {
+  filled: 'bg-primary text-on-primary hover:opacity-92 shadow-sm border border-transparent',
+  tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-97 border border-transparent',
+  outlined: 'bg-transparent text-primary border border-outline-variant hover:bg-surface-container',
+  text: 'bg-transparent text-primary hover:bg-primary/8 border border-transparent',
+};
+
+export function Button({
+  variant = 'outlined',
+  size = 'md',
+  icon,
+  type = 'button',
+  class: className = '',
+  children,
+  ...rest
+}: ButtonProps) {
+  const sizing = size === 'sm' ? 'h-8 px-3 text-[13px] gap-1.5' : 'h-10 px-4 text-[14px] gap-2';
+  return (
+    <button
+      type={type}
+      class={`md-press inline-flex items-center justify-center rounded-full font-medium whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizing} ${BUTTON_STYLES[variant]} ${className}`}
+      {...rest}
+    >
+      {icon && <Icon name={icon} size={size === 'sm' ? 16 : 18} />}
+      {children}
+    </button>
+  );
+}
+
+interface IconButtonProps extends ComponentProps<'button'> {
+  icon: IconName;
+  label: string;
+  active?: boolean;
+  size?: number;
+}
+
+export function IconButton({ icon, label, active, size = 20, class: className = '', ...rest }: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      class={`md-press inline-flex h-10 w-10 items-center justify-center rounded-full cursor-pointer transition-colors ${
+        active
+          ? 'bg-secondary-container text-on-secondary-container'
+          : 'text-on-surface-variant hover:bg-surface-container-high'
+      } ${className}`}
+      {...rest}
+    >
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
+
+interface CardProps extends ComponentProps<'section'> {
+  tone?: 'lowest' | 'low' | 'default' | 'high';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  children: ComponentChildren;
+}
+
+const CARD_TONE = {
+  lowest: 'bg-surface-lowest border border-outline-variant/60',
+  low: 'bg-surface-low border border-outline-variant/50',
+  default: 'bg-surface-container border border-outline-variant/40',
+  high: 'bg-surface-high border border-outline-variant/40',
+};
+
+const CARD_PAD = {
+  none: '',
+  sm: 'p-3.5',
+  md: 'p-5',
+  lg: 'p-6',
+};
+
+export function Card({ tone = 'lowest', padding = 'md', class: className = '', children, ...rest }: CardProps) {
+  return (
+    <section class={`rounded-2xl ${CARD_TONE[tone]} ${CARD_PAD[padding]} ${className}`} {...rest}>
+      {children}
+    </section>
+  );
+}
+
+interface ChipProps {
+  children: ComponentChildren;
+  tone?: 'neutral' | 'primary' | 'success' | 'warning' | 'error';
+  class?: string;
+}
+
+const CHIP_TONES = {
+  neutral: 'bg-surface-container text-on-surface-variant border-outline-variant/60',
+  primary: 'bg-primary-container text-on-primary-container border-transparent',
+  success: 'bg-success-container text-on-success-container border-transparent',
+  warning: 'bg-warning-container text-on-warning-container border-transparent',
+  error: 'bg-error-container text-on-error-container border-transparent',
+};
+
+export function Chip({ children, tone = 'neutral', class: className = '' }: ChipProps) {
+  return (
+    <span
+      class={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${CHIP_TONES[tone]} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+  icon?: IconName;
+}
+
+export function SegmentedButton<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: Array<SegmentedOption<T>>;
+  value: T;
+  onChange: (next: T) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      class="inline-flex flex-wrap rounded-full border border-outline-variant bg-surface-low p-1 gap-1"
+    >
+      {options.map(option => {
+        const selected = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(option.value)}
+            class={`md-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer ${
+              selected
+                ? 'bg-secondary-container text-on-secondary-container shadow-xs'
+                : 'text-on-surface-variant hover:bg-surface-container'
+            }`}
+          >
+            {option.icon && <Icon name={option.icon} size={16} />}
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function LinearProgress({ value, max = 100, label }: { value: number; max?: number; label?: string }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={Math.round(pct)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      class="h-2 w-full overflow-hidden rounded-full bg-surface-highest"
+    >
+      <div
+        class="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  emphasized = false,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ComponentChildren;
+  emphasized?: boolean;
+}) {
+  return (
+    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1
+          class={`tracking-tight text-on-surface ${
+            emphasized ? 'text-[28px] sm:text-[34px] font-bold leading-tight' : 'text-[24px] sm:text-[28px] font-semibold leading-tight'
+          }`}
+        >
+          {title}
+        </h1>
+        {subtitle && <p class="mt-1 text-[14px] text-on-surface-variant">{subtitle}</p>}
+      </div>
+      {actions && <div class="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+export function Dialog({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ComponentChildren;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      class="md-dialog"
+      aria-label={title}
+      onClose={onClose}
+      onClick={e => {
+        if (e.target === ref.current) onClose();
+      }}
+    >
+      {open && (
+        <div class="flex flex-col">
+          <div class="flex items-center justify-between border-b border-outline-variant/60 px-5 py-3.5">
+            <h2 class="text-[17px] font-semibold text-on-surface">{title}</h2>
+            <IconButton icon="close" label="关闭弹窗" onClick={onClose} />
+          </div>
+          <div class="p-5">{children}</div>
+        </div>
+      )}
+    </dialog>
+  );
+}

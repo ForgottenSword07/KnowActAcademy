@@ -1,0 +1,248 @@
+import { appBaseURL } from './app-base';
+
+export const offlineSupported = () =>
+  'serviceWorker' in navigator && 'caches' in globalThis && !!globalThis.crypto?.subtle;
+
+export function workerRequest(
+  worker: ServiceWorker | null,
+  message: Record<string, any>,
+  onProgress: (data: any) => void = () => {},
+): Promise<any> {
+  return new Promise((resolve, reject) => {
+    if (!worker) {
+      reject(new Error('离线服务尚未准备好'));
+      return;
+    }
+    const channel = new MessageChannel();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (error: Error | null, value?: any) => {
+      if (timer) clearTimeout(timer);
+      channel.port1.close();
+      error ? reject(error) : resolve(value);
+    };
+    const reset = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => finish(new Error('离线操作超时，请重试')), 60000);
+    };
+    channel.port1.onmessage = ({ data }) => {
+      if (data.progress) {
+        reset();
+        onProgress(data);
+      } else {
+        finish(data.error ? new Error(data.error) : null, data.result);
+      }
+    };
+    reset();
+    worker.postMessage(message, [channel.port2]);
+  });
+}
+
+async function waitForWorker(registration: ServiceWorkerRegistration): Promise<ServiceWorker> {
+  if (registration.waiting || registration.active) return (registration.waiting ?? registration.active)!;
+  const worker = registration.installing;
+  if (!worker) throw new Error('离线服务安装失败');
+  await new Promise<void>((resolve, reject) => {
+    const changed = () => {
+      if (['installed', 'activated'].includes(worker.state)) {
+        worker.removeEventListener('statechange', changed);
+        resolve();
+      }
+      if (worker.state === 'redundant') {
+        worker.removeEventListener('statechange', changed);
+        reject(new Error('离线版本安装失败，已下载内容仍保留'));
+      }
+    };
+    worker.addEventListener('statechange', changed);
+    changed();
+  });
+  return worker;
+}
+
+export interface OfflineManifest {
+  format: string;
+  version: string;
+  bankRevision: string;
+  shell: string[];
+  shellBytes: number;
+  chapters: Array<{
+    id: string;
+    subjectId: string;
+    chapterId: string;
+    name: string;
+    parentId: string | null;
+    subjectName: string;
+    questions: number;
+    bytes: number;
+    assets: string[];
+  }>;
+}
+
+export interface OfflineState {
+  ready: boolean;
+  attempted: boolean;
+  busy: boolean;
+  error: string;
+  message: string;
+  version?: string;
+  manifest: OfflineManifest | null;
+  packages: Array<{ id: string; name: string; subjectId: string; subjectName: string; questions: number; bytes: number; savedAt: number; version: string }>;
+  progress: { done: number; total: number } | null;
+  update: OfflineManifest | null;
+}
+
+async function fetchManifest(fresh = false): Promise<OfflineManifest> {
+  const base = appBaseURL();
+  const response = await fetch(new URL('offline-manifest.json' + (fresh ? '?check=' + Date.now() : ''), base), {
+    cache: 'no-store',
+  });
+  if (!response.ok) throw new Error('暂时无法获取离线版本，请联网后重试');
+  const data = await response.json();
+  if (data.format !== 'zhixing.offline.v1' || !/^[a-f0-9]{64}$/.test(data.version) || !Array.isArray(data.chapters)) {
+    throw new Error('离线版本信息无效');
+  }
+  return data as OfflineManifest;
+}
+
+export function createOfflineManager(onChange: (kind: 'state' | 'progress') => void) {
+  const base = appBaseURL();
+  const state: OfflineState = {
+    ready: false,
+    attempted: false,
+    busy: false,
+    error: '',
+    message: '',
+    manifest: null,
+    packages: [],
+    progress: null,
+    update: null,
+  };
+  let registration: ServiceWorkerRegistration | undefined;
+  let initializing: Promise<void> | null = null;
+  let reloadPending = false;
+
+  if (offlineSupported()) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloadPending) location.reload();
+    });
+  }
+
+  async function status() {
+    const result = await workerRequest(registration?.active ?? registration?.waiting ?? null, { type: 'status' });
+    state.packages = result.packages;
+    state.version = result.version;
+  }
+
+  async function ensure() {
+    if (state.ready) return;
+    if (initializing) return initializing;
+    state.attempted = true;
+    initializing = (async () => {
+      if (!offlineSupported()) {
+        throw new Error('当前浏览器未提供离线存储服务，请使用支持 Service Worker 的 HTTPS 浏览器');
+      }
+      registration = await navigator.serviceWorker.getRegistration(base.href);
+      if (registration?.scope !== base.href) registration = undefined;
+      if (!registration) {
+        const data = await fetchManifest(true);
+        registration = await navigator.serviceWorker.register(new URL('sw.js?version=' + data.version, base), {
+          scope: base.pathname,
+          updateViaCache: 'none',
+        });
+        await waitForWorker(registration);
+      }
+      await status();
+      state.manifest = await fetchManifest();
+      state.ready = true;
+      state.error = '';
+      onChange('state');
+    })()
+      .catch((error: any) => {
+        state.error = error.message;
+        onChange('state');
+      })
+      .finally(() => {
+        initializing = null;
+      });
+    return initializing;
+  }
+
+  async function action(type: 'download' | 'remove' | 'clean' | 'check' | 'update', id?: string, beforeReload?: () => Promise<void>) {
+    await ensure();
+    if (!state.ready || state.busy) return;
+    state.busy = true;
+    state.error = '';
+    state.message = '';
+    state.progress = null;
+    onChange('state');
+    try {
+      const worker = registration?.active ?? registration?.waiting ?? null;
+      if (type === 'download' && id) {
+        await workerRequest(worker, { type: 'download', ids: [id] }, progress => {
+          state.progress = progress;
+          onChange('progress');
+        });
+        await status();
+        state.message = '章节已完整下载，可以离线练习';
+      } else if (type === 'remove' && id) {
+        await workerRequest(worker, { type: 'remove', id });
+        await status();
+        state.message = '已移除该离线包，作答记录继续保留';
+      } else if (type === 'clean') {
+        await workerRequest(worker, { type: 'clean' });
+        await status();
+        state.message = '旧版本离线资源已清理';
+      } else if (type === 'check') {
+        const latest = await fetchManifest(true);
+        state.update = latest.version !== state.version ? latest : null;
+        state.message = state.update ? '发现新版本，更新后刷新页面使用' : '当前离线内容已是最新版本';
+      } else if (type === 'update' && state.update) {
+        registration = await navigator.serviceWorker.register(new URL('sw.js?version=' + state.update.version, base), {
+          scope: base.pathname,
+          updateViaCache: 'none',
+        });
+        if (
+          !registration.waiting &&
+          !registration.installing &&
+          registration.active &&
+          new URL(registration.active.scriptURL).searchParams.get('version') !== state.update.version
+        ) {
+          await new Promise(resolve => registration!.addEventListener('updatefound', resolve, { once: true }));
+        }
+        let nextWorker = registration.waiting ?? registration.installing;
+        if (nextWorker && !['installed', 'activated'].includes(nextWorker.state)) {
+          await new Promise<void>((resolve, reject) => {
+            const changed = () => {
+              if (nextWorker!.state === 'installed') {
+                nextWorker!.removeEventListener('statechange', changed);
+                resolve();
+              } else if (nextWorker!.state === 'redundant') {
+                nextWorker!.removeEventListener('statechange', changed);
+                reject(new Error('新版本安装失败'));
+              }
+            };
+            nextWorker!.addEventListener('statechange', changed);
+            changed();
+          });
+        }
+        nextWorker = registration.waiting ?? registration.active;
+        const ids = state.packages.map(row => row.id).filter(pkgId => state.update!.chapters.some(ch => ch.id === pkgId));
+        await workerRequest(nextWorker, { type: 'download', ids }, progress => {
+          state.progress = progress;
+          onChange('progress');
+        });
+        await beforeReload?.();
+        reloadPending = true;
+        await workerRequest(nextWorker, { type: 'activate' });
+        if (navigator.serviceWorker.controller?.scriptURL === nextWorker?.scriptURL) location.reload();
+      }
+    } catch (error: any) {
+      state.error = error.message;
+    } finally {
+      state.busy = false;
+      state.progress = null;
+      onChange('state');
+    }
+  }
+
+  return { state, ensure, action };
+}

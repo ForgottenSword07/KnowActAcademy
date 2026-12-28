@@ -1,0 +1,503 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { getBankIndex, judge, recordAttempt, topLevelChapters } from '@/domain/bank';
+import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion } from '@/infra/question-content';
+import { loadMath, renderMathIn } from '@/infra/resources';
+import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
+import { Icon } from '@/design-system/Icon';
+import { showToast, updateStudyState, useAppState } from '@/state/store';
+import type { FeaturePageProps } from '@/registry/types';
+
+const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+function RichHtml({ html, class: className = '' }: { html: string; class?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.innerHTML = html || '';
+    let cancelled = false;
+    void (async () => {
+      await hydrateQuestionMedia(el);
+      if (cancelled) return;
+      try {
+        await loadMath();
+        if (!cancelled && el.isConnected) renderMathIn(el);
+      } catch {
+        /* KaTeX optional fallback */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [html]);
+
+  return <div ref={ref} class={`rich-content ${className}`} />;
+}
+
+export default function PracticePage({ query, navigate }: FeaturePageProps) {
+  const { bank, state } = useAppState();
+  const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
+
+  const subjectId = query.get('subject') || bank.subjects?.[0]?.id || '';
+  const chapterId = query.get('chapter') || '';
+  const subject = useMemo(
+    () => bank.subjects?.find((s: any) => s.id === subjectId) ?? bank.subjects?.[0],
+    [bank.subjects, subjectId],
+  );
+  const chapters = useMemo(() => topLevelChapters(subject), [subject]);
+
+  // Build candidate question ID pool (chapterQuestions already includes descendant sections)
+  const pool = useMemo(() => {
+    if (!subject) return [];
+    if (chapterId) {
+      return bankIndex.chapterQuestions?.get(subject.id)?.get(chapterId) ?? [];
+    }
+    return bankIndex.subjectQuestions?.get(subject.id) ?? [];
+  }, [bankIndex, subject, chapterId]);
+
+  const [sessionIdx, setSessionIdx] = useState(0);
+  const [question, setQuestion] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [selected, setSelected] = useState<string>('');
+  const [multiSelected, setMultiSelected] = useState<string[]>([]);
+  const [fillValue, setFillValue] = useState('');
+  const [uncertain, setUncertain] = useState(false);
+  const [feedback, setFeedback] = useState<{ correct: boolean | null; showAnalysis: boolean } | null>(null);
+  const [sessionDone, setSessionDone] = useState(false);
+  const [answeredCount, setAnsweredCount] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+
+  // Sample up to 10 questions deterministically per scope change
+  const sessionIds = useMemo(() => pool.slice(0, 10).map((q: any) => q.id), [pool]);
+
+  useEffect(() => {
+    setSessionIdx(0);
+    setSessionDone(false);
+    setAnsweredCount(0);
+    setCorrectCount(0);
+  }, [subjectId, chapterId]);
+
+  const currentId = sessionIds[sessionIdx];
+
+  useEffect(() => {
+    if (!currentId) {
+      setQuestion(null);
+      return;
+    }
+    setSelected('');
+    setMultiSelected([]);
+    setFillValue('');
+    setUncertain(false);
+    setFeedback(null);
+    setLoadError('');
+
+    const cached = loadedQuestion(bank, currentId);
+    if (cached) {
+      setQuestion(cached);
+      return;
+    }
+
+    let aborted = false;
+    setLoading(true);
+    loadQuestionContent(bank, [currentId])
+      .then(() => {
+        if (!aborted) setQuestion(loadedQuestion(bank, currentId) ?? null);
+      })
+      .catch((err: any) => {
+        if (!aborted) setLoadError(err?.message || '题目加载失败');
+      })
+      .finally(() => {
+        if (!aborted) setLoading(false);
+      });
+
+    return () => {
+      aborted = true;
+    };
+  }, [bank, currentId]);
+
+  const goNext = () => {
+    if (sessionIdx + 1 >= sessionIds.length) {
+      setSessionDone(true);
+    } else {
+      setSessionIdx(i => i + 1);
+    }
+  };
+
+  const goPrev = () => {
+    if (sessionIdx > 0) setSessionIdx(i => i - 1);
+  };
+
+  const submitAnswer = (overrideValue?: string | string[]) => {
+    if (!question || feedback) return;
+    let userAnswer: any;
+    if (question.type === 'multiple') {
+      userAnswer = (overrideValue as string[] | undefined) ?? multiSelected;
+      if (!userAnswer.length) {
+        showToast('请先选择至少一个选项');
+        return;
+      }
+    } else if (question.type === 'fill') {
+      userAnswer = ((overrideValue as string | undefined) ?? fillValue).trim();
+      if (!userAnswer) {
+        showToast('请先输入答案');
+        return;
+      }
+    } else if (question.type === 'solution') {
+      setFeedback({ correct: null, showAnalysis: true });
+      return;
+    } else {
+      userAnswer = (overrideValue as string | undefined) ?? selected;
+      if (!userAnswer) {
+        showToast('请先选择一个选项');
+        return;
+      }
+    }
+
+    const correct = judge(question, userAnswer);
+    setFeedback({ correct, showAnalysis: true });
+    setAnsweredCount(c => c + 1);
+    if (correct === true) setCorrectCount(c => c + 1);
+
+    updateStudyState(
+      prev => {
+        const next = { ...prev, attempts: [...prev.attempts], mistakes: { ...prev.mistakes } };
+        recordAttempt(next, question, userAnswer, correct, { mode: 'practice', uncertain });
+        return next;
+      },
+      { immediate: true },
+    );
+  };
+
+  const selfGrade = (correct: boolean) => {
+    if (!question) return;
+    setFeedback({ correct, showAnalysis: true });
+    setAnsweredCount(c => c + 1);
+    if (correct) setCorrectCount(c => c + 1);
+    updateStudyState(
+      prev => {
+        const next = { ...prev, attempts: [...prev.attempts], mistakes: { ...prev.mistakes } };
+        recordAttempt(next, question, correct ? '会做' : '不会做', correct, {
+          mode: 'practice',
+          manual: true,
+          uncertain,
+        });
+        return next;
+      },
+      { immediate: true },
+    );
+  };
+
+  // Keyboard shortcuts (A-D, Enter, Left/Right)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
+        return;
+      }
+      if (!question || sessionDone) return;
+      const key = e.key.toUpperCase();
+      if (['single', 'choice', 'judge'].includes(question.type) && !feedback) {
+        const idx = OPTION_KEYS.indexOf(key);
+        const opt = question.options?.[idx];
+        if (opt) {
+          e.preventDefault();
+          setSelected(opt.id ?? opt.label ?? key);
+          return;
+        }
+      }
+      if (e.key === 'Enter') {
+        if (!feedback) submitAnswer();
+        else goNext();
+      } else if (e.key === 'ArrowRight' && feedback) {
+        goNext();
+      } else if (e.key === 'ArrowLeft') {
+        goPrev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [question, feedback, selected, multiSelected, fillValue, uncertain, sessionDone, sessionIdx]);
+
+  if (!bank.questions?.length) {
+    return (
+      <div class="space-y-4">
+        <PageHeader title="刷题练习" subtitle="尚未加载题库" />
+        <Card>
+          <p class="text-[14px] text-on-surface-variant">题库索引暂未加载完成，请先返回概览或检查数据目录。</p>
+          <div class="mt-4">
+            <Button variant="filled" onClick={() => navigate('#/')}>
+              返回概览
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div class="space-y-5 md-enter">
+      <PageHeader
+        title="刷题练习"
+        subtitle={
+          subject
+            ? `${subject.name}${chapterId ? ` · ${chapters.find((c: any) => c.id === chapterId)?.name || ''}` : ' · 综合抽题'}（共 ${pool.length.toLocaleString()} 题，本轮 ${sessionIds.length} 题）`
+            : undefined
+        }
+        actions={
+          <div class="flex flex-wrap gap-2">
+            <select
+              aria-label="选择科目"
+              value={subject?.id || ''}
+              onChange={e => navigate(`#/practice?subject=${encodeURIComponent((e.target as HTMLSelectElement).value)}`)}
+              class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
+            >
+              {(bank.subjects ?? []).map((s: any) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="选择章节"
+              value={chapterId}
+              onChange={e => {
+                const nextCh = (e.target as HTMLSelectElement).value;
+                const base = `#/practice?subject=${encodeURIComponent(subject?.id || '')}`;
+                navigate(nextCh ? `${base}&chapter=${encodeURIComponent(nextCh)}` : base);
+              }}
+              class="h-9 max-w-[200px] rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
+            >
+              <option value="">全部章节</option>
+              {chapters.map((ch: any) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+      />
+
+      {sessionIds.length > 0 && (
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
+            <span>
+              第 {Math.min(sessionIdx + 1, sessionIds.length)} / {sessionIds.length} 题
+            </span>
+            <span>
+              本轮已答 {answeredCount} · 答对 {correctCount}
+            </span>
+          </div>
+          <LinearProgress
+            value={sessionDone ? sessionIds.length : sessionIdx + (feedback ? 1 : 0)}
+            max={sessionIds.length}
+            label="本轮练习进度"
+          />
+        </div>
+      )}
+
+      {sessionDone ? (
+        <Card tone="low" padding="lg" class="text-center space-y-4 md-enter">
+          <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-success-container text-on-success-container">
+            <Icon name="check" size={28} />
+          </div>
+          <h2 class="text-[22px] font-bold text-on-surface">本轮练习完成</h2>
+          <p class="text-[14px] text-on-surface-variant">
+            共作答 {answeredCount} 题，答对 {correctCount} 题
+            {answeredCount > 0 ? `（正确率 ${Math.round((correctCount / answeredCount) * 100)}%）` : ''}。记录已写入本地 IndexedDB。
+          </p>
+          <div class="flex justify-center gap-3 pt-2">
+            <Button
+              variant="filled"
+              icon="refresh"
+              onClick={() => {
+                setSessionIdx(0);
+                setSessionDone(false);
+                setAnsweredCount(0);
+                setCorrectCount(0);
+              }}
+            >
+              再来一轮
+            </Button>
+            <Button variant="outlined" onClick={() => navigate('#/')}>
+              返回概览
+            </Button>
+          </div>
+        </Card>
+      ) : loading ? (
+        <Card>
+          <p class="py-10 text-center text-[14px] text-on-surface-variant">正在按需加载题目正文与公式…</p>
+        </Card>
+      ) : loadError ? (
+        <Card>
+          <p class="text-[14px] text-error">{loadError}</p>
+          <p class="mt-2 text-[13px] text-on-surface-variant">
+            提示：请先运行构建脚本生成 `_site/question-content/` 分包，或通过静态站点服务器访问。
+          </p>
+        </Card>
+      ) : !question ? (
+        <Card>
+          <p class="py-8 text-center text-[14px] text-on-surface-variant">该章节暂无题目。</p>
+        </Card>
+      ) : (
+        <Card padding="lg" class="space-y-5">
+          <div class="flex flex-wrap items-center gap-2">
+            <Chip tone="primary">{question.type === 'multiple' ? '多选题' : question.type === 'fill' ? '填空题' : question.type === 'solution' ? '解答题' : '单选题'}</Chip>
+            {question.difficulty && <Chip>{question.difficulty}</Chip>}
+            {question.id && <span class="text-[11px] font-mono text-on-surface-variant">{question.id}</span>}
+          </div>
+
+          <div class="text-[16px] leading-relaxed text-on-surface">
+            <RichHtml html={question.stem} />
+          </div>
+
+          {/* Options */}
+          {Array.isArray(question.options) && question.options.length > 0 && (
+            <div class="space-y-2.5" role={question.type === 'multiple' ? 'group' : 'radiogroup'} aria-label="选项">
+              {question.options.map((opt: any, idx: number) => {
+                const value = opt.id ?? opt.label ?? OPTION_KEYS[idx];
+                const label = OPTION_KEYS[idx] ?? value;
+                const isSelected = question.type === 'multiple' ? multiSelected.includes(value) : selected === value;
+                const answerList = Array.isArray(question.answer) ? question.answer : [question.answer];
+                const isRight = feedback && answerList.includes(value);
+                const isWrong = feedback && isSelected && !isRight;
+
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    disabled={!!feedback}
+                    onClick={() => {
+                      if (question.type === 'multiple') {
+                        setMultiSelected(prev =>
+                          prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value],
+                        );
+                      } else {
+                        setSelected(value);
+                      }
+                    }}
+                    class={`md-press flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left cursor-pointer disabled:cursor-default ${
+                      isRight
+                        ? 'border-success bg-success-container/60 text-on-success-container'
+                        : isWrong
+                          ? 'border-error bg-error-container/60 text-on-error-container'
+                          : isSelected
+                            ? 'border-primary bg-primary-container/60 text-on-primary-container'
+                            : 'border-outline-variant/70 bg-surface-low/50 text-on-surface hover:bg-surface-container'
+                    }`}
+                  >
+                    <span
+                      class={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
+                        isRight
+                          ? 'bg-success text-on-success'
+                          : isWrong
+                            ? 'bg-error text-on-error'
+                            : isSelected
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-surface-highest text-on-surface-variant'
+                      }`}
+                    >
+                      {label}
+                    </span>
+                    <RichHtml html={opt.text} class="flex-1 text-[15px]" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Fill Input */}
+          {question.type === 'fill' && (
+            <label class="block">
+              <span class="sr-only">输入答案</span>
+              <input
+                value={fillValue}
+                disabled={!!feedback}
+                placeholder="输入答案后按 Enter 或点击提交"
+                onInput={e => setFillValue((e.target as HTMLInputElement).value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') submitAnswer();
+                }}
+                class="h-11 w-full max-w-md rounded-xl border border-outline-variant bg-surface-lowest px-4 text-[15px] text-on-surface outline-none focus:border-primary"
+              />
+            </label>
+          )}
+
+          {/* Action Bar */}
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant/50">
+            <div class="flex items-center gap-2">
+              <Button variant="outlined" size="sm" icon="arrowLeft" disabled={sessionIdx === 0} onClick={goPrev}>
+                上一题
+              </Button>
+              <label class="inline-flex items-center gap-1.5 text-[13px] text-on-surface-variant cursor-pointer select-none px-2">
+                <input
+                  type="checkbox"
+                  checked={uncertain}
+                  disabled={!!feedback}
+                  onChange={e => setUncertain((e.target as HTMLInputElement).checked)}
+                  class="accent-primary"
+                />
+                拿不准
+              </label>
+            </div>
+
+            <div class="flex items-center gap-2">
+              {!feedback ? (
+                <Button variant="filled" onClick={() => submitAnswer()}>
+                  {question.type === 'solution' ? '查看解析' : '提交答案'}
+                </Button>
+              ) : (
+                <Button variant="filled" icon="arrowRight" onClick={goNext}>
+                  {sessionIdx + 1 >= sessionIds.length ? '查看结果' : '下一题'}
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* Feedback & Analysis */}
+          {feedback && (
+            <div
+              role="status"
+              aria-live="polite"
+              class={`rounded-2xl border p-4 space-y-3 md-enter ${
+                feedback.correct === true
+                  ? 'border-success/50 bg-success-container/35'
+                  : feedback.correct === false
+                    ? 'border-error/50 bg-error-container/35'
+                    : 'border-outline-variant bg-surface-low'
+              }`}
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-semibold text-[15px]">
+                  {feedback.correct === true
+                    ? '回答正确'
+                    : feedback.correct === false
+                      ? `回答有误 · 参考答案：${Array.isArray(question.answer) ? question.answer.join('、') : question.answer ?? '见解析'}`
+                      : '对照参考解析自评'}
+                </div>
+                {question.type === 'solution' && feedback.correct === null && (
+                  <div class="flex gap-2">
+                    <Button variant="tonal" size="sm" onClick={() => selfGrade(true)}>
+                      会做
+                    </Button>
+                    <Button variant="outlined" size="sm" onClick={() => selfGrade(false)}>
+                      不会做
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {question.analysis && (
+                <div class="text-[14px] text-on-surface border-t border-outline-variant/40 pt-3">
+                  <div class="mb-1 text-[12px] font-semibold text-on-surface-variant">解析</div>
+                  <RichHtml html={question.analysis} />
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
+  );
+}

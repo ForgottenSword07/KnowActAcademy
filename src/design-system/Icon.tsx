@@ -1,0 +1,190 @@
+import type { IconName } from '@/registry/types';
+
+interface IconProps {
+  name: IconName;
+  size?: number;
+  class?: string;
+}
+
+export function Icon({ name, size = 20, class: className = '' }: IconProps) {
+  const props = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': 1.9,
+    'stroke-linecap': 'round' as const,
+    'stroke-linejoin': 'round' as const,
+    class: className,
+    'aria-hidden': true as const,
+  };
+
+  switch (name) {
+    case 'home':
+      return (
+        <svg {...props}>
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 001 1h4.5v-6h3v6H18a1 1 0 001-1V9.5" />
+        </svg>
+      );
+    case 'play':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M10 8.5l6 3.5-6 3.5v-7z" />
+        </svg>
+      );
+    case 'book':
+      return (
+        <svg {...props}>
+          <path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5v-16z" />
+          <path d="M4 19a2.5 2.5 0 012.5-2.5H20" />
+        </svg>
+      );
+    case 'calculate':
+      return (
+        <svg {...props}>
+          <rect x="4" y="3" width="16" height="18" rx="3" />
+          <path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2" />
+        </svg>
+      );
+    case 'database':
+      return (
+        <svg {...props}>
+          <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" />
+          <path d="M4.5 5.5v6.5c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V5.5" />
+          <path d="M4.5 12v6.5c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V12" />
+        </svg>
+      );
+    case 'download':
+      return (
+        <svg {...props}>
+          <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
+          <path d="M5 19h14" />
+        </svg>
+      );
+    case 'upload':
+      return (
+        <svg {...props}>
+          <path d="M12 15V4m0 0l-4 4m4-4l4 4" />
+          <path d="M5 19h14" />
+        </svg>
+      );
+    case 'tune':
+      return (
+        <svg {...props}>
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="10" cy="12" r="2" />
+          <circle cx="8" cy="17" r="2" />
+        </svg>
+      );
+    case 'sparkle':
+      return (
+        <svg {...props}>
+          <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3z" />
+          <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg {...props}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-4-4" />
+        </svg>
+      );
+    case 'sun':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2M12 19.5v2M4.5 12h-2M21.5 12h-2M6.2 6.2L4.8 4.8M19.2 19.2l-1.4-1.4M17.8 6.2l1.4-1.4M4.8 19.2l1.4-1.4" />
+        </svg>
+      );
+    case 'moon':
+      return (
+        <svg {...props}>
+          <path d="M20 14.5A8 8 0 019.5 4a7 7 0 1010.5 10.5z" />
+        </svg>
+      );
+    case 'monitor':
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="12" rx="2" />
+          <path d="M8 20h8M12 16v4" />
+        </svg>
+      );
+    case 'check':
+      return (
+        <svg {...props}>
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      );
+    case 'close':
+      return (
+        <svg {...props}>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      );
+    case 'arrowRight':
+      return (
+        <svg {...props}>
+          <path d="M5 12h14m0 0l-5-5m5 5l-5 5" />
+        </svg>
+      );
+    case 'arrowLeft':
+      return (
+        <svg {...props}>
+          <path d="M19 12H5m0 0l5-5m-5 5l5 5" />
+        </svg>
+      );
+    case 'warning':
+      return (
+        <svg {...props}>
+          <path d="M12 3.5l9.5 16.5H2.5L12 3.5z" />
+          <path d="M12 10v4.5M12 17.5h.01" />
+        </svg>
+      );
+    case 'wifiOff':
+      return (
+        <svg {...props}>
+          <path d="M3 3l18 18" />
+          <path d="M8.5 16.5a5 5 0 017 0" />
+          <path d="M5 12.5a10 10 0 015.5-2.9M16.5 10.8a10 10 0 012.5 1.7" />
+          <circle cx="12" cy="19.5" r="0.8" fill="currentColor" />
+        </svg>
+      );
+    case 'refresh':
+      return (
+        <svg {...props}>
+          <path d="M20 12a8 8 0 11-2.3-5.6L20 8.5" />
+          <path d="M20 4v4.5h-4.5" />
+        </svg>
+      );
+    case 'plus':
+      return (
+        <svg {...props}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
+    case 'trash':
+      return (
+        <svg {...props}>
+          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+        </svg>
+      );
+    case 'menu':
+      return (
+        <svg {...props}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      );
+    case 'layers':
+      return (
+        <svg {...props}>
+          <path d="M12 3l9 5-9 5-9-5 9-5z" />
+          <path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" />
+        </svg>
+      );
+  }
+}

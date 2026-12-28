@@ -1,0 +1,192 @@
+import { useMemo } from 'preact/hooks';
+import {
+  dailyTarget,
+  getBankIndex,
+  questionCountDescription,
+  questionCounts,
+  stats,
+  subjectSymbol,
+  topLevelChapters,
+} from '@/domain/bank';
+import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
+import { Icon } from '@/design-system/Icon';
+import { setActiveSubject, useAppState } from '@/state/store';
+import type { FeaturePageProps } from '@/registry/types';
+
+export default function DashboardPage({ query, navigate }: FeaturePageProps) {
+  const appState = useAppState();
+  const { bank, state } = appState;
+
+  const requestedSubject = query.get('subject');
+  const activeSubjectId = requestedSubject && bank.subjects?.some((s: any) => s.id === requestedSubject)
+    ? requestedSubject
+    : appState.activeSubjectId;
+
+  const activeSubject = useMemo(
+    () => bank.subjects?.find((s: any) => s.id === activeSubjectId) ?? bank.subjects?.[0],
+    [bank.subjects, activeSubjectId],
+  );
+
+  const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
+  const summary = useMemo(() => stats(state, Date.now(), bank), [state, bank]);
+  const target = useMemo(() => dailyTarget(bank, state, Date.now(), summary.today), [bank, state, summary.today]);
+  const totalCounts = useMemo(() => questionCounts(bank.questions ?? []), [bank.questions]);
+  const chapters = useMemo(() => topLevelChapters(activeSubject), [activeSubject]);
+
+  const dateLabel = new Date().toLocaleDateString('zh-CN', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  });
+
+  return (
+    <div class="space-y-6 md-enter">
+      <PageHeader
+        emphasized
+        title="学习概览"
+        subtitle={`${dateLabel} · ${bank.questions?.length ? `已加载 ${totalCounts.total.toLocaleString()} 道题目索引` : '题库准备中'}`}
+        actions={
+          <Button
+            variant="filled"
+            icon="play"
+            onClick={() => navigate(`#/practice?subject=${encodeURIComponent(activeSubject?.id || '')}`)}
+          >
+            开始刷题
+          </Button>
+        }
+      />
+
+      {/* Daily Progress Hero Card */}
+      <Card tone="low" padding="lg" class="grid gap-5 md:grid-cols-[1.4fr_1fr] items-center">
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <Chip tone={target.remaining === 0 ? 'success' : 'primary'}>
+              {target.remaining === 0 ? '今日目标已达成' : '今日学习进度'}
+            </Chip>
+            {bank.revision && <Chip>{bank.revision}</Chip>}
+          </div>
+          <div class="text-[28px] sm:text-[32px] font-bold tracking-tight text-on-surface tabular-nums">
+            {target.completed} <span class="text-[18px] font-normal text-on-surface-variant">/ {target.goal} 题</span>
+          </div>
+          <LinearProgress value={target.completed} max={Math.max(1, target.goal)} label="今日完成进度" />
+          <p class="text-[13px] text-on-surface-variant">
+            {target.remaining > 0 ? `还差 ${target.remaining} 题达成今日目标。` : '保持节奏，可以继续巩固错题或挑战新章节。'}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5">
+            <div class="text-[12px] text-on-surface-variant">累计作答</div>
+            <div class="mt-1 text-[22px] font-semibold tabular-nums">{summary.total}</div>
+          </div>
+          <div class="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5">
+            <div class="text-[12px] text-on-surface-variant">累计正确率</div>
+            <div class="mt-1 text-[22px] font-semibold tabular-nums">
+              {summary.total ? `${summary.accuracy}%` : '—'}
+            </div>
+          </div>
+          <div class="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5">
+            <div class="text-[12px] text-on-surface-variant">已接入科目</div>
+            <div class="mt-1 text-[22px] font-semibold tabular-nums">{bank.subjects?.length ?? 0}</div>
+          </div>
+          <div class="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5">
+            <div class="text-[12px] text-on-surface-variant">待复习错题</div>
+            <div class="mt-1 text-[22px] font-semibold tabular-nums">
+              {Object.keys(state.mistakes ?? {}).length}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Metadata-driven Course Tabs */}
+      <section aria-label="选择学习科目">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-[16px] font-semibold text-on-surface">科目与题库</h2>
+          <span class="text-[12px] text-on-surface-variant">由课程包元数据驱动</span>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(bank.subjects ?? []).map((subject: any) => {
+            const active = subject.id === activeSubject?.id;
+            const list = bankIndex.subjectQuestions?.get(subject.id) ?? [];
+            const count = questionCounts(list).total;
+            const chCount = topLevelChapters(subject).length;
+            return (
+              <button
+                key={subject.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setActiveSubject(subject.id);
+                  navigate(`#/?subject=${encodeURIComponent(subject.id)}`);
+                }}
+                class={`md-press flex items-center gap-3 rounded-2xl border p-4 text-left cursor-pointer ${
+                  active
+                    ? 'border-primary bg-primary-container/60 text-on-primary-container'
+                    : 'border-outline-variant/60 bg-surface-lowest text-on-surface hover:bg-surface-container'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  class={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[20px] font-bold ${
+                    active ? 'bg-primary text-on-primary' : 'bg-secondary-container text-on-secondary-container'
+                  }`}
+                >
+                  {subjectSymbol(subject)}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-[15px] font-semibold">{subject.name}</span>
+                  <span class="block truncate text-[12px] opacity-80">
+                    {count.toLocaleString()} 题 · {chCount} 章
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Chapter List */}
+      {activeSubject && (
+        <section>
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="text-[16px] font-semibold text-on-surface">
+              {activeSubject.name} <span class="font-normal text-on-surface-variant">· 章节入口</span>
+            </h2>
+            <a
+              href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}`}
+              class="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
+            >
+              随机抽题
+              <Icon name="arrowRight" size={15} />
+            </a>
+          </div>
+          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {chapters.map((chapter: any) => {
+              const qCount = bankIndex.chapterQuestions?.get(activeSubject.id)?.get(chapter.id)?.length ?? 0;
+              return (
+                <a
+                  key={chapter.id}
+                  href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}&chapter=${encodeURIComponent(chapter.id)}`}
+                  class="md-press flex items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3.5 hover:bg-surface-container transition-colors"
+                >
+                  <div class="min-w-0">
+                    <div class="truncate text-[14px] font-medium text-on-surface">{chapter.name}</div>
+                    <div class="mt-0.5 text-[12px] text-on-surface-variant">
+                      {qCount > 0 ? `${qCount.toLocaleString()} 题` : '点击进入练习'}
+                    </div>
+                  </div>
+                  <Icon name="arrowRight" size={16} class="shrink-0 text-on-surface-variant" />
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Bank Metadata Footer */}
+      {totalCounts.total > 0 && (
+        <p class="text-[12px] text-on-surface-variant px-1">{questionCountDescription(bank.questions)}</p>
+      )}
+    </div>
+  );
+}

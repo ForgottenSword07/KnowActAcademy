@@ -1,0 +1,48 @@
+import type { FeatureModule, NavGroup, MobileTab } from './types';
+import { dashboardFeature } from '@/features/dashboard/manifest';
+import { practiceFeature } from '@/features/practice/manifest';
+import { gpaFeature } from '@/features/gpa/manifest';
+import { offlineFeature } from '@/features/offline/manifest';
+import { dataFeature } from '@/features/data/manifest';
+import { preferencesFeature } from '@/features/preferences/manifest';
+
+/**
+ * Single authoritative registry of all FeatureModules.
+ * Adding a new feature in the future only requires creating its directory
+ * and adding one entry here — navigation, routing, and search update automatically.
+ */
+export const FEATURES: FeatureModule[] = [
+  dashboardFeature,
+  practiceFeature,
+  gpaFeature,
+  offlineFeature,
+  dataFeature,
+  preferencesFeature,
+];
+
+export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
+  study: '学习',
+  review: '工具',
+  manage: '系统',
+};
+
+export function matchFeature(path: string): FeatureModule {
+  const exact = FEATURES.find(feature => feature.route === path);
+  if (exact) return exact;
+  const prefix = FEATURES.filter(f => f.route !== '/').find(f => path.startsWith(f.route + '/'));
+  return prefix ?? dashboardFeature;
+}
+
+export function navFeaturesByGroup(group: NavGroup): FeatureModule[] {
+  return FEATURES.filter(feature => feature.nav?.group === group);
+}
+
+export function mobileTabFeatures(): Array<{ tab: MobileTab; feature: FeatureModule }> {
+  const order: MobileTab[] = ['dashboard', 'practice', 'knowledge', 'account'];
+  const result: Array<{ tab: MobileTab; feature: FeatureModule }> = [];
+  for (const tab of order) {
+    const feature = FEATURES.find(f => f.nav?.mobileTab === tab);
+    if (feature) result.push({ tab, feature });
+  }
+  return result;
+}

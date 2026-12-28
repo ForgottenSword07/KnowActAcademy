@@ -1,6 +1,7 @@
 node_modules/
 _site/
 .build/
+.vite-dist/
 .cache/
 .venv/
 artifacts/
