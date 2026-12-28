@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { formatCetPage } from '@legacy/cet-format.mjs';
 import { resolveAppURL } from '@/infra/app-base';
 import { fetchJSON } from '@/infra/resources';
 import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import './cet-reader.css';
 
 interface CetEntry {
   name: string;
@@ -16,6 +18,17 @@ interface CetEntry {
 interface CetPageData {
   page?: number;
   text: string;
+  method?: string;
+}
+
+function safeFormatCetPage(text: string, isFirst: boolean): string | null {
+  if (!text || !text.trim()) return null;
+  try {
+    const html = formatCetPage(text, { first: isFirst });
+    return html && html.trim() ? html : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function CetPage() {
@@ -28,6 +41,13 @@ export default function CetPage() {
   const [activeEntry, setActiveEntry] = useState<CetEntry | null>(null);
   const [pages, setPages] = useState<CetPageData[]>([]);
   const [readingLoading, setReadingLoading] = useState(false);
+  const [viewMode, setViewMode] = useState<'formatted' | 'raw'>('formatted');
+
+  const formattedPages = useMemo(
+    () => pages.map((page, i) => safeFormatCetPage(page.text, i === 0)),
+    [pages],
+  );
+  const hasFormatted = useMemo(() => formattedPages.some(Boolean), [formattedPages]);
 
   useEffect(() => {
     fetchJSON<CetEntry[]>('./cet-content/catalog.json', { timeout: 20000 })
@@ -54,6 +74,7 @@ export default function CetPage() {
   const openEntry = async (entry: CetEntry) => {
     setActiveEntry(entry);
     setPages([]);
+    setViewMode('formatted');
     if (entry.text) {
       setReadingLoading(true);
       try {
@@ -106,20 +127,42 @@ export default function CetPage() {
         )}
 
         {activeEntry.text && (
-          <Card padding="lg" class="space-y-4">
+          <Card padding="lg" class="cet-reader-surface space-y-5">
+            {!readingLoading && pages.length > 0 && hasFormatted && (
+              <div class="flex flex-wrap items-center justify-end gap-2 pb-3 border-b border-outline-variant/50">
+                <SegmentedButton<'formatted' | 'raw'>
+                  ariaLabel="阅读排版模式"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  options={[
+                    { value: 'formatted', label: '格式化阅读' },
+                    { value: 'raw', label: '原文纯文本' },
+                  ]}
+                />
+              </div>
+            )}
+
             {readingLoading ? (
               <p class="py-8 text-center text-[14px] text-on-surface-variant">正在加载文档内容…</p>
             ) : (
-              pages.map((page, i) => (
-                <div key={i} class={i > 0 ? 'pt-4 border-t border-outline-variant/50' : ''}>
-                  {pages.length > 1 && (
-                    <div class="mb-2 text-[12px] font-medium text-on-surface-variant">第 {page.page ?? i + 1} 页</div>
-                  )}
-                  <pre class="whitespace-pre-wrap break-words font-sans text-[14px] leading-relaxed text-on-surface">
-                    {page.text}
-                  </pre>
-                </div>
-              ))
+              pages.map((page, i) => {
+                const label = `${pages.length > 1 ? `第 ${page.page ?? i + 1} 页` : '正文'}${page.method === 'ocr' ? ' · OCR 转写' : ''}`;
+                const html = viewMode === 'formatted' ? formattedPages[i] : null;
+                return (
+                  <section key={i} class="cet-page">
+                    {(pages.length > 1 || page.method === 'ocr') && (
+                      <p class="cet-page-label">{label}</p>
+                    )}
+                    {html ? (
+                      <div class="cet-prose" dangerouslySetInnerHTML={{ __html: html }} />
+                    ) : (
+                      <pre class="whitespace-pre-wrap break-words font-sans text-[14px] leading-relaxed text-on-surface">
+                        {page.text}
+                      </pre>
+                    )}
+                  </section>
+                );
+              })
             )}
           </Card>
         )}

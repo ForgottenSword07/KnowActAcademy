@@ -1,0 +1,447 @@
+/* MD3 token-based styles for @legacy/cet-format.mjs output.
+   Scoped strictly to CET reader classes so no global styles are overridden. */
+
+.cet-reader-surface {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.cet-page + .cet-page {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.cet-page-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 auto 1.35rem;
+  max-width: 42rem;
+  color: var(--md-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cet-page-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--md-outline-variant);
+}
+
+.cet-prose {
+  max-width: 42rem;
+  margin: 0 auto;
+  overflow-wrap: break-word;
+  color: var(--md-on-surface);
+  font-size: 0.96875rem;
+  line-height: 1.75;
+}
+
+.cet-prose > *:first-child {
+  margin-top: 0;
+}
+
+.cet-prose > *:last-child {
+  margin-bottom: 0;
+}
+
+/* Title & structural banners */
+.cet-prose .cet-paper-title {
+  margin: 0 0 1.4rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--md-on-surface-variant);
+  letter-spacing: 0.01em;
+}
+
+.cet-prose .cet-part {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.7rem;
+  margin: 2.25rem 0 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--md-outline-variant);
+  font-size: 1.02rem;
+}
+
+.cet-prose .cet-part-number {
+  flex: none;
+  padding: 0.2rem 0.52rem;
+  border-radius: var(--md-shape-sm);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cet-prose .cet-part-name {
+  font-weight: 600;
+  color: var(--md-on-surface);
+  letter-spacing: -0.01em;
+}
+
+.cet-prose .cet-part-time {
+  margin-left: auto;
+  color: var(--md-on-surface-variant);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.cet-prose .cet-section-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.85rem 0 0.85rem;
+  color: var(--md-on-surface-variant);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cet-prose .cet-section-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--md-outline-variant) 75%, transparent);
+}
+
+.cet-prose .cet-subhead {
+  margin: 1.7rem 0 0.7rem;
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--md-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+
+/* Directions & prose */
+.cet-prose .cet-direction {
+  margin: 1rem 0 1.35rem;
+  padding: 0.85rem 1rem;
+  background: var(--md-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+  border-radius: var(--md-shape-md);
+  color: var(--md-on-surface-variant);
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.cet-prose .cet-direction-label {
+  margin-right: 0.45rem;
+  color: var(--md-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cet-prose .cet-passage {
+  margin: 0 0 1.05rem;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, "Songti SC", serif;
+  font-size: 1.03rem;
+  line-height: 1.8;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-chinese {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.9;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-question-group {
+  margin: 1.55rem 0 0.6rem;
+  color: var(--md-on-surface-variant);
+  font-size: 0.84rem;
+  font-style: italic;
+}
+
+/* Questions & A-D options grid */
+.cet-prose .cet-question-block {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0.15rem 0.85rem;
+  margin: 0;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+}
+
+.cet-prose .cet-question-block:last-child {
+  border-bottom: 0;
+}
+
+.cet-prose .cet-question-number {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--md-shape-sm);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cet-prose .cet-question-main {
+  min-width: 0;
+}
+
+.cet-prose .cet-question-stem {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  font-weight: 500;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-question-text {
+  display: block;
+}
+
+.cet-prose .cet-question-cn {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--md-on-surface-variant);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+.cet-prose .cet-question-stem .cet-answer-key {
+  margin-right: 0.45rem;
+}
+
+.cet-prose .cet-options {
+  display: grid;
+  gap: 0.35rem 0.25rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cet-prose .cet-options[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+}
+
+.cet-prose .cet-options li {
+  display: grid;
+  grid-template-columns: 1.15rem minmax(0, 1fr);
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-option-key {
+  color: var(--md-on-surface-variant);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cet-prose .cet-option-text {
+  min-width: 0;
+}
+
+/* Answer explanations, inline cues & key badges */
+.cet-prose .cet-explain {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  margin: 0.65rem 0 1.2rem;
+  padding: 0.8rem 0.95rem;
+  background: var(--md-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--md-outline-variant) 50%, transparent);
+  border-radius: var(--md-shape-md);
+  font-size: 0.9rem;
+  line-height: 1.85;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-explain-label {
+  align-self: start;
+  padding: 0.14rem 0.45rem;
+  border-radius: var(--md-shape-xs);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.cet-prose .cet-explain p {
+  margin: 0;
+}
+
+.cet-prose .cet-cue {
+  display: inline-block;
+  min-width: 1.15rem;
+  padding: 0 0.24rem;
+  border-radius: var(--md-shape-xs);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 0.7em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cet-prose .cet-answer-key {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: var(--md-shape-xs);
+  background: var(--md-success-container);
+  color: var(--md-on-success-container);
+  font-size: 0.8rem;
+  font-weight: 700;
+  vertical-align: -0.15em;
+}
+
+/* Margin notes */
+.cet-prose .cet-margin-notes {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.45rem 0 1.3rem;
+  padding: 0.8rem 0.95rem;
+  list-style: none;
+  border: 1px dashed var(--md-outline-variant);
+  border-radius: var(--md-shape-md);
+  background: color-mix(in srgb, var(--md-primary-container) 28%, transparent);
+  color: var(--md-on-surface-variant);
+  font-size: 0.84rem;
+  line-height: 1.75;
+}
+
+.cet-prose .cet-margin-notes li {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.cet-prose .cet-margin-notes li::before {
+  content: attr(data-n);
+  color: var(--md-primary);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vocabulary lists & word banks */
+.cet-prose .cet-vocab {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0 1.5rem;
+  margin: 1rem 0 1.4rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.cet-prose .cet-vocab > div {
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--md-outline-variant) 70%, transparent);
+  line-height: 1.65;
+}
+
+.cet-prose .cet-vocab dt {
+  display: inline;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-vocab dd {
+  display: inline;
+  margin: 0 0 0 0.45rem;
+  color: var(--md-on-surface-variant);
+  font-size: 0.94em;
+}
+
+.cet-prose .cet-wordbank {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.35rem 1.2rem;
+  margin: 1rem 0 1.4rem;
+  padding: 0.9rem 1rem;
+  list-style: none;
+  background: var(--md-surface-container-low);
+  border: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+  border-radius: var(--md-shape-md);
+  font-size: 0.9rem;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-wordbank li {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+}
+
+.cet-prose .cet-list-line {
+  margin: 0 0 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.8;
+  color: var(--md-on-surface);
+}
+
+.cet-prose .cet-empty {
+  margin: 0;
+  color: var(--md-on-surface-variant);
+}
+
+@media (max-width: 650px) {
+  .cet-prose .cet-options[data-cols="2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cet-prose .cet-question-block {
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+    gap: 0.1rem 0.65rem;
+  }
+
+  .cet-prose .cet-question-number {
+    width: 1.6rem;
+    height: 1.6rem;
+    font-size: 0.76rem;
+  }
+
+  .cet-prose .cet-part {
+    margin-top: 1.85rem;
+  }
+
+  .cet-prose .cet-part-number {
+    order: 1;
+  }
+
+  .cet-prose .cet-part-time {
+    order: 2;
+    margin-left: auto;
+    font-size: 0.72rem;
+  }
+
+  .cet-prose .cet-part-name {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .cet-prose .cet-passage {
+    font-size: 1rem;
+  }
+
+  .cet-prose .cet-vocab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
