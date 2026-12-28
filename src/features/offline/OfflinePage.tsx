@@ -19,7 +19,6 @@ export default function OfflinePage() {
     <div class="space-y-6 md-enter">
       <PageHeader
         title="离线题库"
-        subtitle="按章节显式下载资源包，兼容 Service Worker `zhixing.offline.v1`"
         actions={
           <>
             <Button variant="outlined" size="sm" disabled={offline.busy} onClick={() => void manager.action('check')}>

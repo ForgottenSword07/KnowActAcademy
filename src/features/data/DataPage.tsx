@@ -74,7 +74,7 @@ export default function DataPage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="数据与备份" subtitle="100% 兼容原有 IndexedDB 结构与 `local-neumathe.backup.v1` / `zhixing.backup.v2` 备份协议" />
+      <PageHeader title="数据与备份" />
 
       <Card tone="low" class="grid gap-4 sm:grid-cols-3">
         <div>

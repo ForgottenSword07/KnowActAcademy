@@ -224,10 +224,7 @@ export default function LinearPracticePage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader
-        title="线代随机练习"
-        subtitle="由本地 Go WASM 引擎随机生成并实时判分（离线可用）"
-      />
+      <PageHeader title="线代随机练习" />
 
       <Card tone="low" class="space-y-4">
         {catalog ? (

@@ -18,7 +18,7 @@ export default function PreferencesPage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="偏好设置" subtitle="外观、阅读舒适度与每日目标（标准 MD3 渲染，无折射特效）" />
+      <PageHeader title="偏好设置" subtitle="外观、阅读舒适度与每日目标" />
 
       <Card class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">

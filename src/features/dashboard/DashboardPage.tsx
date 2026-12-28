@@ -2,7 +2,6 @@ import { useMemo } from 'preact/hooks';
 import {
   dailyTarget,
   getBankIndex,
-  questionCountDescription,
   questionCounts,
   stats,
   subjectSymbol,
@@ -102,7 +101,6 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
       <section aria-label="选择学习科目">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-[16px] font-semibold text-on-surface">科目与题库</h2>
-          <span class="text-[12px] text-on-surface-variant">由课程包元数据驱动</span>
         </div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(bank.subjects ?? []).map((subject: any) => {
@@ -207,11 +205,6 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
           </a>
         ))}
       </section>
-
-      {/* Bank Metadata Footer */}
-      {totalCounts.total > 0 && (
-        <p class="text-[12px] text-on-surface-variant px-1">{questionCountDescription(bank.questions)}</p>
-      )}
     </div>
   );
 }
