@@ -107,7 +107,7 @@ export function AppShell({
           })}
         </nav>
 
-        <div class="mt-4 pt-3 border-t border-outline-variant/60 flex items-center justify-between px-1">
+        <div class="mt-4 pt-3 border-t border-outline-variant/60 flex items-center px-2">
           <div class="text-[12px] text-on-surface-variant flex items-center gap-1.5">
             <span
               class={`inline-block h-2 w-2 rounded-full ${
@@ -126,7 +126,6 @@ export function AppShell({
                   ? '保存失败'
                   : '已保存在本地'}
           </div>
-          <ThemeMenu value={currentTheme} onChange={setTheme} placement="top-end" />
         </div>
       </aside>
 
