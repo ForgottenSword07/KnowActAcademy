@@ -286,12 +286,24 @@
 }
 
 /* Rich math content styles inside question stems / options / analysis */
+.rich-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .rich-content img {
   display: inline-block;
   max-width: 100%;
   height: auto;
   vertical-align: middle;
   border-radius: 6px;
+}
+
+.rich-content svg {
+  max-width: 100%;
+  height: auto;
 }
 
 :root[data-theme="dark"] .rich-content img[data-invert-dark="true"] {
@@ -311,8 +323,22 @@
 }
 
 .rich-content .katex-display {
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 0.25em 0;
+}
+
+.rich-content .katex {
+  max-width: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.rich-content pre,
+.rich-content table {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .prose-knowledge h1,

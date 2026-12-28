@@ -227,7 +227,9 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                 </Chip>
                 <span class="font-mono text-[11px] text-on-surface-variant">{question.id}</span>
               </div>
-              <RichHtml html={question.stem} class="text-[16px] leading-relaxed" />
+              <div class="min-w-0 max-w-full overflow-x-auto">
+                <RichHtml html={question.stem} class="text-[16px] leading-relaxed" />
+              </div>
 
               {Array.isArray(question.options) && question.options.length > 0 && (
                 <div class="space-y-2.5">
@@ -265,7 +267,7 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                         >
                           {OPTION_KEYS[idx] ?? value}
                         </span>
-                        <RichHtml html={opt.text} class="flex-1 text-[15px]" />
+                        <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto text-[15px]" />
                       </button>
                     );
                   })}

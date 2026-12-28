@@ -71,6 +71,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
   const [selected, setSelected] = useState<string>('');
   const [multiSelected, setMultiSelected] = useState<string[]>([]);
   const [fillValue, setFillValue] = useState('');
+  const [solutionDraft, setSolutionDraft] = useState('');
   const [uncertain, setUncertain] = useState(false);
   const [feedback, setFeedback] = useState<{ correct: boolean | null; showAnalysis: boolean } | null>(null);
   const [sessionDone, setSessionDone] = useState(false);
@@ -100,6 +101,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
     setSelected('');
     setMultiSelected([]);
     setFillValue('');
+    setSolutionDraft('');
     setUncertain(false);
     setFeedback(null);
     setLoadError('');
@@ -186,10 +188,11 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
     setFeedback({ correct, showAnalysis: true });
     setAnsweredCount(c => c + 1);
     if (correct) setCorrectCount(c => c + 1);
+    const answerText = solutionDraft.trim() || (correct ? '会做' : '不会做');
     updateStudyState(
       prev => {
         const next = { ...prev, attempts: [...prev.attempts], mistakes: { ...prev.mistakes } };
-        recordAttempt(next, question, correct ? '会做' : '不会做', correct, {
+        recordAttempt(next, question, answerText, correct, {
           mode: 'practice',
           manual: true,
           uncertain,
@@ -386,7 +389,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
             })()}
           </div>
 
-          <div class="text-[16px] leading-relaxed text-on-surface">
+          <div class="min-w-0 max-w-full overflow-x-auto text-[16px] leading-relaxed text-on-surface">
             <RichHtml html={question.stem} />
           </div>
 
@@ -438,7 +441,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                     >
                       {label}
                     </span>
-                    <RichHtml html={opt.text} class="flex-1 text-[15px]" />
+                    <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto text-[15px]" />
                   </button>
                 );
               })}
@@ -460,6 +463,38 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                 class="h-11 w-full max-w-md rounded-xl border border-outline-variant bg-surface-lowest px-4 text-[15px] text-on-surface outline-none focus:border-primary"
               />
             </label>
+          )}
+
+          {/* Subjective / Solution Answering Area */}
+          {question.type === 'solution' && (
+            <div class="space-y-2">
+              <label class="block space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-on-surface-variant">
+                  <span class="font-medium text-on-surface">作答区 / 解题思路草稿</span>
+                  <span class="text-[12px]">
+                    {feedback ? '已展开参考解析，请对照自评' : '支持多行输入，Ctrl/⌘ + Enter 查看解析'}
+                  </span>
+                </div>
+                <textarea
+                  value={solutionDraft}
+                  readOnly={feedback?.correct !== null && feedback !== null}
+                  rows={5}
+                  placeholder="在此写下你的解题步骤、关键公式或最终结论（可选，自评时会随作答记录保存）…"
+                  onInput={e => setSolutionDraft((e.target as HTMLTextAreaElement).value)}
+                  onKeyDown={e => {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !feedback) {
+                      e.preventDefault();
+                      submitAnswer();
+                    }
+                  }}
+                  class="w-full min-h-[120px] resize-y rounded-2xl border border-outline-variant bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed text-on-surface outline-none focus:border-primary read-only:bg-surface-low read-only:text-on-surface-variant"
+                />
+              </label>
+              <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
+                <span>自评后才会记入学习统计与错题本</span>
+                <span class="tabular-nums">{solutionDraft.length} 字</span>
+              </div>
+            </div>
           )}
 
           {/* Action Bar */}

@@ -91,7 +91,7 @@ const CARD_PAD = {
 
 export function Card({ tone = 'lowest', padding = 'md', class: className = '', children, ...rest }: CardProps) {
   return (
-    <section class={`rounded-2xl ${CARD_TONE[tone]} ${CARD_PAD[padding]} ${className}`} {...rest}>
+    <section class={`min-w-0 max-w-full rounded-2xl ${CARD_TONE[tone]} ${CARD_PAD[padding]} ${className}`} {...rest}>
       {children}
     </section>
   );
