@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'preact/compat';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getBankIndex, judge, recordAttempt, topLevelChapters } from '@/domain/bank';
 import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichHtml } from '@/infra/question-content';
@@ -6,6 +7,8 @@ import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/
 import { Icon } from '@/design-system/Icon';
 import { showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
+
+const HandwritingPad = lazy(() => import('./HandwritingPad'));
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
@@ -72,6 +75,8 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
   const [multiSelected, setMultiSelected] = useState<string[]>([]);
   const [fillValue, setFillValue] = useState('');
   const [solutionDraft, setSolutionDraft] = useState('');
+  const [solutionMode, setSolutionMode] = useState<'text' | 'handwriting'>('text');
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [feedback, setFeedback] = useState<{ correct: boolean | null; showAnalysis: boolean } | null>(null);
   const [sessionDone, setSessionDone] = useState(false);
@@ -467,33 +472,102 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
 
           {/* Subjective / Solution Answering Area */}
           {question.type === 'solution' && (
-            <div class="space-y-2">
-              <label class="block space-y-1.5">
-                <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-on-surface-variant">
-                  <span class="font-medium text-on-surface">作答区 / 解题思路草稿</span>
-                  <span class="text-[12px]">
-                    {feedback ? '已展开参考解析，请对照自评' : '支持多行输入，Ctrl/⌘ + Enter 查看解析'}
-                  </span>
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-on-surface-variant">
+                <span class="font-medium text-on-surface">作答区 / 解题思路草稿</span>
+                <div class="inline-flex rounded-full bg-surface-container p-0.5 text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => setSolutionMode('text')}
+                    class={`rounded-full px-3 py-1 font-medium transition-colors ${
+                      solutionMode === 'text'
+                        ? 'bg-surface-lowest text-on-surface shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    文字作答
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSolutionMode('handwriting')}
+                    class={`rounded-full px-3 py-1 font-medium transition-colors ${
+                      solutionMode === 'handwriting'
+                        ? 'bg-surface-lowest text-on-surface shadow-sm'
+                        : 'text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    手写板
+                  </button>
                 </div>
-                <textarea
-                  value={solutionDraft}
-                  readOnly={feedback?.correct !== null && feedback !== null}
-                  rows={5}
-                  placeholder="在此写下你的解题步骤、关键公式或最终结论（可选，自评时会随作答记录保存）…"
-                  onInput={e => setSolutionDraft((e.target as HTMLTextAreaElement).value)}
-                  onKeyDown={e => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !feedback) {
-                      e.preventDefault();
-                      submitAnswer();
-                    }
-                  }}
-                  class="w-full min-h-[120px] resize-y rounded-2xl border border-outline-variant bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed text-on-surface outline-none focus:border-primary read-only:bg-surface-low read-only:text-on-surface-variant"
-                />
-              </label>
-              <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
-                <span>自评后才会记入学习统计与错题本</span>
-                <span class="tabular-nums">{solutionDraft.length} 字</span>
               </div>
+
+              {solutionMode === 'text' ? (
+                <>
+                  <textarea
+                    value={solutionDraft}
+                    readOnly={feedback?.correct !== null && feedback !== null}
+                    rows={5}
+                    placeholder="在此写下你的解题步骤、关键公式或最终结论（可选，自评时会随作答记录保存）…"
+                    onInput={e => setSolutionDraft((e.target as HTMLTextAreaElement).value)}
+                    onKeyDown={e => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !feedback) {
+                        e.preventDefault();
+                        submitAnswer();
+                      }
+                    }}
+                    class="w-full min-h-[120px] resize-y rounded-2xl border border-outline-variant bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed text-on-surface outline-none focus:border-primary read-only:bg-surface-low read-only:text-on-surface-variant"
+                  />
+                  <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
+                    <span>自评后才会记入学习统计与错题本</span>
+                    <span class="tabular-nums">{solutionDraft.length} 字</span>
+                  </div>
+                </>
+              ) : (
+                <Suspense
+                  fallback={
+                    <div class="flex h-[280px] items-center justify-center rounded-2xl border border-outline-variant/60 bg-surface-lowest text-[13px] text-on-surface-variant">
+                      正在加载手写板…
+                    </div>
+                  }
+                >
+                  <HandwritingPad
+                    questionId={question.id}
+                    height={300}
+                    placeholder="支持触控笔压感、鼠标与触控书写（自动保存在本机）"
+                    questionHeader={<RichHtml html={question.stem} />}
+                  />
+                </Suspense>
+              )}
+            </div>
+          )}
+
+          {/* Optional Scratchpad for Objective / Fill Questions */}
+          {question.type !== 'solution' && (
+            <div class="space-y-2">
+              <button
+                type="button"
+                onClick={() => setScratchpadOpen(v => !v)}
+                aria-expanded={scratchpadOpen}
+                class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-[12px] font-medium text-on-surface-variant hover:bg-surface-high hover:text-on-surface transition-colors"
+              >
+                <span>{scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}</span>
+              </button>
+              {scratchpadOpen && (
+                <Suspense
+                  fallback={
+                    <div class="flex h-[240px] items-center justify-center rounded-2xl border border-outline-variant/60 bg-surface-lowest text-[13px] text-on-surface-variant">
+                      正在加载手写板…
+                    </div>
+                  }
+                >
+                  <HandwritingPad
+                    questionId={question.id}
+                    height={240}
+                    placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
+                    questionHeader={<RichHtml html={question.stem} />}
+                  />
+                </Suspense>
+              )}
             </div>
           )}
 

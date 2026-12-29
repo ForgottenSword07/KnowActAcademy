@@ -1,0 +1,608 @@
+import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { getStroke } from 'perfect-freehand';
+import { IconButton } from '@/design-system/components';
+import { deleteInk, loadInk, saveInk, type InkStroke } from '@/infra/ink-store';
+
+interface HandwritingPadProps {
+  questionId: string;
+  /** Logical height of the pad in px (non-fullscreen) */
+  height?: number;
+  /** Label shown in header hint */
+  placeholder?: string;
+  /** Optional question content rendered at the top in fullscreen mode */
+  questionHeader?: ComponentChildren;
+}
+
+type Tool = 'pen' | 'eraser' | 'pan';
+
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 3;
+
+const SIZES = [
+  { label: '细', value: 2.5 },
+  { label: '中', value: 4.5 },
+  { label: '粗', value: 7.5 },
+] as const;
+
+function getSvgPathFromStroke(stroke: number[][]): string {
+  if (!stroke.length) return '';
+  const d = stroke.reduce<Array<string | number>>(
+    (acc, [x0, y0], i, arr) => {
+      const [x1, y1] = arr[(i + 1) % arr.length];
+      acc.push(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+      return acc;
+    },
+    ['M', ...stroke[0], 'Q'],
+  );
+  d.push('Z');
+  return d.join(' ');
+}
+
+function strokeOutlinePath(stroke: InkStroke): string {
+  const outline = getStroke(stroke.points, {
+    size: stroke.size,
+    thinning: 0.55,
+    smoothing: 0.5,
+    streamline: 0.45,
+    simulatePressure: !stroke.hasPressure,
+    start: { taper: 0, cap: true },
+    end: { taper: 0, cap: true },
+  });
+  return getSvgPathFromStroke(outline);
+}
+
+function distanceToStroke(x: number, y: number, stroke: InkStroke): number {
+  let min = Infinity;
+  for (let i = 0; i < stroke.points.length; i++) {
+    const [px, py] = stroke.points[i];
+    const d = Math.hypot(x - px, y - py);
+    if (d < min) min = d;
+  }
+  return min;
+}
+
+function isDarkTheme(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
+}
+
+export default function HandwritingPad({
+  questionId,
+  height = 280,
+  placeholder = '支持触控笔压感、鼠标与触控书写',
+  questionHeader,
+}: HandwritingPadProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasBoxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const activePointerRef = useRef<number | null>(null);
+  const currentStrokeRef = useRef<InkStroke | null>(null);
+  const panStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+
+  const [strokes, setStrokes] = useState<InkStroke[]>([]);
+  const [redoStack, setRedoStack] = useState<InkStroke[][]>([]);
+  const [tool, setTool] = useState<Tool>('pen');
+  const [size, setSize] = useState<number>(4.5);
+  const [penOnly, setPenOnly] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  const [loaded, setLoaded] = useState(false);
+  const [savingLabel, setSavingLabel] = useState('');
+  const [canvasWidth, setCanvasWidth] = useState(720);
+  const [canvasHeight, setCanvasHeight] = useState(height);
+
+  // Sync non-fullscreen height prop.
+  useEffect(() => {
+    if (!isFullscreen) setCanvasHeight(height);
+  }, [height, isFullscreen]);
+
+  // Measure canvas container so canvas renders crisply on desktop, mobile, and fullscreen.
+  useEffect(() => {
+    const el = canvasBoxRef.current;
+    if (!el) return;
+    const measure = () => {
+      const nextW = Math.max(280, Math.round(el.clientWidth || 720));
+      setCanvasWidth(nextW);
+      if (isFullscreen) {
+        setCanvasHeight(Math.max(240, Math.round(el.clientHeight || window.innerHeight * 0.6)));
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isFullscreen]);
+
+  // Esc exits fullscreen cleanly, and lock background scroll while fullscreen.
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isFullscreen]);
+
+  // Load saved strokes when switching questions.
+  useEffect(() => {
+    let alive = true;
+    setLoaded(false);
+    setRedoStack([]);
+    setView({ scale: 1, x: 0, y: 0 });
+    setSavingLabel('');
+    loadInk(questionId).then(doc => {
+      if (!alive) return;
+      setStrokes(doc?.strokes ?? []);
+      setLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [questionId]);
+
+  // Schedule debounced persistence to isolated IndexedDB.
+  const scheduleSave = useCallback(
+    (nextStrokes: InkStroke[]) => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      setSavingLabel('保存中…');
+      saveTimerRef.current = window.setTimeout(() => {
+        saveInk({
+          questionId,
+          strokes: nextStrokes,
+          width: canvasWidth,
+          height: canvasHeight,
+          updatedAt: Date.now(),
+        }).then(() => {
+          setSavingLabel(nextStrokes.length ? '已本地保存' : '');
+        });
+      }, 300);
+    },
+    [questionId, canvasWidth, canvasHeight],
+  );
+
+  // Cleanup pending timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    };
+  }, []);
+
+  // Draw all committed strokes plus active in-progress stroke.
+  const redraw = useCallback(
+    (committed: InkStroke[], active: InkStroke | null) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(canvasWidth * dpr);
+      const targetH = Math.round(canvasHeight * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      // Apply pan & zoom transform
+      ctx.save();
+      ctx.translate(view.x, view.y);
+      ctx.scale(view.scale, view.scale);
+
+      // Subtle ruled paper lines in logical coordinates
+      const dark = isDarkTheme();
+      const left = -view.x / view.scale - 64;
+      const right = (canvasWidth - view.x) / view.scale + 64;
+      const top = Math.floor(-view.y / view.scale / 32) * 32;
+      const bottom = (canvasHeight - view.y) / view.scale + 32;
+
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(17,24,39,0.06)';
+      ctx.lineWidth = 1 / view.scale;
+      for (let y = top; y < bottom; y += 32) {
+        ctx.beginPath();
+        ctx.moveTo(left, y + 0.5);
+        ctx.lineTo(right, y + 0.5);
+        ctx.stroke();
+      }
+
+      // Draw strokes
+      ctx.fillStyle = dark ? '#e2e6ef' : '#181c22';
+      const drawOne = (s: InkStroke) => {
+        if (!s.points.length) return;
+        const pathData = strokeOutlinePath(s);
+        if (!pathData) return;
+        ctx.fill(new Path2D(pathData));
+      };
+
+      for (const s of committed) drawOne(s);
+      if (active) drawOne(active);
+      ctx.restore();
+    },
+    [canvasWidth, canvasHeight, view],
+  );
+
+  useEffect(() => {
+    redraw(strokes, currentStrokeRef.current);
+  }, [strokes, redraw, isFullscreen]);
+
+  const toPoint = (e: PointerEvent): [number, number, number] => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const x = Math.round(((sx - view.x) / view.scale) * 10) / 10;
+    const y = Math.round(((sy - view.y) / view.scale) * 10) / 10;
+    const isPen = e.pointerType === 'pen';
+    const rawPressure = isPen ? (e.pressure > 0 ? e.pressure : 0.5) : 0.5;
+    const p = Math.round(Math.min(1, Math.max(0.05, rawPressure)) * 1000) / 1000;
+    return [x, y, p];
+  };
+
+  const eraseAt = (x: number, y: number) => {
+    const hitRadius = 14 / view.scale;
+    setStrokes(prev => {
+      const next = prev.filter(s => distanceToStroke(x, y, s) > hitRadius);
+      if (next.length !== prev.length) {
+        setRedoStack(r => [...r.slice(-24), prev]);
+        scheduleSave(next);
+      }
+      return next;
+    });
+  };
+
+  const zoomBy = (factor: number, cx = canvasWidth / 2, cy = canvasHeight / 2) => {
+    setView(prev => {
+      const nextScale = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor)) * 100) / 100;
+      if (nextScale === prev.scale) return prev;
+      const ratio = nextScale / prev.scale;
+      return {
+        scale: nextScale,
+        x: Math.round((cx - (cx - prev.x) * ratio) * 10) / 10,
+        y: Math.round((cy - (cy - prev.y) * ratio) * 10) / 10,
+      };
+    });
+  };
+
+  const handleWheel = (e: WheelEvent) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const rect = canvasRef.current!.getBoundingClientRect();
+    zoomBy(e.deltaY < 0 ? 1.15 : 0.87, e.clientX - rect.left, e.clientY - rect.top);
+  };
+
+  const handlePointerDown = (e: PointerEvent) => {
+    if (tool === 'pan') {
+      if (activePointerRef.current !== null) return;
+      canvasRef.current?.setPointerCapture(e.pointerId);
+      activePointerRef.current = e.pointerId;
+      panStartRef.current = { x: e.clientX, y: e.clientY, ox: view.x, oy: view.y };
+      return;
+    }
+
+    if (penOnly && e.pointerType !== 'pen') return;
+    if (activePointerRef.current !== null) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.setPointerCapture(e.pointerId);
+    activePointerRef.current = e.pointerId;
+
+    const pt = toPoint(e);
+    if (tool === 'eraser') {
+      eraseAt(pt[0], pt[1]);
+      return;
+    }
+
+    currentStrokeRef.current = {
+      points: [pt],
+      size,
+      hasPressure: e.pointerType === 'pen',
+    };
+    redraw(strokes, currentStrokeRef.current);
+  };
+
+  const handlePointerMove = (e: PointerEvent) => {
+    if (activePointerRef.current !== e.pointerId) return;
+    if (tool === 'pan' && panStartRef.current) {
+      const dx = e.clientX - panStartRef.current.x;
+      const dy = e.clientY - panStartRef.current.y;
+      setView(prev => ({
+        ...prev,
+        x: Math.round((panStartRef.current!.ox + dx) * 10) / 10,
+        y: Math.round((panStartRef.current!.oy + dy) * 10) / 10,
+      }));
+      return;
+    }
+
+    const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
+    if (tool === 'eraser') {
+      for (const ev of events) {
+        const pt = toPoint(ev);
+        eraseAt(pt[0], pt[1]);
+      }
+      return;
+    }
+
+    const active = currentStrokeRef.current;
+    if (!active) return;
+    for (const ev of events) {
+      active.points.push(toPoint(ev));
+    }
+    redraw(strokes, active);
+  };
+
+  const handlePointerUp = (e: PointerEvent) => {
+    if (activePointerRef.current !== e.pointerId) return;
+    activePointerRef.current = null;
+    panStartRef.current = null;
+    if (tool === 'eraser' || tool === 'pan') return;
+
+    const active = currentStrokeRef.current;
+    currentStrokeRef.current = null;
+    if (!active || active.points.length === 0) return;
+
+    setStrokes(prev => {
+      const next = [...prev, active];
+      setRedoStack([]);
+      scheduleSave(next);
+      return next;
+    });
+  };
+
+  const handleUndo = () => {
+    setStrokes(prev => {
+      if (!prev.length) return prev;
+      const next = prev.slice(0, -1);
+      setRedoStack(r => [...r.slice(-24), prev]);
+      scheduleSave(next);
+      return next;
+    });
+  };
+
+  const handleRedo = () => {
+    setRedoStack(r => {
+      if (!r.length) return r;
+      const restored = r[r.length - 1];
+      setStrokes(restored);
+      scheduleSave(restored);
+      return r.slice(0, -1);
+    });
+  };
+
+  const handleClear = () => {
+    if (!strokes.length) return;
+    setRedoStack(r => [...r.slice(-24), strokes]);
+    setStrokes([]);
+    deleteInk(questionId);
+    setSavingLabel('');
+  };
+
+  const handleExportPng = () => {
+    if (!strokes.length) return;
+    const exportCanvas = document.createElement('canvas');
+    const scale = 2;
+    exportCanvas.width = Math.round(canvasWidth * scale);
+    exportCanvas.height = Math.round(canvasHeight * scale);
+    const ctx = exportCanvas.getContext('2d');
+    if (!ctx) return;
+
+    const dark = isDarkTheme();
+    ctx.fillStyle = dark ? '#111318' : '#ffffff';
+    ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = dark ? '#e2e6ef' : '#181c22';
+
+    for (const s of strokes) {
+      if (!s.points.length) continue;
+      const pathData = strokeOutlinePath(s);
+      if (pathData) ctx.fill(new Path2D(pathData));
+    }
+
+    const url = exportCanvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `zhixing-ink-${questionId}.png`;
+    a.click();
+  };
+
+  const cursorClass =
+    tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair';
+
+  const toolbar = (
+    <div
+      role="toolbar"
+      aria-label="手写板工具栏"
+      class="pointer-events-auto absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-outline-variant/60 bg-surface-high/95 px-2 py-1 text-[12px] shadow-lg backdrop-blur-md"
+    >
+      <IconButton
+        icon="edit"
+        label="画笔"
+        size={18}
+        active={tool === 'pen'}
+        onClick={() => setTool('pen')}
+        class={`!h-8 !w-8 shrink-0 ${tool === 'pen' ? '!bg-primary !text-on-primary' : ''}`}
+      />
+      <IconButton
+        icon="inkEraser"
+        label="橡皮"
+        size={18}
+        active={tool === 'eraser'}
+        onClick={() => setTool('eraser')}
+        class={`!h-8 !w-8 shrink-0 ${tool === 'eraser' ? '!bg-primary !text-on-primary' : ''}`}
+      />
+      <IconButton
+        icon="dragPan"
+        label="移动画布"
+        size={18}
+        active={tool === 'pan'}
+        onClick={() => setTool('pan')}
+        class={`!h-8 !w-8 shrink-0 ${tool === 'pan' ? '!bg-primary !text-on-primary' : ''}`}
+      />
+
+      <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
+
+      {SIZES.map(opt => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => setSize(opt.value)}
+          class={`md-press h-8 shrink-0 rounded-full px-2.5 text-[12px] font-medium cursor-pointer transition-colors ${
+            size === opt.value
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'text-on-surface-variant hover:bg-surface-container'
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+
+      <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
+
+      <button
+        type="button"
+        onClick={() => setPenOnly(v => !v)}
+        class={`md-press h-8 shrink-0 rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+          penOnly
+            ? 'bg-tertiary-container text-on-tertiary-container'
+            : 'text-on-surface-variant hover:bg-surface-container'
+        }`}
+        title="开启后忽略手指触控，仅响应触控笔"
+      >
+        仅触控笔
+      </button>
+
+      <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
+
+      <IconButton
+        icon="zoomOut"
+        label="缩小画布"
+        size={18}
+        onClick={() => zoomBy(0.85)}
+        class="!h-8 !w-8 shrink-0"
+      />
+      <button
+        type="button"
+        onClick={() => setView({ scale: 1, x: 0, y: 0 })}
+        class="md-press h-8 min-w-[42px] shrink-0 rounded-full px-1.5 text-center tabular-nums text-on-surface-variant cursor-pointer hover:bg-surface-container"
+        title="重置缩放与平移"
+      >
+        {Math.round(view.scale * 100)}%
+      </button>
+      <IconButton
+        icon="zoomIn"
+        label="放大画布"
+        size={18}
+        onClick={() => zoomBy(1.18)}
+        class="!h-8 !w-8 shrink-0"
+      />
+
+      <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
+
+      <IconButton
+        icon="undo"
+        label="撤销"
+        size={18}
+        disabled={!strokes.length}
+        onClick={handleUndo}
+        class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+      />
+      <IconButton
+        icon="redo"
+        label="重做"
+        size={18}
+        disabled={!redoStack.length}
+        onClick={handleRedo}
+        class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+      />
+      <IconButton
+        icon="delete"
+        label="清空"
+        size={18}
+        disabled={!strokes.length}
+        onClick={handleClear}
+        class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+      />
+      <IconButton
+        icon="exportDownload"
+        label="导出 PNG"
+        size={18}
+        disabled={!strokes.length}
+        onClick={handleExportPng}
+        class="!h-8 !w-8 shrink-0 !text-primary disabled:opacity-35 disabled:cursor-not-allowed"
+      />
+
+      <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
+
+      <IconButton
+        icon={isFullscreen ? 'fullscreenExit' : 'fullscreen'}
+        label={isFullscreen ? '退出全屏' : '全屏画布'}
+        size={19}
+        active={isFullscreen}
+        onClick={() => setIsFullscreen(v => !v)}
+        class="!h-8 !w-8 shrink-0"
+      />
+    </div>
+  );
+
+  const body = (
+    <div
+      ref={containerRef}
+      class={
+        isFullscreen
+          ? 'fixed inset-0 z-[100] flex h-dvh w-screen flex-col gap-2.5 bg-surface p-3 sm:p-4'
+          : 'space-y-1.5'
+      }
+    >
+      {isFullscreen && questionHeader && (
+        <div class="max-h-[26vh] shrink-0 overflow-y-auto rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed">
+          {questionHeader}
+        </div>
+      )}
+
+      <div
+        ref={canvasBoxRef}
+        style={isFullscreen ? undefined : { height: `${height}px` }}
+        class={`relative overflow-hidden rounded-2xl border border-outline-variant/70 bg-surface-lowest ${
+          isFullscreen ? 'flex-1 min-h-0 w-full' : 'w-full'
+        }`}
+      >
+        <canvas
+          ref={canvasRef}
+          style={{ width: '100%', height: '100%', touchAction: 'none' }}
+          class={`block select-none ${cursorClass}`}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onWheel={handleWheel}
+        />
+        {loaded && strokes.length === 0 && (
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center pb-10 text-[13px] text-on-surface-variant/60">
+            {placeholder}
+          </div>
+        )}
+        {(strokes.length > 0 || savingLabel) && (
+          <div class="pointer-events-none absolute right-3 top-2.5 rounded-full bg-surface-container/85 px-2.5 py-0.5 text-[11px] text-on-surface-variant backdrop-blur-sm">
+            {strokes.length ? `共 ${strokes.length} 笔` : ''}
+            {strokes.length && savingLabel ? ' · ' : ''}
+            {savingLabel}
+          </div>
+        )}
+        {toolbar}
+      </div>
+    </div>
+  );
+
+  if (isFullscreen && typeof document !== 'undefined') {
+    return createPortal(body, document.body);
+  }
+  return body;
+}

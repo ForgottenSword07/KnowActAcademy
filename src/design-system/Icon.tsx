@@ -268,5 +268,82 @@ export function Icon({ name, size = 20, class: className = '' }: IconProps) {
           <path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" />
         </svg>
       );
+    case 'edit':
+      /* Material Symbols: edit */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z" />
+        </svg>
+      );
+    case 'inkEraser':
+      /* Material Symbols: ink_eraser */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M690-240h190v80H610l80-80Zm-500 80-85-85q-23-23-23.5-57t22.5-58l440-456q23-24 56.5-24t56.5 23l199 199q23 23 23 57t-23 57L520-160H190Zm296-80 314-322-198-198-442 456 64 64h262Zm-6-240Z" />
+        </svg>
+      );
+    case 'dragPan':
+      /* Material Symbols: drag_pan */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M480-80 310-250l57-57 73 73v-206H235l73 72-58 58L80-480l169-169 57 57-72 72h206v-206l-73 73-57-57 170-170 170 170-57 57-73-73v206h206l-73-72 57-57 170 170-170 170-57-57 73-73H520v206l73-73 57 57L480-80Z" />
+        </svg>
+      );
+    case 'undo':
+      /* Material Symbols: undo */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M280-200v-80h284q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l104 104-56 56-200-200 200-200 56 56-104 104h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H280Z" />
+        </svg>
+      );
+    case 'redo':
+      /* Material Symbols: redo */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M396-200q-97 0-166.5-63T160-420q0-94 69.5-157T396-640h252L544-744l56-56 200 200-200 200-56-56 104-104H396q-63 0-109.5 40T240-420q0 60 46.5 100T396-280h284v80H396Z" />
+        </svg>
+      );
+    case 'delete':
+      /* Material Symbols: delete */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z" />
+        </svg>
+      );
+    case 'exportDownload':
+      /* Material Symbols: download */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z" />
+        </svg>
+      );
+    case 'fullscreen':
+      /* Material Symbols: fullscreen */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M120-120v-200h80v120h120v80H120Zm520 0v-80h120v-120h80v200H640ZM120-640v-200h200v80H200v120h-80Zm640 0v-120H640v-80h200v200h-80Z" />
+        </svg>
+      );
+    case 'fullscreenExit':
+      /* Material Symbols: fullscreen_exit */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M240-120v-120H120v-80h200v200h-80Zm400 0v-200h200v80H720v120h-80ZM120-640v-80h120v-120h80v200H120Zm520 0v-200h80v120h120v80H640Z" />
+        </svg>
+      );
+    case 'zoomIn':
+      /* Material Symbols: add */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z" />
+        </svg>
+      );
+    case 'zoomOut':
+      /* Material Symbols: remove */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M200-440v-80h560v80H200Z" />
+        </svg>
+      );
   }
 }

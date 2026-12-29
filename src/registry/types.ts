@@ -40,7 +40,18 @@ export type IconName =
   | 'trash'
   | 'upload'
   | 'menu'
-  | 'layers';
+  | 'layers'
+  | 'edit'
+  | 'inkEraser'
+  | 'dragPan'
+  | 'undo'
+  | 'redo'
+  | 'delete'
+  | 'exportDownload'
+  | 'fullscreen'
+  | 'fullscreenExit'
+  | 'zoomIn'
+  | 'zoomOut';
 
 export interface SearchItem {
   id: string;

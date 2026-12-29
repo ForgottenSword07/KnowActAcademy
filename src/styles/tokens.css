@@ -262,7 +262,7 @@
 }
 
 .md-enter {
-  animation: md-spring-enter var(--md-duration-medium) var(--md-motion-emphasized) both;
+  animation: md-spring-enter var(--md-duration-medium) var(--md-motion-emphasized) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

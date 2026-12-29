@@ -33,6 +33,7 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
+    "perfect-freehand": "^1.2.3",
     "preact": "^11.3.0"
   }
 }
