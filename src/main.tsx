@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import './styles/tokens.css';
+import { installGlobalRipple } from './design-system/ripple';
 import { bootstrapApp, useAppState } from './state/store';
 import { matchFeature } from './registry';
 import type { FeaturePageProps } from './registry/types';
@@ -160,6 +161,7 @@ function App() {
 
 const mount = document.getElementById('app');
 if (mount) {
+  installGlobalRipple();
   window.__zhixingMounted = true;
   render(<App />, mount);
 }

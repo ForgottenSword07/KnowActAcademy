@@ -225,6 +225,41 @@
   border-radius: 12px;
 }
 
+/* Global MD3 ripple state layer */
+[data-ripple-host] {
+  position: relative;
+}
+
+.md-ripple-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.md-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, currentColor 0%, currentColor 65%, transparent 100%);
+  opacity: 0.11;
+  transform: scale(0);
+  transition:
+    transform 360ms var(--md-motion-standard),
+    opacity 240ms ease-out;
+  will-change: transform, opacity;
+}
+
+.md-ripple-wave.is-active {
+  transform: scale(1);
+}
+
+.md-ripple-wave.is-leaving {
+  opacity: 0;
+}
+
 .md-nav-indicator {
   transition:
     background-color var(--md-duration-medium) var(--md-motion-emphasized),

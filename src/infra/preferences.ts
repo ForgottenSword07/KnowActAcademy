@@ -1,9 +1,16 @@
 import { uiPrefsStorageKey } from './app-base';
+import {
+  DEFAULT_THEME_SEED,
+  applyThemeColorTokens,
+  normalizeHexColor,
+  type ThemeColorMode,
+} from './theme-color';
 
 export type ThemeChoice = 'light' | 'dark' | 'system';
 export type FontSize = 'normal' | 'large' | 'larger';
 export type LineSpacing = 'normal' | 'relaxed';
 export type MotionPreference = 'system' | 'reduced';
+export type { ThemeColorMode };
 
 export interface StudySettings {
   fontSize: FontSize;
@@ -11,6 +18,8 @@ export interface StudySettings {
   focus: boolean;
   motion: MotionPreference;
   fullscreen: 'auto' | 'layout' | 'native';
+  themeColorMode: ThemeColorMode;
+  themeSeedColor: string;
 }
 
 export const defaultStudySettings = (): StudySettings => ({
@@ -19,15 +28,22 @@ export const defaultStudySettings = (): StudySettings => ({
   focus: false,
   motion: 'system',
   fullscreen: 'auto',
+  themeColorMode: 'default',
+  themeSeedColor: DEFAULT_THEME_SEED,
 });
 
 export function normalizeStudySettings(value: any): StudySettings {
+  const mode: ThemeColorMode = ['default', 'system', 'custom', 'image'].includes(value?.themeColorMode)
+    ? value.themeColorMode
+    : 'default';
   return {
     fontSize: ['normal', 'large', 'larger'].includes(value?.fontSize) ? value.fontSize : 'normal',
     lineSpacing: value?.lineSpacing === 'relaxed' ? 'relaxed' : 'normal',
     focus: value?.focus === true,
     motion: value?.motion === 'reduced' ? 'reduced' : 'system',
     fullscreen: ['layout', 'native'].includes(value?.fullscreen) ? value.fullscreen : 'auto',
+    themeColorMode: mode,
+    themeSeedColor: normalizeHexColor(value?.themeSeedColor) ?? DEFAULT_THEME_SEED,
   };
 }
 
@@ -49,8 +65,10 @@ export function applyPreferences(state: { theme?: ThemeChoice; studySettings?: P
   document.body.dataset.fontSize = settings.fontSize;
   document.body.dataset.lineSpacing = settings.lineSpacing;
 
+  const appliedColor = applyThemeColorTokens(settings.themeColorMode, settings.themeSeedColor, theme === 'dark');
+
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#111318' : '#f8f9ff');
+  if (metaTheme) metaTheme.setAttribute('content', appliedColor.surfaceColor);
 
   for (const el of document.querySelectorAll<HTMLElement>('[data-theme-asset]')) {
     const src = el.dataset[theme === 'dark' ? 'darkSrc' : 'lightSrc'];
@@ -59,7 +77,16 @@ export function applyPreferences(state: { theme?: ThemeChoice; studySettings?: P
   }
 
   try {
-    localStorage.setItem(uiPrefsStorageKey, JSON.stringify({ theme: state.theme ?? 'system', motion: settings.motion }));
+    localStorage.setItem(
+      uiPrefsStorageKey,
+      JSON.stringify({
+        theme: state.theme ?? 'system',
+        motion: settings.motion,
+        colorTokensTheme: theme,
+        colorTokens: appliedColor.tokens,
+        surfaceColor: appliedColor.surfaceColor,
+      }),
+    );
   } catch {
     /* Optional first-paint cache. */
   }
