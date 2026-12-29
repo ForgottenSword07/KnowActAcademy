@@ -23,6 +23,7 @@ export {
   VERSION,
 } from '@legacy/core.mjs';
 export { getAttemptIndex } from '@legacy/attempt-index.mjs';
+export { pauseExamQuestion } from '@legacy/exam-timing.mjs';
 export { changeScope, descendants } from '@legacy/preparation-scope.mjs';
 export { questionExcerpt, highlightedText } from '@legacy/question-discovery.mjs';
 export { filterPracticeStatus } from '@legacy/study-planning.mjs';
