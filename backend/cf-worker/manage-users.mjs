@@ -10,21 +10,39 @@
  *   node manage-users.mjs list          [--remote|--local] [--db <name>]
  */
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const workerDir = path.dirname(fileURLToPath(import.meta.url));
 
+function readWranglerDefaults() {
+  const defaults = { db: 'zhixing-progress', bucket: '' };
+  const tomlPath = path.join(workerDir, 'wrangler.toml');
+  if (!fs.existsSync(tomlPath)) return defaults;
+  try {
+    const text = fs.readFileSync(tomlPath, 'utf8');
+    const dbMatch = text.match(/^\s*database_name\s*=\s*"([^"]+)"/m);
+    if (dbMatch?.[1]) defaults.db = dbMatch[1];
+    const bucketMatch = text.match(/^\s*bucket_name\s*=\s*"([^"]+)"/m);
+    if (bucketMatch?.[1]) defaults.bucket = bucketMatch[1];
+  } catch {
+    /* fall back to defaults */
+  }
+  return defaults;
+}
+
 function parseArgs(argv) {
   const args = [...argv];
   const cmd = args.shift();
+  const defaults = readWranglerDefaults();
   const opts = {
     cmd,
     name: '',
     remote: true,
-    db: 'zhixing-progress',
-    bucket: '',
+    db: defaults.db,
+    bucket: defaults.bucket,
   };
 
   while (args.length) {
