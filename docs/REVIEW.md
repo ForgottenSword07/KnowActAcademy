@@ -1,5 +1,14 @@
 # 知行学习迁移复审
 
+## 2026-12-29 偏好设置拆分出「关于」卡片
+
+将偏好设置页原「致谢与来源」卡片重构为独立「关于」卡片，并整合原项目所有者版权信息：
+
+- **版权信息**：展示 `Copyright (c) 2026 PilotMiku`、原项目 KnowActAcademy 作者与版权所有者身份、MIT License 链接，以及当前仓库由 ForgottenSword07 二次开发维护的说明。
+- **致谢与来源**：保留原有 KnowActAcademy、USTC-Question-Bank、NEUMathe la-dsl、perfect-freehand、neumath / neu 小站版致谢列表，作为「关于」卡片内的独立分区。
+
+验证：`npm run typecheck`、`npm test`（212 / 212）、`npm run build:pages`（`_site/` 109 文件、10.14 MiB）全部通过。
+
 ## 2026-12-29 纯前端自带 Key（BYOK）AI 评判、错题解析与追问助教
 
 在保持零重型运行时依赖、不改动主学习库/同步/备份格式的前提下，新增可选的纯前端直连 AI 助教能力（未配置或离线时设置页外完全隐藏，零额外 chunk 加载）：
