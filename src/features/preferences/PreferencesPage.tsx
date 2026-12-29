@@ -1,6 +1,9 @@
+import { Suspense, lazy } from 'preact/compat';
 import { Card, PageHeader, SegmentedButton } from '@/design-system/components';
 import { normalizeStudySettings } from '@/infra/preferences';
 import { updateStudyState, useAppState } from '@/state/store';
+
+const AiSettingsSection = lazy(() => import('./AiSettingsSection'));
 
 export default function PreferencesPage() {
   const { state } = useAppState();
@@ -113,6 +116,16 @@ export default function PreferencesPage() {
           />
         </div>
       </Card>
+
+      <Suspense
+        fallback={
+          <Card>
+            <p class="text-[13px] text-on-surface-variant">正在加载 AI 评判设置…</p>
+          </Card>
+        }
+      >
+        <AiSettingsSection />
+      </Suspense>
 
       <Card class="space-y-4">
         <div>
