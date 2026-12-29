@@ -1,5 +1,5 @@
 {
-  "revision": "knowledge-10df978da883e6cb",
+  "revision": "knowledge-eb4523738e8c9722",
   "sources": [
     {
       "id": "ks-ccafc8830605",
@@ -320,7 +320,177 @@
       "type": "docx",
       "bytes": 15423,
       "sha256": "f60ca68a5b0077f2da9e2c3f22ea47f86f5377f90f8aefcd1f399ff227b839d7"
+    },
+    {
+      "id": "ks-4addcc07e72a",
+      "path": "question-bank/高等数学/原档/2009年高数I期末试卷（内招生）.pdf",
+      "name": "2009年高数I期末试卷（内招生）.pdf",
+      "type": "pdf",
+      "bytes": 292616,
+      "sha256": "1922809942ab7e496857c9919ae268306abd10e209e2561f21153c059fd36cf8",
+      "pages": 9
+    },
+    {
+      "id": "ks-b110bde265c4",
+      "path": "question-bank/高等数学/整理版/2009年高数I期末试卷（内招生）.md",
+      "name": "2009年高数I期末试卷（内招生）.md",
+      "type": "md",
+      "bytes": 8569,
+      "sha256": "a860c6e991a6b2b6dbf53d1a74d5c70e525171918dd3cb646b8ea32e0962c2d8"
+    },
+    {
+      "id": "ks-622a3409dbd6",
+      "path": "question-bank/高等数学/原档/2010年高数I期末试卷（内招生）.pdf",
+      "name": "2010年高数I期末试卷（内招生）.pdf",
+      "type": "pdf",
+      "bytes": 193714,
+      "sha256": "b9061661f0f90ae55a3ba67142081546d39e8f3b485948a35f14e7d9d5a33ee1",
+      "pages": 5
+    },
+    {
+      "id": "ks-72933070d62e",
+      "path": "question-bank/高等数学/整理版/2010年高数I期末试卷（内招生）.md",
+      "name": "2010年高数I期末试卷（内招生）.md",
+      "type": "md",
+      "bytes": 6510,
+      "sha256": "471927bf1aeba9e992270cdff5cfc5422b9e40bcd8e4ceeb5f30c3072f947aa4"
+    },
+    {
+      "id": "ks-3538e564f21d",
+      "path": "question-bank/高等数学/原档/2010-2011 4学分高数I内招期末A.pdf",
+      "name": "2010-2011 4学分高数I内招期末A.pdf",
+      "type": "pdf",
+      "bytes": 659847,
+      "sha256": "5261c5fa9962bdd8d059285e998b67c9009895391cc9f25e605f5572078cce74",
+      "pages": 5
+    },
+    {
+      "id": "ks-d3a138ee7783",
+      "path": "question-bank/高等数学/整理版/2010-2011 4学分高数I内招期末A.md",
+      "name": "2010-2011 4学分高数I内招期末A.md",
+      "type": "md",
+      "bytes": 4790,
+      "sha256": "859239b69e9655c89d69634ae77f2ce1668cc75d4cb42b8e3a4e2e911d913575"
+    },
+    {
+      "id": "ks-27bb1666e6e2",
+      "path": "question-bank/高等数学/原档/2012年高数I期末试卷（内招生）.pdf",
+      "name": "2012年高数I期末试卷（内招生）.pdf",
+      "type": "pdf",
+      "bytes": 276192,
+      "sha256": "4c194d8f3214ac01fd57ed8bc8c713a0dd34172f922d595b0d8b067ae5491166",
+      "pages": 5
+    },
+    {
+      "id": "ks-d00894e01f00",
+      "path": "question-bank/高等数学/整理版/2012年高数I期末试卷（内招生）.md",
+      "name": "2012年高数I期末试卷（内招生）.md",
+      "type": "md",
+      "bytes": 6496,
+      "sha256": "820b0dffd92c01c774a649c904da9ef80f7c8a20b8730bb1c82eb377bc86ebc9"
+    },
+    {
+      "id": "ks-43a2ad8fe9d3",
+      "path": "question-bank/高等数学/原档/往届高数I期末试卷（外招生）.pdf",
+      "name": "往届高数I期末试卷（外招生）.pdf",
+      "type": "pdf",
+      "bytes": 236400,
+      "sha256": "c442d7bb45f44908ab8fb14603d7d0f29c09d0649396b26202add8379692b062",
+      "pages": 5
+    },
+    {
+      "id": "ks-fb599e6c53bc",
+      "path": "question-bank/高等数学/整理版/往届高数I期末试卷（外招生）.md",
+      "name": "往届高数I期末试卷（外招生）.md",
+      "type": "md",
+      "bytes": 5379,
+      "sha256": "4b79310cfe37302c61ba1f1f51824a4ac35b0d8cfd55e2fc8fa03bffc7164ae7"
+    },
+    {
+      "id": "ks-a15981711123",
+      "path": "question-bank/高等数学/原档/自测题1更正.pdf",
+      "name": "自测题1更正.pdf",
+      "type": "pdf",
+      "bytes": 209567,
+      "sha256": "820836d2b2430a6cddd188e420c7a02cc0e2f3ddc3b28fbebcce1f30f4b03db3",
+      "pages": 6
+    },
+    {
+      "id": "ks-c8e235db08cc",
+      "path": "question-bank/高等数学/整理版/自测题1更正.md",
+      "name": "自测题1更正.md",
+      "type": "md",
+      "bytes": 8069,
+      "sha256": "8dac7daca0321aba83a35f489d2347186e0a2a22e4d50c01d212b770ec42ef57"
+    },
+    {
+      "id": "ks-21f2b99ae06e",
+      "path": "question-bank/高等数学/原档/内招自测题2(更正）.pdf",
+      "name": "内招自测题2(更正）.pdf",
+      "type": "pdf",
+      "bytes": 870152,
+      "sha256": "aaf54de07833537d7ed14d56e49f57c1c9784187e85a510ecbb657ff22cd38c1",
+      "pages": 6
+    },
+    {
+      "id": "ks-a65c490170f7",
+      "path": "question-bank/高等数学/整理版/内招自测题2(更正）.md",
+      "name": "内招自测题2(更正）.md",
+      "type": "md",
+      "bytes": 4679,
+      "sha256": "734d4059517dd9b63911dc04efe4181a3d042352f6db6bb630da60ff91947bc3"
+    },
+    {
+      "id": "ks-af8580689ca2",
+      "path": "question-bank/高等数学/原档/内招自测题3.pdf",
+      "name": "内招自测题3.pdf",
+      "type": "pdf",
+      "bytes": 1110517,
+      "sha256": "3faf6a58f41e455087ea72cafd601c74024596520bf6183e2e13ad05bdc59fb5",
+      "pages": 7
+    },
+    {
+      "id": "ks-e1a084dd507d",
+      "path": "question-bank/高等数学/整理版/内招自测题3.md",
+      "name": "内招自测题3.md",
+      "type": "md",
+      "bytes": 3481,
+      "sha256": "b651839ae843fb5c8c6554be256002c2da7935862477a0f6efefef1759c02d7c"
+    },
+    {
+      "id": "ks-4a74a14cfc33",
+      "path": "question-bank/高等数学/原档/高数总结.pdf",
+      "name": "高数总结.pdf",
+      "type": "pdf",
+      "bytes": 401672,
+      "sha256": "bcd955e167519e04ff4b67267c4ba4c2be15e45f49415b44f0110a9256d5c3e3",
+      "pages": 31
+    },
+    {
+      "id": "ks-9ddaa9e311fd",
+      "path": "question-bank/高等数学/整理版/高数总结.md",
+      "name": "高数总结.md",
+      "type": "md",
+      "bytes": 80745,
+      "sha256": "9b191aafa16051d15aae762c0e98503311f1dbd1b62fbc343b4f9a9d2526311b"
+    },
+    {
+      "id": "ks-163183a0812e",
+      "path": "question-bank/高等数学/原档/高等数学公式.pdf",
+      "name": "高等数学公式.pdf",
+      "type": "pdf",
+      "bytes": 343657,
+      "sha256": "570b780a369924a3303f7c8267e3047d228e4aa75b68befcf5b00ae21f0ff7d2",
+      "pages": 15
+    },
+    {
+      "id": "ks-2dedca0ad57e",
+      "path": "question-bank/高等数学/整理版/高等数学公式.md",
+      "name": "高等数学公式.md",
+      "type": "md",
+      "bytes": 18056,
+      "sha256": "295c7c1bf9a1861396bbc0db7e67f045c7e6b3df3c7861a141f75d35fcf67406"
     }
   ],
-  "materialsSha256": "64e7f1a8a411200a7fc957ad953078c43502eb21d66c45bc1d8c1c9c4157b8c8"
+  "materialsSha256": "ea3ac925a6786c8a59ab1a8f7c0b4c4977a0b5b9833e57088c900f3085717149"
 }
