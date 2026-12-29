@@ -1,0 +1,87 @@
+# 课程包导入与维护
+
+> 更新：2026-12-28 · 相关提交 `a19eb5f`、`f064e63`、`5375ea6`、`c916d8c`、`b1736fc`
+
+课程包用来在**不改动数学主库**（`dist/data/bank.json`）的前提下增加新科目。构建时由 `scripts/course_packs.py` 把 `data/packs/*/pack.json` 合并进站点题库。目前只有一个课程包：
+
+| 课程包 | 课程代码 | 来源记录 | 并入 | 排除（隔离） | 章节 / 知识节点 | 插图 |
+| --- | --- | ---: | ---: | ---: | --- | ---: |
+| `chemistry`（普通化学） | 019165 | 328 | 302 | 26 | 13 章 / 41 个节点 | 9 |
+
+普通化学 302 题均为解答题，`answerOrigin` 为 `ai`（AI 参考推导，界面会标注），不是官方评分答案。来源说明见 `pack.json` 的 `notes` 字段。
+
+## 1. 源目录格式
+
+导入脚本读取一个目录，包含：
+
+```text
+<source>/
+├── meta.json         # 课程元数据：code、name、description、known_notes、stats、batches
+├── taxonomy.json     # 章节 / 知识点树
+├── questions.jsonl   # 每行一条记录：id、type、stem.md、answer.md、solution.md、tags、quality、source
+└── assets/           # stem/answer/solution 中 figures 引用的图片
+```
+
+- `type`：`solve`、`proof` → `solution`（解答题，自评）；另支持 `single`、`multiple`、`fill`、`boolean`。
+- 选择题选项可放在 `options` 或 `stem.options`，答案必须与选项 ID 匹配，否则导入失败。
+- `quality.quarantined: true` 的记录默认跳过；加 `--include-quarantined` 时并入但标记为不可评分（`answerVerified: false`）。
+- `tags.difficulty` 1–5 映射为 `easy`（1–2）/ `medium`（3）/ `hard`（4–5）；`tags.kp_ids` 中第一个有效章节 ID 决定所属章节。
+- 题干、答案、解析中的 Markdown 转为 HTML，LaTeX 公式原样保留给 KaTeX 渲染。
+
+> [!NOTE]
+> 普通化学的源目录不在仓库中（交接时放在被 `.gitignore` 忽略的 `tmp/`）。仓库只保存导入结果 `data/packs/chemistry/`。如需重新导入，请保留一份源目录，并核对 `meta.json` 中 `sha256` 与源文件一致。
+
+## 2. 导入
+
+```sh
+source .venv/bin/activate
+python scripts/import_course_pack.py <source> --id chemistry --symbol C
+```
+
+- `--id`：课程包 ID，同时作为科目 ID、目录名和题目 `subjectId`；只允许小写字母、数字和连字符。
+- `--symbol`：科目卡片上的短符号。
+- 脚本先在临时目录生成并调用 `validate_pack` 校验，成功后才替换 `data/packs/<id>/`。任何一题出错都会保留原课程包。
+- 输出统计：`sourceTotal`、`included`、`skippedQuarantined`、`assets`。
+
+## 3. 构建期合并规则
+
+`compose_bank(base_bank)`：
+
+- 课程包科目 ID 和题号不能与主库或其他课程包冲突，否则构建失败。
+- 合并后题库保留 `sourceRevision`（主库版本），并生成新的 `revision = 'pdf-' + sha256(主库版本 + 各课程包内容)[:16]`。同步后端只接受 `pdf-` 加十六进制的版本号，不要改这个前缀。
+- 课程包插图复制到 `_site/course-pack-assets/<id>/`，`verify_site.py` 逐张校验 SHA-256 与图片可解码。
+- 离线清单（`scripts/offline_manifest.py`）包含课程包插图。
+
+> [!WARNING]
+> 修改或重新导入任何课程包都会改变站点题库的 `revision`。轻量进度备份需要同版本内置题库，发布前应在 README 或更新说明中提醒用户先导出完整备份。
+
+## 4. 题量口径
+
+- 数学主库：8,425 条记录（README 与 [QUESTION_COUNTS.md](QUESTION_COUNTS.md) 只统计这部分，`scripts/count_questions.py --check` 也只核对主库）。
+- 合并后站点题目索引：8,425 + 302 = **8,727** 条（`verify_site.py` 输出与新版前端学习概览显示此数）。
+- 数学证据、难度初评、独立复算等报告只覆盖数学主库，不包含课程包。
+
+## 5. 测试
+
+| 测试 | 覆盖 |
+| --- | --- |
+| `tests/test_course_packs.py` | 普通化学包加载与合并（不修改主库对象）、插图复制与校验、只用校验通过的新包替换旧包、选择题选项与判分值及富文本解析保留 |
+| `tests/course-pack.test.mjs` | `normalizeBank` 保留科目符号 / `sourceRevision` / `answerOrigin`、合并后数学证据映射不错位、AI 参考推导在反馈中明确标注 |
+| `tests/test_offline_manifest.py` | 离线清单收录 `course-pack-assets/` |
+| `tests/local-bank-browser.mjs` 等浏览器用例 | 合并题库后旧版界面的科目切换、题量与备份恢复 |
+
+新增课程包后至少运行：
+
+```sh
+npm run test:python
+npm test
+npm run build && npm run verify
+```
+
+## 6. 新增一门课程的步骤
+
+1. 准备源目录（第 1 节格式），确认图片都在 `assets/`。
+2. 运行导入命令，检查输出统计与 `data/packs/<id>/pack.json`。
+3. 构建并校验；在浏览器中确认科目卡片、章节树、插图、深色模式公式。
+4. 更新 README（中英文）中的科目列表与题量说明，以及本文件开头的课程包表格。
+5. 在 [REVIEW.md](REVIEW.md) 顶部追加一条记录。

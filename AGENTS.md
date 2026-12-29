@@ -1,0 +1,100 @@
+# AGENTS.md
+
+Master guide for AI agents working on **KnowAct Academy** (`ForgottenSword07/KnowActAcademy`, forked from `PilotMiku/KnowActAcademy`).
+
+## 1. Git Commit Cadence
+
+> [!IMPORTANT]
+> **Commit changes before entering the next stage/phase — NOT immediately after finishing each individual edit or sub-task.**
+
+- Group cohesive edits belonging to the current stage (e.g. a feature module, a doc sync, a refactor round, or a fix + its tests) and verify them first.
+- Right **before moving on to the next distinct phase** (not immediately on every single completed change), create a clean commit covering the finished phase.
+- Never commit untracked scratch/build outputs (`tmp/`, `_site/`, `.vite-dist/`, `.build/`, `.cache/`, `artifacts/`).
+- Never revert or overwrite unrelated user changes already in the working tree.
+
+## 2. Project Overview & Frontend / Hosting Status
+
+KnowAct Academy is a static, browser-first study app (Calculus, Linear Algebra, General Chemistry, CET-4/6, past finals, GPA calculator, offline downloads, optional sync backend).
+
+The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under `src/` is now the primary frontend. Legacy UI files without `src/` or unit-test references (56 files in `dist/`) and `.github/workflows/pages.yml` have been removed; only the `@legacy/*.mjs` modules still imported by `src/` (24 transitive files), unit tests (33 files), 3 Python-generated modules, and shared `dist/sw.js` remain.
+
+- **Main site (`_site/`)**: ~102.1 MiB, all files < 25 MiB, deployed to Cloudflare Pages.
+- **External assets (`assets/` → `r2:assets-study/`)**: ~640.1 MiB (`cet-content/`, `final-exam-source/`, `cet-papers/`, `knowledge-source/`, `data/bank.json`), served via `assetsBase` in `dist/config.json` (`https://assets-study.forgottensword.top`).
+- **Offline manifest (`zhixing.offline.v1`)**: unaffected by R2 decoupling (none of the externalized paths are part of `offline-manifest.json`).
+
+## 3. Repository Layout
+
+| Path | Purpose |
+| --- | --- |
+| `dist/` | Shared static data, question bank assets, WASM linear engine, and legacy frontend |
+| `src/` | New Preact + TS + Tailwind MD3 frontend (`registry/`, `shell/`, `design-system/`, `infra/`, `state/`, `domain/`, `features/`) |
+| `data/` | Bank indexes, audits, formula overrides; `data/packs/*` holds imported course packs |
+| `scripts/` | Build, static verification, question bank, and course pack scripts |
+| `tests/` | `*.test.mjs` (Node), `test_*.py` (Python), `*-browser.mjs` (Playwright) |
+| `tools/la-dsl-web/` | Go → WebAssembly source for linear algebra random question generator |
+| `backend/` | Optional self-hosted progress sync server |
+| `docs/` | Detailed architecture, course pack, audit, and development log docs |
+| `tmp/` | Temporary handoff files / import sources (gitignored, do not commit) |
+
+## 4. Standard Commands
+
+```sh
+# Checks & unit tests
+npm run check:bank
+npm test
+npm run test:python
+npm run typecheck          # required when editing src/
+
+# Build & verify
+npm run dev:web            # Vite dev server (run build:split once first for static data)
+npm run build:next         # Vite frontend → .vite-dist/ → _site/ (single-origin)
+npm run build:split        # Vite frontend → _site/ + external heavy assets → assets/
+npm run verify             # validate monolithic _site/
+npm run verify:split       # validate _site/ + assets/ (incl. < 25 MiB single-file check)
+npm run dev                # serve _site/ at http://127.0.0.1:4188
+
+# Sync external assets to Cloudflare R2
+rclone copy assets/ r2:assets-study/ --transfers 8 --checkers 16
+
+# Browser tests (legacy suites only)
+npx playwright install chromium webkit
+npm run test:browser
+```
+
+Python virtualenv lives at `.venv/`. Prefer running Python tooling with the repo venv activated when dependencies are needed.
+
+## 5. Compatibility Red Lines
+
+Preserve these invariants so legacy and new frontends share user data safely:
+
+1. **Storage DB name** (`src/infra/app-base.ts`): derive root path from `document.baseURI`, **never** `import.meta.url` (Vite chunking breaks IndexedDB isolation across root vs. subpath deployments).
+2. **IndexedDB schema & backup formats**: preserve `kv` + append-only `attempt:*` / `exam:*` keys, optimistic `version` locking, `BroadcastChannel` conflict checks, SW protocol `zhixing.offline.v1`, and backup formats (`local-neumathe.backup.v1`, `zhixing.backup.v2`, `zhixing.progress-backup.v1`).
+3. **Math core bank immutability**: do **not** modify `dist/data/bank.json` to add non-math subjects. Add them via course packs (`data/packs/<id>/pack.json`), which are merged at build time.
+4. **Bank revision prefix**: keep `revision = 'pdf-' + sha256(...)[:16]` (the sync backend validates the `pdf-` hex format).
+5. **Reusing legacy domain logic**: in `src/`, import shared grading/review/formatting logic via `@legacy/*.mjs` rather than re-implementing it.
+6. **Multi-school GPA policies**: policy definitions live in `src/domain/gpa.ts` (`neu`, `jnu`); keep rounding and precision rules faithful to each school's official regulation.
+
+## 6. Adding a Feature Page (New Frontend)
+
+1. Create `src/features/<id>/<Name>Page.tsx` (default export accepting `FeaturePageProps`).
+2. Create `src/features/<id>/manifest.tsx` defining a `FeatureModule`.
+3. Register it in `src/registry/index.ts` (`FEATURES` array).
+4. Keep icon names synced between `src/registry/types.ts` (`IconName`) and `src/design-system/Icon.tsx`.
+5. Run `npm run typecheck && npm run build:next && npm run verify`.
+
+Full details: [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
+
+## 7. Course Packs
+
+- Import/update: `python3 scripts/import_course_pack.py <source-dir> --id <id> --symbol <sym>`
+- Current pack: `chemistry` (302 written-response questions from 328 source records, 26 quarantined, 13 chapters, AI-derived answers labeled in UI).
+- Math core remains 8,425 records (8,380 gradable, 45 reference-only); combined site index is 8,727.
+- Full details: [docs/COURSE_PACKS.md](docs/COURSE_PACKS.md).
+
+## 8. Documentation Conventions
+
+- Keep [README.md](README.md) and [README.en.md](README.en.md) in sync whenever user-facing features, counts, or links change.
+- Preserve acknowledgments to original author **PilotMiku** (`PilotMiku/KnowActAcademy`), `neumath`, `neu 小站`, and `la-dsl` MIT license.
+- Append a dated entry at the top of [docs/REVIEW.md](docs/REVIEW.md) after each completed round of feature or data work.
+- Regenerate generated reports (e.g. `docs/QUESTION_COUNTS.md`) via scripts instead of editing by hand.
+- See [docs/README.md](docs/README.md) for the full documentation index.

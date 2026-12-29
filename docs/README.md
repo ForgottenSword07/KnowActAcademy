@@ -1,0 +1,62 @@
+# 项目文档索引与维护约定
+
+> 更新：2026-12-28
+
+## 文档地图
+
+| 主题 | 文档 | 何时阅读 |
+| --- | --- | --- |
+| 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、准备把 Vite 新版前端切为默认 |
+| 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 导入或更新普通化学等非数学科目 |
+| 开发记录 | [REVIEW.md](REVIEW.md) | 按日期倒序的功能、修复与验证记录；每轮改动后在顶部追加 |
+| 题库来源 | [题库转写说明.md](题库转写说明.md) | 了解 137 份 PDF 与 182 份 HTML 如何合并为 8,425 题 |
+| 题量 | [QUESTION_COUNTS.md](QUESTION_COUNTS.md) | 由 `scripts/count_questions.py` 生成，只统计数学主库 |
+| 难度 | [QUESTION_DIFFICULTY.md](QUESTION_DIFFICULTY.md) | 五星标准与 `scripts/question_difficulty.py` |
+| 质量审计 | [QUESTION_AUDIT.md](QUESTION_AUDIT.md) · [INDEPENDENT_RECOMPUTE.md](INDEPENDENT_RECOMPUTE.md) · [TRANSCRIPTION_DUPLICATES.md](TRANSCRIPTION_DUPLICATES.md) · [QUESTION_REVIEW_0009_0013.md](QUESTION_REVIEW_0009_0013.md) | 逐题扫描、独立复算、转写重复复核 |
+| 质量交接 | [QUESTION_QUALITY_HANDOFF.md](QUESTION_QUALITY_HANDOFF.md) · [NEXT_PHASE_QUESTION_REVIEW.md](NEXT_PHASE_QUESTION_REVIEW.md) | 继续逐题复验前阅读 |
+| 学习规则 | [PREPARATION_LEARNING.md](PREPARATION_LEARNING.md) | 备考模式的掌握与抽测规则（README 链接） |
+| 同步后端 | [../backend/README.md](../backend/README.md) | 自建进度同步服务 |
+
+## 数据文件（勿手工改）
+
+| 文件 | 用途 |
+| --- | --- |
+| `docs/original-checksums.json` | 原始文件校验快照，`scripts/verify_original.py`、`tests/test_knowledge.py`、`tests/test_pdf_bank.py` 读取 |
+| `docs/brand-icons.json` | 品牌图标来源与处理记录 |
+| `docs/WORK_IN_PROGRESS.json` | 2026-11-15 第二轮改进时的工作状态快照，仅作历史参考；当前进度以 `git log` 与 [REVIEW.md](REVIEW.md) 为准 |
+| `docs/images/*.png` | README 截图（旧版前端界面） |
+
+## 目录速览
+
+| 目录 | 内容 | 是否提交 |
+| --- | --- | --- |
+| `dist/` | 题库数据、静态资产、旧版前端源码（直接作为站点源） | 是 |
+| `src/`、`index.html`、`vite.config.ts`、`tsconfig.json` | Vite 新版前端 | 是 |
+| `data/` | 题库索引、审计、复核记录；`data/packs/` 为课程包 | 是 |
+| `scripts/` | 构建、校验、题库处理脚本 | 是 |
+| `tests/` | `*.test.mjs`（Node）、`test_*.py`（Python）、`*-browser.mjs`（Playwright） | 是 |
+| `tools/la-dsl-web/` | 线代出题引擎 Go → WASM 源 | 是 |
+| `backend/` | 可选同步服务 | 是 |
+| `_site/`、`.vite-dist/`、`.build/`、`.cache/`、`artifacts/` | 构建产物、缓存、测试报告 | 否 |
+| `tmp/` | 临时交接文件与导入源，**不进仓库** | 否 |
+
+## 每次改动后的检查
+
+```sh
+npm run check:bank
+npm test
+npm run test:python
+npm run typecheck          # 改动 src/ 时
+npm run build              # 或 npm run build:next 预览新版前端
+npm run verify
+npm run test:browser       # 仅覆盖旧版前端
+```
+
+当前基线：Node 194 项、Python 57 项全部通过（2026-12-28）。
+
+## 文档维护约定
+
+1. 每轮功能或数据改动在 [REVIEW.md](REVIEW.md) 顶部追加一节：日期、做了什么、口径变化、验证结果。
+2. 题量、可评分数等数字变化时，同步更新 README.md、README.en.md 与对应生成报告；生成报告应通过脚本重新生成，不要手改。
+3. 交接文档可先放在 `tmp/`，交接完成后把长期有效的内容并入 `docs/`，再删除临时文件。
+4. 中英文 README 内容需保持一致；README 面向学习者，实现细节放在 `docs/`。

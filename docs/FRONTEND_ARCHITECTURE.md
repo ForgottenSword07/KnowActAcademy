@@ -1,0 +1,144 @@
+# 前端架构与维护指南
+
+> 更新：2026-12-29 · 对应提交 `a98ca97..0551771`（基线 `b1736fc`）
+> 来源：前端重构与 Cloudflare Pages / R2 迁出记录，已按仓库现状逐项核对。
+
+知行学习现已以 **Preact + TypeScript + Tailwind CSS v4 + Vite（MD3 设计令牌）** 为主前端，并移除了 `.github/workflows/pages.yml` 与 `dist/` 下 56 个纯旧版 UI/入口文件：
+
+| 维度 | 说明 |
+| --- | --- |
+| 主前端源码 | `src/`、根目录 `index.html` |
+| 主站构建与校验 | `npm run build:split` / `npm run verify:split`（`_site/` 约 `102.1 MiB`，无超 `25 MiB` 单文件） |
+| 外部重资产（R2） | `assets/` → `r2:assets-study/`（`cet-content/`、`final-exam-source/`、`cet-papers/`、`knowledge-source/`、`data/bank.json`，共约 `640.1 MiB`） |
+| 运行时配置 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；支持构建期 `VITE_ASSETS_BASE`，留空时自动回退同源 `./` |
+| 保留的旧模块 | `src/` 传递依赖的 24 个 `@legacy/*.mjs`、单测引用的 33 个 `.mjs`、3 个 Python 生成模块及 `dist/sw.js` |
+
+## 1. 构建流程
+
+```mermaid
+flowchart LR
+  src["src/ + index.html"] -->|"vite build"| vdist[".vite-dist/"]
+  dist["dist/（题库数据、资产、旧版前端）"] --> bs["scripts/build_static.py"]
+  packs["data/packs/*（课程包）"] --> bs
+  vdist -->|"--web-dist .vite-dist"| bs
+  bs --> site["_site/"]
+  site --> verify["scripts/verify_site.py"]
+  site --> server["server.py :4188"]
+```
+
+- `npm run build`：把 `dist/` 整体复制到 `.build/`，合并课程包、生成离线清单后原子替换 `_site/`。
+- `npm run build:next` = `vite build && python3 scripts/build_static.py --web-dist .vite-dist`：
+  - `vite.config.ts` 设置 `base: './'`、`publicDir: false`，输出到 `.vite-dist/`，JS/CSS 放在 `web-assets/`，避免与 `dist/assets/` 冲突。
+  - `build_static.py --web-dist` 会删除 `dist/` 根目录下的 `.html/.css/.mjs/.js`（`sw.js` 除外），再复制 Vite 产物，并在 `build-manifest.json` 写入 `frontend: "vite"` 与 `webFiles`。
+  - `scripts/offline_manifest.py` 把 `web-assets/` 纳入离线 `shell`。
+- `npm run verify`：在 `frontend: "vite"` 模式下跳过 `dist/` 根目录前端文件的字节比对，但校验 `webFiles` 全部存在，并断言 `_site/` 中没有 `app.mjs`、`styles.css`、`glass-renderer.mjs`、`navigation-glass.*` 等旧前端文件。
+- 两种构建都写同一个 `_site/`，`npm run dev`（`server.py`）展示的是**最后一次构建**的那一套。
+
+### 开发服务器
+
+```sh
+npm run dev:web      # Vite 开发服务器，热更新
+npm run typecheck    # tsc --noEmit
+npm run build:web    # 只构建 .vite-dist/
+```
+
+`vite.config.ts` 中的 `serveExistingStaticData` 插件会把 `data/`、`question-content/`、`figure-packs/`、`linear-engine/` 等静态资源请求转发到 `_site/`（优先）或 `dist/`。因此第一次使用 `dev:web` 前请先运行一次 `npm run build`，否则课程包合并后的题库与插图不可用。
+
+## 2. 目录结构（`src/`）
+
+| 目录 | 职责 |
+| --- | --- |
+| `main.tsx` | 入口：加载偏好、存储、题库目录，挂载 `AppShell` |
+| `registry/` | `types.ts` 定义 `FeatureModule`；`index.ts` 是**唯一**的功能注册表 |
+| `shell/` | `AppShell`（桌面侧栏 + 移动 4 项底栏 + 顶栏）、`AppLauncherDialog`（左上角 `apps` 入口）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
+| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`SegmentedButton`、`LinearProgress`、`PageHeader`、`Dialog`） |
+| `styles/tokens.css` | MD3 Light/Dark 颜色角色、形状、阴影、动效，经 `@theme inline` 映射为 Tailwind 工具类；动效遵守 `prefers-reduced-motion` |
+| `infra/` | 与旧版兼容的基础设施（见第 4 节） |
+| `state/store.ts` | 全局状态（题库、学习记录、徽标计数） |
+| `domain/` | 纯逻辑：`bank.ts`（题库查询）、`gpa.ts` |
+| `features/<id>/` | 每个功能一个目录：`manifest.tsx` + `XxxPage.tsx`，页面懒加载 |
+
+路径别名：`@/` → `src/`，`@legacy/` → `dist/`。新版前端通过 `@legacy/core.mjs`、`@legacy/cet-format.mjs` 等直接复用旧版业务逻辑，保证判分、间隔复习、组卷等算法与旧版一致。
+
+## 3. 新增一个功能页
+
+1. 新建 `src/features/<id>/<Name>Page.tsx`，默认导出组件，接收 `FeaturePageProps`（`path`、`query`、`navigate`）。
+2. 新建 `src/features/<id>/manifest.tsx`：
+
+   ```ts
+   import type { FeatureModule } from '@/registry/types';
+
+   export const fooFeature: FeatureModule = {
+     id: 'foo',
+     route: '/foo',              // Hash 路由，子路径 /foo/xxx 自动匹配
+     title: '功能名称',
+     nav: { group: 'study', icon: 'book' },   // 省略 nav 则不进导航
+     requiresBank: true,          // 需要题库目录时设为 true
+     load: () => import('./FooPage'),
+   };
+   ```
+
+3. 在 `src/registry/index.ts` 的 `FEATURES` 数组中加入一行。侧栏、应用面板、路由和全局搜索会自动更新。
+4. 需要出现在移动底栏时设置 `nav.mobileTab`（`dashboard` / `practice` / `knowledge` / `account`，每个槽位只能有一个功能）。
+5. 图标名必须在 `registry/types.ts` 的 `IconName` 联合类型和 `design-system/Icon.tsx` 中同时存在。
+6. 运行 `npm run typecheck && npm run build:next && npm run verify`。
+
+## 4. 兼容性红线
+
+以下约束保证新旧前端可以读取同一份用户数据，修改时必须保持：
+
+| 约束 | 位置 | 说明 |
+| --- | --- | --- |
+| 存储库名 | `src/infra/app-base.ts` | `storageName = 'zhixing-study:' + 根路径`。根路径用 `document.baseURI` 计算，**不能**改用 `import.meta.url`（Vite 分包后会指向 `/web-assets/`，导致根路径与 `/test-repo/` 子路径下的 IndexedDB 名变化，用户进度“消失”） |
+| 存储结构 | `src/infra/storage.ts` | `kv` + 追加写入的 `attempt:*` / `exam:*` 键、`version` 乐观锁、`BroadcastChannel` 多标签页冲突检测 |
+| 题目正文 | `src/infra/question-content.ts` | 分包按需加载、`materializeBank`、公式图深色反色（`data-invert-dark="true"`）、`prepareRichHtml`（避免多余的 `/api/question-*` 请求） |
+| 离线协议 | `src/infra/offline-client.ts` | Service Worker 消息协议 `zhixing.offline.v1` |
+| 备份格式 | 数据与备份页 | 可导入 `local-neumathe.backup.v1`、`zhixing.backup.v2`、`zhixing.progress-backup.v1` |
+| GPA | `src/domain/gpa.ts` | 东北大学 5 分制，`localStorage['zhixing.gpa.v1']` |
+| 偏好 | `src/infra/preferences.ts` | 主题、字号、行距、减弱动效、每日目标 |
+
+## 5. 已迁移的功能（15 个）
+
+`dashboard`（学习概览）、`practice`（刷题练习）、`spaced`（间隔复习）、`exams`（模拟考试）、`knowledge`（学习资料）、`review`（错题回顾）、`favorites`（我的收藏）、`final-exams`（历年真题）、`linear-practice`（线代随机练习，Go WASM Worker `linear-engine/worker.mjs`）、`cet`（英语四六级，复用 `formatCetPage`，独立懒加载 `cet-reader.css`）、`stats`（学习统计）、`gpa`（GPA 计算器）、`offline`（离线题库）、`data`（数据与备份）、`preferences`（偏好设置）。
+
+## 6. 迁移缺口
+
+旧版 `dist/app.mjs` 的路由表中以下页面在新版前端**尚无对应模块**。新版遇到未知路由会回落到学习概览，README 中指向这些页面的链接在切换前必须处理：
+
+| 旧路由 | 名称 | README 是否链接 |
+| --- | --- | --- |
+| `#/welcome` | 起始页 | 否 |
+| `#/prepare` | 备考模式（章测评、拿不准、两次掌握） | 是 |
+| `#/calendar` | 考试复习日历 | 是 |
+| `#/quality` | 题目质量与纠错（数学证据、难度校准） | 是 |
+| `#/library` | 题库管理（导入自定义题库） | 否 |
+| `#/reference` | 数学章节速查 | 否 |
+| `#/account` | 我的（新版由 `preferences` + `data` 替代） | 否 |
+| `#/exam/<id>` | 考试作答页（新版并入 `#/exams`） | 否 |
+
+此外，旧版的笔记 / 个人纠错 / 组卷模板 / 分层提示 / 学习面板等功能在新版练习页中尚未全部提供，切换前需逐项对照 [REVIEW.md](REVIEW.md) 中的功能记录。
+
+## 7. 切换为默认前端的清单
+
+1. 补齐第 6 节缺口，或在 README 中移除 / 改写对应链接（中英文 README 同步）。
+2. 为新版界面补浏览器用例；`scripts/run_browser_tests.mjs` 当前固定运行 `liquid-glass-browser`、`glass-renderer-browser` 等旧版用例。
+3. 修改 `.github/workflows/pages.yml`：构建步骤改为 `npm run build:next`（需在 Python 构建前执行 `vite build`）。
+4. 把 `tests/*.test.mjs` 对 `dist/*.mjs` 的依赖迁出后，再删除旧版 `app.mjs`、10 层 CSS 和液态玻璃脚本。业务逻辑模块（如 `core.mjs`、`cet-format.mjs`）仍被新版通过 `@legacy` 引用，删除前先迁入 `src/domain/`。
+5. 更新 `docs/images/` 中的截图。
+
+## 8. 已知问题与优化建议
+
+- **主包体积**：`index-*.js` 约 466 kB（gzip 约 133 kB），主要因为 `@legacy/core.mjs` 间接引入了 `question-difficulty.mjs`（约 337 kB 静态数据）。可改为按需加载 JSON。
+- **线代解析**：`linear-practice` 解析文本中的 `**...**` 目前按原文显示，可渲染为 `<strong>`。
+- **误删文件**：提交 `7e45301` 用 `git add -A` 时删除了根目录的 `未完成任务清单.md`（内容为 2026-12-13 已完成事项）。如需恢复：`git checkout 7e45301~1 -- 未完成任务清单.md`。
+
+## 9. 验证基线（2026-12-28）
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| 类型检查 | `npm run typecheck` | 通过 |
+| Node 单元测试 | `npm test` | 194 / 194 |
+| Python 单元测试 | `npm run test:python` | 57 / 57 |
+| Vite 构建 | `npm run build:web` | 入口 CSS 44.92 kB（gzip 8.56 kB），15 个功能页均为独立 chunk（3–17.5 kB） |
+| 静态校验 | `npm run build:next && npm run verify` | 8,727 题（含课程包 302 题）、40,879 张共享插图、38 份知识资料、454 份四六级资料、20 个 Vite 前端文件 |
+| 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
