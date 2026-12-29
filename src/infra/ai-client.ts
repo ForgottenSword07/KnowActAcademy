@@ -1,4 +1,10 @@
-import type { AiModelCapability, AiModelInfo, AiProviderConfig, AiResolvedTarget } from './ai-config';
+import type {
+  AiModelCapability,
+  AiModelInfo,
+  AiProviderConfig,
+  AiReasoningEffort,
+  AiResolvedTarget,
+} from './ai-config';
 
 export type AiContentPart =
   | { type: 'text'; text: string }
@@ -14,6 +20,7 @@ export interface AiRequest {
   messages: AiMessage[];
   temperature?: number;
   maxOutputTokens?: number;
+  reasoningEffort?: AiReasoningEffort;
   jsonMode?: boolean;
   stream?: boolean;
   onDelta?: (delta: string, accumulated: string) => void;
@@ -76,7 +83,51 @@ function ensureLeadingSlash(p: string): string {
 }
 
 function isOpenAiReasoningSeries(modelId: string): boolean {
-  return /^(o1|o3|o4)([-._]|$)/i.test(modelId.trim());
+  return /^(o1|o3|o4|gpt-5)([-._]|$)/i.test(modelId.trim());
+}
+
+function isGemini25Model(modelId: string): boolean {
+  return /^gemini-2\.5/i.test(modelId.replace(/^models\//, '').trim());
+}
+
+const GEMINI_25_THINKING_BUDGETS: Record<Exclude<AiReasoningEffort, 'default'>, number> = {
+  off: 0,
+  minimal: 512,
+  low: 1024,
+  medium: 4096,
+  high: 16384,
+  xhigh: 24576,
+};
+
+const GEMINI_THINKING_LEVELS: Record<Exclude<AiReasoningEffort, 'default'>, string> = {
+  off: 'MINIMAL',
+  minimal: 'MINIMAL',
+  low: 'LOW',
+  medium: 'MEDIUM',
+  high: 'HIGH',
+  xhigh: 'XHIGH',
+};
+
+const REASONING_TOKEN_HEADROOM: Record<AiReasoningEffort, number> = {
+  default: 3072,
+  off: 0,
+  minimal: 512,
+  low: 2048,
+  medium: 4096,
+  high: 12288,
+  xhigh: 20480,
+};
+
+function effectiveMaxOutputTokens(
+  baseMax: number | undefined,
+  hasReasoningCap: boolean,
+  effort: AiReasoningEffort | undefined,
+): number | undefined {
+  if (typeof baseMax !== 'number' || baseMax <= 0) return undefined;
+  if (!hasReasoningCap) return baseMax;
+  const eff = effort ?? 'default';
+  if (eff === 'off') return baseMax;
+  return baseMax + REASONING_TOKEN_HEADROOM[eff];
 }
 
 function toOpenAiContent(content: string | AiContentPart[]): string | Array<Record<string, unknown>> {
@@ -104,7 +155,7 @@ function toOpenAiContent(content: string | AiContentPart[]): string | Array<Reco
 export function buildOpenAiRequest(
   target: AiResolvedTarget,
   request: AiRequest,
-  opts: { disableJsonFormat?: boolean } = {},
+  opts: { disableJsonFormat?: boolean; disableReasoningEffort?: boolean } = {},
 ): BuiltHttpRequest {
   const host = trimTrailingSlash(target.provider.apiHost);
   const path = ensureLeadingSlash(target.provider.apiPath || '/v1/chat/completions');
@@ -133,15 +184,26 @@ export function buildOpenAiRequest(
     messages,
   };
 
+  const hasReasoningCap = target.model.capabilities.includes('reasoning');
+  const effort = request.reasoningEffort ?? 'default';
+  const sendEffort = !opts.disableReasoningEffort && hasReasoningCap && effort !== 'default';
   const isOSeries = isOpenAiReasoningSeries(target.model.id);
-  if (typeof request.temperature === 'number' && !isOSeries) {
+
+  if (sendEffort) {
+    body.reasoning_effort = effort === 'off' ? 'none' : effort;
+  }
+
+  // Reasoning models / active reasoning_effort often reject custom temperature
+  if (typeof request.temperature === 'number' && !isOSeries && (!sendEffort || effort === 'off')) {
     body.temperature = request.temperature;
   }
-  if (typeof request.maxOutputTokens === 'number' && request.maxOutputTokens > 0) {
+
+  const maxTokens = effectiveMaxOutputTokens(request.maxOutputTokens, hasReasoningCap, effort);
+  if (typeof maxTokens === 'number' && maxTokens > 0) {
     if (isOSeries) {
-      body.max_completion_tokens = request.maxOutputTokens;
+      body.max_completion_tokens = maxTokens;
     } else {
-      body.max_tokens = request.maxOutputTokens;
+      body.max_tokens = maxTokens;
     }
   }
   if (request.jsonMode && !opts.disableJsonFormat) {
@@ -175,7 +237,11 @@ function toGeminiParts(content: string | AiContentPart[]): Array<Record<string, 
   return parts.length ? parts : [{ text: '' }];
 }
 
-export function buildGeminiRequest(target: AiResolvedTarget, request: AiRequest): BuiltHttpRequest {
+export function buildGeminiRequest(
+  target: AiResolvedTarget,
+  request: AiRequest,
+  opts: { disableThinkingConfig?: boolean } = {},
+): BuiltHttpRequest {
   const host = trimTrailingSlash(target.provider.apiHost);
   const model = encodeURIComponent(target.model.id.replace(/^models\//, ''));
   const useStream = Boolean(request.stream && !request.jsonMode);
@@ -199,15 +265,31 @@ export function buildGeminiRequest(target: AiResolvedTarget, request: AiRequest)
   const qs = params.toString();
   const url = `${host}/v1beta/models/${model}:${action}${qs ? `?${qs}` : ''}`;
 
+  const hasReasoningCap = target.model.capabilities.includes('reasoning');
+  const effort = request.reasoningEffort ?? 'default';
+
   const generationConfig: Record<string, unknown> = {};
   if (typeof request.temperature === 'number') {
     generationConfig.temperature = request.temperature;
   }
-  if (typeof request.maxOutputTokens === 'number' && request.maxOutputTokens > 0) {
-    generationConfig.maxOutputTokens = request.maxOutputTokens;
+  const maxTokens = effectiveMaxOutputTokens(request.maxOutputTokens, hasReasoningCap, effort);
+  if (typeof maxTokens === 'number' && maxTokens > 0) {
+    generationConfig.maxOutputTokens = maxTokens;
   }
   if (request.jsonMode) {
     generationConfig.responseMimeType = 'application/json';
+  }
+  if (!opts.disableThinkingConfig && hasReasoningCap && effort !== 'default') {
+    if (isGemini25Model(target.model.id)) {
+      generationConfig.thinkingConfig = {
+        thinkingBudget: GEMINI_25_THINKING_BUDGETS[effort],
+      };
+    } else {
+      // Gemini 3 / 4 / newer reasoning models use thinkingLevel (MINIMAL | LOW | MEDIUM | HIGH | XHIGH)
+      generationConfig.thinkingConfig = {
+        thinkingLevel: GEMINI_THINKING_LEVELS[effort],
+      };
+    }
   }
 
   const body: Record<string, unknown> = {
@@ -560,11 +642,17 @@ export async function callAi(
   const timeoutMs = request.timeoutMs ?? (request.stream ? 90_000 : 60_000);
   const { signal, wasTimedOut, cleanup } = createCombinedSignal(timeoutMs, request.signal);
 
-  const runOnce = async (disableJsonFormat: boolean): Promise<AiResponse> => {
+  const runOnce = async (flags: {
+    disableJsonFormat?: boolean;
+    disableReasoning?: boolean;
+  }): Promise<AiResponse> => {
     const built =
       target.provider.apiType === 'gemini'
-        ? buildGeminiRequest(target, request)
-        : buildOpenAiRequest(target, request, { disableJsonFormat });
+        ? buildGeminiRequest(target, request, { disableThinkingConfig: flags.disableReasoning })
+        : buildOpenAiRequest(target, request, {
+            disableJsonFormat: flags.disableJsonFormat,
+            disableReasoningEffort: flags.disableReasoning,
+          });
 
     let response: Response;
     try {
@@ -583,7 +671,7 @@ export async function callAi(
       }
       const geminiTip =
         target.provider.apiType === 'gemini' && !target.provider.geminiKeyInQuery
-          ? ' 若使用 Gemini 中转遇到预检拦截，可在偏好设置中开启「通过查询参数传递 Key」。'
+          ? ' 若使用 Gemini 中转遇到预检拦截，可在 AI 助教配置中开启「通过查询参数传递 Key」。'
           : '';
       throw new AiClientError(
         'cors_or_network',
@@ -596,13 +684,23 @@ export async function callAi(
       const httpErr = await classifyHttpError(response, target.provider.apiType);
       // Graceful fallback when an OpenAI-compatible proxy rejects `response_format`
       if (
-        !disableJsonFormat &&
+        !flags.disableJsonFormat &&
         target.provider.apiType === 'openai-compatible' &&
         request.jsonMode &&
         httpErr.status === 400 &&
         /response_format|json_object/i.test(httpErr.message)
       ) {
-        return runOnce(true);
+        return runOnce({ ...flags, disableJsonFormat: true });
+      }
+      // Graceful fallback when a model/proxy rejects `reasoning_effort` or `thinkingConfig`/`thinkingLevel`/`thinkingBudget`
+      if (
+        !flags.disableReasoning &&
+        request.reasoningEffort &&
+        request.reasoningEffort !== 'default' &&
+        httpErr.status === 400 &&
+        /reasoning_effort|thinking_?config|thinking_?level|thinking_?budget|minimal|xhigh/i.test(httpErr.message)
+      ) {
+        return runOnce({ ...flags, disableReasoning: true });
       }
       throw httpErr;
     }
@@ -631,7 +729,7 @@ export async function callAi(
   };
 
   try {
-    return await runOnce(false);
+    return await runOnce({});
   } finally {
     cleanup();
   }
@@ -664,13 +762,13 @@ export function inferModelCapabilities(modelId: string): AiModelCapability[] {
   const id = modelId.toLowerCase();
   const caps: AiModelCapability[] = [];
   if (
-    /gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|o4|o3|claude-3|claude-4|gemini-1\.5|gemini-2|gemini-3|vl|vision|qvq|qwen.*vl|glm-4v|internvl|pixtral|llava|minicpm-v|step-1v/i.test(
+    /gpt-4o|gpt-4\.1|gpt-4\.5|gpt-5|o4|o3|claude-3|claude-4|gemini-1\.5|gemini-2|gemini-3|gemini-4|vl|vision|qvq|qwen.*vl|glm-4v|internvl|pixtral|llava|minicpm-v|step-1v/i.test(
       id,
     )
   ) {
     caps.push('vision');
   }
-  if (/(^|[-_/])(o1|o3|o4|r1|qwq|qvq|reasoner|thinking)|gemini-2\.5|deepseek-r1/i.test(id)) {
+  if (/(^|[-_/])(o1|o3|o4|r1|qwq|qvq|reasoner|thinking)|gpt-5|gemini-2\.5|gemini-3|gemini-4|deepseek-r1/i.test(id)) {
     caps.push('reasoning');
   }
   return caps;

@@ -567,3 +567,126 @@ test('ai-prompts: prepareFollowupMessages keeps anchor, trims old turns, and str
   assert.ok(aiPrompts.getQuickFollowupChips('grade', 'correct').includes('检查我的草稿是否严谨'));
   assert.ok(aiPrompts.getQuickFollowupChips('grade', 'wrong').includes('这一步没看懂'));
 });
+
+// ---------------------------------------------------------------------------
+// 5. Reasoning / thinking effort tests (minimal, low, medium, high, xhigh, off, fallback)
+// ---------------------------------------------------------------------------
+
+test('ai-config & ai-client: reasoningEffort maps to OpenAI reasoning_effort, Gemini 2.5 thinkingBudget, and Gemini 3+ thinkingLevel (incl. minimal & xhigh)', async () => {
+  resetStores();
+  const cfg = makeConfiguredSettings({ apiType: 'gemini', vision: true });
+  cfg.reasoningEffort = 'xhigh';
+  aiConfig.saveAiSettings(cfg);
+  assert.equal(aiConfig.reloadAiSettings().reasoningEffort, 'xhigh');
+
+  // Gemini 2.5 -> thinkingBudget
+  const gem25Target = {
+    slot: 'default',
+    provider: cfg.providers.find(p => p.id === 'gemini'),
+    model: { id: 'gemini-2.5-pro', capabilities: ['vision', 'reasoning'] },
+  };
+  const g25Min = aiClient.buildGeminiRequest(gem25Target, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    maxOutputTokens: 900,
+    reasoningEffort: 'minimal',
+  });
+  assert.deepEqual(g25Min.body.generationConfig.thinkingConfig, { thinkingBudget: 512 });
+
+  const g25Xhigh = aiClient.buildGeminiRequest(gem25Target, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    maxOutputTokens: 900,
+    reasoningEffort: 'xhigh',
+  });
+  assert.deepEqual(g25Xhigh.body.generationConfig.thinkingConfig, { thinkingBudget: 24576 });
+  assert.ok(g25Xhigh.body.generationConfig.maxOutputTokens > 900, 'thought headroom expands maxOutputTokens');
+
+  // Gemini 3+ -> thinkingLevel (MINIMAL / XHIGH)
+  const gem3Target = {
+    slot: 'default',
+    provider: cfg.providers.find(p => p.id === 'gemini'),
+    model: { id: 'gemini-3-flash-preview', capabilities: ['vision', 'reasoning'] },
+  };
+  const g3Min = aiClient.buildGeminiRequest(gem3Target, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    reasoningEffort: 'minimal',
+  });
+  assert.deepEqual(g3Min.body.generationConfig.thinkingConfig, { thinkingLevel: 'MINIMAL' });
+
+  const g3Xhigh = aiClient.buildGeminiRequest(gem3Target, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    reasoningEffort: 'xhigh',
+  });
+  assert.deepEqual(g3Xhigh.body.generationConfig.thinkingConfig, { thinkingLevel: 'XHIGH' });
+
+  // OpenAI reasoning model -> reasoning_effort & omits conflicting temperature
+  const oaCfg = makeConfiguredSettings({ apiType: 'openai-compatible', vision: true });
+  const oaReasonTarget = {
+    slot: 'default',
+    provider: oaCfg.providers.find(p => p.id === 'openai'),
+    model: { id: 'gpt-5', capabilities: ['vision', 'reasoning'] },
+  };
+  const oaReq = aiClient.buildOpenAiRequest(oaReasonTarget, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    temperature: 0.3,
+    maxOutputTokens: 800,
+    reasoningEffort: 'xhigh',
+  });
+  assert.equal(oaReq.body.reasoning_effort, 'xhigh');
+  assert.equal(oaReq.body.temperature, undefined);
+  assert.ok(oaReq.body.max_completion_tokens > 800);
+
+  // OpenAI 'off' -> 'none'
+  const oaOff = aiClient.buildOpenAiRequest(oaReasonTarget, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    reasoningEffort: 'off',
+  });
+  assert.equal(oaOff.body.reasoning_effort, 'none');
+
+  // Non-reasoning model does NOT send reasoning_effort
+  const oaPlainTarget = {
+    slot: 'default',
+    provider: oaCfg.providers.find(p => p.id === 'openai'),
+    model: { id: 'gpt-4o-mini', capabilities: ['vision'] },
+  };
+  const oaPlain = aiClient.buildOpenAiRequest(oaPlainTarget, {
+    system: 'sys',
+    messages: [{ role: 'user', content: 'q' }],
+    reasoningEffort: 'xhigh',
+  });
+  assert.equal(oaPlain.body.reasoning_effort, undefined);
+
+  // 400 fallback when Gemini rejects unsupported thinkingLevel (e.g. XHIGH on a variant that only supports HIGH)
+  let attempts = 0;
+  const fallbackRes = await aiClient.callAi(
+    gem3Target,
+    {
+      system: 'sys',
+      messages: [{ role: 'user', content: 'q' }],
+      reasoningEffort: 'xhigh',
+    },
+    async (_url, init) => {
+      attempts += 1;
+      const body = JSON.parse(init.body);
+      if (attempts === 1) {
+        assert.deepEqual(body.generationConfig.thinkingConfig, { thinkingLevel: 'XHIGH' });
+        return new Response(
+          JSON.stringify({ error: { message: 'INVALID_ARGUMENT: thinkingLevel XHIGH is not supported' } }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      assert.equal(body.generationConfig?.thinkingConfig, undefined);
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok after fallback' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    },
+  );
+  assert.equal(attempts, 2);
+  assert.equal(fallbackRes.text, 'ok after fallback');
+});

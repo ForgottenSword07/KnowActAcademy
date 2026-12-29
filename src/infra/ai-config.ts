@@ -5,6 +5,38 @@ export type AiApiType = 'openai-compatible' | 'gemini';
 export type AiModelCapability = 'vision' | 'reasoning';
 export type AiStorageMode = 'local' | 'session';
 export type AiModelSlot = 'default' | 'ocr';
+export type AiReasoningEffort = 'default' | 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+
+export const AI_REASONING_EFFORT_OPTIONS: ReadonlyArray<{
+  value: AiReasoningEffort;
+  label: string;
+  shortLabel: string;
+  description: string;
+}> = [
+  { value: 'default', label: '默认（模型自适应）', shortLabel: '默认', description: '不显式传参，沿用模型默认思考策略' },
+  { value: 'off', label: '关闭思考 (off / none)', shortLabel: '关闭', description: '尽量关闭内部思考以获得最快响应' },
+  { value: 'minimal', label: '极低 (minimal)', shortLabel: '极低', description: '极少量思考（Gemini 新模型 / GPT-5 等支持）' },
+  { value: 'low', label: '低 (low)', shortLabel: '低', description: '轻量推理，兼顾速度与基础步骤核验' },
+  { value: 'medium', label: '中 (medium)', shortLabel: '中', description: '均衡推理深度与响应耗时' },
+  { value: 'high', label: '高 (high)', shortLabel: '高', description: '深度多步推理，适合难题推导与复杂批改' },
+  { value: 'xhigh', label: '极高 (xhigh)', shortLabel: '极高', description: '最大思考深度（Gemini/OpenAI 旗舰新模型支持，不支持时自动降级）' },
+];
+
+const VALID_REASONING_EFFORTS = new Set<AiReasoningEffort>([
+  'default',
+  'off',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+]);
+
+export function normalizeReasoningEffort(raw: unknown): AiReasoningEffort {
+  return typeof raw === 'string' && VALID_REASONING_EFFORTS.has(raw as AiReasoningEffort)
+    ? (raw as AiReasoningEffort)
+    : 'default';
+}
 
 export interface AiModelInfo {
   id: string;
@@ -37,6 +69,7 @@ export interface AiSettings {
   providers: AiProviderConfig[];
   defaultModel: AiModelRef | null;
   ocrModel: AiModelRef | null;
+  reasoningEffort: AiReasoningEffort;
 }
 
 export interface AiResolvedTarget {
@@ -84,6 +117,7 @@ export const BUILTIN_PROVIDERS: ReadonlyArray<AiProviderConfig> = [
     models: [
       { id: 'gemini-2.5-flash', nickname: 'Gemini 2.5 Flash', capabilities: ['vision', 'reasoning'] },
       { id: 'gemini-2.5-pro', nickname: 'Gemini 2.5 Pro', capabilities: ['vision', 'reasoning'] },
+      { id: 'gemini-3-flash-preview', nickname: 'Gemini 3 Flash', capabilities: ['vision', 'reasoning'] },
       { id: 'gemini-2.0-flash', nickname: 'Gemini 2.0 Flash', capabilities: ['vision'] },
     ],
   },
@@ -100,6 +134,7 @@ export function defaultAiSettings(): AiSettings {
     })),
     defaultModel: null,
     ocrModel: null,
+    reasoningEffort: 'default',
   };
 }
 
@@ -224,6 +259,7 @@ export function normalizeAiSettings(raw: unknown, fallbackMode: AiStorageMode = 
 
   const defaultModel = normalizeModelRef(obj.defaultModel);
   const ocrModel = normalizeModelRef(obj.ocrModel);
+  const reasoningEffort = normalizeReasoningEffort(obj.reasoningEffort);
 
   return {
     version: 1,
@@ -232,6 +268,7 @@ export function normalizeAiSettings(raw: unknown, fallbackMode: AiStorageMode = 
     providers: parsedProviders,
     defaultModel,
     ocrModel,
+    reasoningEffort,
   };
 }
 
@@ -269,6 +306,33 @@ export function resolveModelTarget(settings: AiSettings, slot: AiModelSlot): AiR
   const model = provider!.models.find(m => m.id === ref.modelId);
   if (!model) return null;
   return { slot, provider: provider!, model };
+}
+
+export interface UsableModelGroup {
+  provider: AiProviderConfig;
+  models: AiModelInfo[];
+}
+
+export function listUsableModelGroups(settings: AiSettings): UsableModelGroup[] {
+  const groups: UsableModelGroup[] = [];
+  for (const p of settings.providers) {
+    if (!isProviderUsable(p) || p.models.length === 0) continue;
+    groups.push({ provider: p, models: p.models });
+  }
+  return groups;
+}
+
+export function encodeModelRef(ref: AiModelRef | null): string {
+  return ref ? `${ref.providerId}::${ref.modelId}` : '';
+}
+
+export function decodeModelRef(raw: string): AiModelRef | null {
+  const idx = raw.indexOf('::');
+  if (idx <= 0) return null;
+  const providerId = raw.slice(0, idx);
+  const modelId = raw.slice(idx + 2);
+  if (!providerId || !modelId) return null;
+  return { providerId, modelId };
 }
 
 export function isAiConfigured(settings: AiSettings): boolean {
