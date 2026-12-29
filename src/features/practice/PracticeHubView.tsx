@@ -382,41 +382,35 @@ export default function PracticeHubView({
             : undefined
         }
         actions={
-          <div class="flex flex-wrap items-center gap-2">
-            {aiStatus.ready && (
-              <Button
-                variant="tonal"
-                size="sm"
-                icon="sparkle"
-                onClick={() => {
-                  const params = new URLSearchParams();
-                  if (subject?.id) params.set('subject', subject.id);
-                  if (parsedQuery.chapterIds[0]) params.set('chapter', parsedQuery.chapterIds[0]);
-                  const qs = params.toString();
-                  navigate(qs ? `#/ai-practice?${qs}` : '#/ai-practice');
-                }}
-              >
-                AI 出题
-              </Button>
-            )}
-            <Button
-              variant="outlined"
-              size="sm"
-              icon="upload"
-              onClick={() => navigate('#/ai-practice?mode=import')}
-            >
-              临时导入单题
-            </Button>
-            {resumableSession && (
-              <Button
-                variant="tonal"
-                icon="play"
-                onClick={() => navigate('#/practice?session=1')}
-              >
-                继续上次练习（第 {resumableSession.index + 1}/{resumableSession.questionIds.length} 题）
-              </Button>
-            )}
-          </div>
+          (aiStatus.ready || resumableSession) ? (
+            <div class="flex flex-wrap items-center gap-2">
+              {aiStatus.ready && (
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  icon="sparkle"
+                  onClick={() => {
+                    const params = new URLSearchParams();
+                    if (subject?.id) params.set('subject', subject.id);
+                    if (parsedQuery.chapterIds[0]) params.set('chapter', parsedQuery.chapterIds[0]);
+                    const qs = params.toString();
+                    navigate(qs ? `#/ai-practice?${qs}` : '#/ai-practice');
+                  }}
+                >
+                  AI 出题
+                </Button>
+              )}
+              {resumableSession && (
+                <Button
+                  variant="tonal"
+                  icon="play"
+                  onClick={() => navigate('#/practice?session=1')}
+                >
+                  继续上次练习（第 {resumableSession.index + 1}/{resumableSession.questionIds.length} 题）
+                </Button>
+              )}
+            </div>
+          ) : undefined
         }
       />
 

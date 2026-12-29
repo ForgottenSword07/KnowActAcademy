@@ -15,7 +15,7 @@
   - 抽离 `SafeAiText` 与 `useKatexReady`，所有 AI 生成与导入内容零 `innerHTML` 渲染（仅 KaTeX `trust: false`）。
   - 新增独立 `localStorage` 隔离存储 `zhixing-ai-generated:<rootPath>`（上限 20 题），**绝不调用 `recordAttempt`、不修改主库/云同步/主备份**。
   - 复用刷题答题区并支持**四类题型未作答直接点击「查看答案与解析」**（展开参考答案、选项高亮、解析与可折叠 `derivation`），内置单题导出、复制 JSON、再出一道变式与嵌入 `AiAssistantPanel`（标注 `answerOrigin: 'ai'`）。
-- **入口接入**：刷题中心新增 `AI 出题`（配置就绪时显示）与 `临时导入单题`；刷题作答反馈区、错题本与学习资料阅读器在 AI 就绪时分别提供「举一反三」与「按本节资料 AI 出题」。
+- **入口接入**：独立「AI 出题」（`#/ai-practice`）内置「AI 生成新题」与「临时导入单题」；刷题中心仅在 AI 就绪时显示 `AI 出题`；刷题作答反馈区、错题本与学习资料阅读器在 AI 就绪时分别提供「举一反三」与「按本节资料 AI 出题」。
 
 验证：`npm run typecheck` 通过、`npm test` **222 / 222**（含新增 3 组跨学科出题与单题 codec 单测）、`npm run build:pages`（`AiPracticePage` 独立懒分包）、`npm run build:next && npm run verify`（8,727 题、40,879 张共享插图）及 Playwright 端到端实测全部通过。
 
