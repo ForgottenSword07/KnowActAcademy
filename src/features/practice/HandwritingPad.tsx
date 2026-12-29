@@ -19,6 +19,8 @@ type Tool = 'pen' | 'eraser' | 'pan';
 
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 3;
+/** Split horizontal pill into left/right vertical MD3 pills when canvas is narrower than this */
+const SPLIT_WIDTH_THRESHOLD = 660;
 
 const SIZES = [
   { label: '细', value: 2.5 },
@@ -93,10 +95,18 @@ export default function HandwritingPad({
   const [canvasWidth, setCanvasWidth] = useState(720);
   const [canvasHeight, setCanvasHeight] = useState(height);
 
-  // Sync non-fullscreen height prop.
+  const isSplit = canvasWidth < SPLIT_WIDTH_THRESHOLD;
+  const effectiveInlineHeight = isSplit ? Math.max(height, 296) : height;
+  const currentSizeMeta = SIZES.find(s => s.value === size) ?? SIZES[1];
+  const cycleSize = () => {
+    const idx = SIZES.findIndex(s => s.value === size);
+    setSize(SIZES[(idx + 1) % SIZES.length].value);
+  };
+
+  // Sync non-fullscreen height prop (and ensure enough vertical room when split pills are active).
   useEffect(() => {
-    if (!isFullscreen) setCanvasHeight(height);
-  }, [height, isFullscreen]);
+    if (!isFullscreen) setCanvasHeight(effectiveInlineHeight);
+  }, [effectiveInlineHeight, isFullscreen]);
 
   // Measure canvas container so canvas renders crisply on desktop, mobile, and fullscreen.
   useEffect(() => {
@@ -259,29 +269,54 @@ export default function HandwritingPad({
     });
   };
 
-  const zoomBy = (factor: number, cx = canvasWidth / 2, cy = canvasHeight / 2) => {
-    setView(prev => {
-      const nextScale = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor)) * 100) / 100;
-      if (nextScale === prev.scale) return prev;
-      const ratio = nextScale / prev.scale;
-      return {
-        scale: nextScale,
-        x: Math.round((cx - (cx - prev.x) * ratio) * 10) / 10,
-        y: Math.round((cy - (cy - prev.y) * ratio) * 10) / 10,
-      };
-    });
-  };
+  const zoomBy = useCallback(
+    (factor: number, cx = canvasWidth / 2, cy = canvasHeight / 2) => {
+      setView(prev => {
+        const nextScale = Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor)) * 100) / 100;
+        if (nextScale === prev.scale) return prev;
+        const ratio = nextScale / prev.scale;
+        return {
+          scale: nextScale,
+          x: Math.round((cx - (cx - prev.x) * ratio) * 10) / 10,
+          y: Math.round((cy - (cy - prev.y) * ratio) * 10) / 10,
+        };
+      });
+    },
+    [canvasWidth, canvasHeight],
+  );
 
-  const handleWheel = (e: WheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    const rect = canvasRef.current!.getBoundingClientRect();
-    zoomBy(e.deltaY < 0 ? 1.15 : 0.87, e.clientX - rect.left, e.clientY - rect.top);
-  };
+  // Non-passive wheel listener: wheel/trackpad pans the canvas directly; Ctrl/⌘ + wheel zooms.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const rect = canvas.getBoundingClientRect();
+        zoomBy(e.deltaY < 0 ? 1.15 : 0.87, e.clientX - rect.left, e.clientY - rect.top);
+        return;
+      }
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvasHeight : 1;
+      let dx = e.deltaX * unit;
+      let dy = e.deltaY * unit;
+      if (e.shiftKey && dx === 0) {
+        dx = dy;
+        dy = 0;
+      }
+      setView(prev => ({
+        ...prev,
+        x: Math.round((prev.x - dx) * 10) / 10,
+        y: Math.round((prev.y - dy) * 10) / 10,
+      }));
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [isFullscreen, canvasHeight, zoomBy]);
 
   const handlePointerDown = (e: PointerEvent) => {
-    if (tool === 'pan') {
+    if (tool === 'pan' || e.button === 1) {
       if (activePointerRef.current !== null) return;
+      if (e.button === 1) e.preventDefault();
       canvasRef.current?.setPointerCapture(e.pointerId);
       activePointerRef.current = e.pointerId;
       panStartRef.current = { x: e.clientX, y: e.clientY, ox: view.x, oy: view.y };
@@ -311,7 +346,7 @@ export default function HandwritingPad({
 
   const handlePointerMove = (e: PointerEvent) => {
     if (activePointerRef.current !== e.pointerId) return;
-    if (tool === 'pan' && panStartRef.current) {
+    if (panStartRef.current) {
       const dx = e.clientX - panStartRef.current.x;
       const dy = e.clientY - panStartRef.current.y;
       setView(prev => ({
@@ -341,9 +376,10 @@ export default function HandwritingPad({
 
   const handlePointerUp = (e: PointerEvent) => {
     if (activePointerRef.current !== e.pointerId) return;
+    const wasPanning = panStartRef.current !== null;
     activePointerRef.current = null;
     panStartRef.current = null;
-    if (tool === 'eraser' || tool === 'pan') return;
+    if (wasPanning || tool === 'eraser' || tool === 'pan') return;
 
     const active = currentStrokeRef.current;
     currentStrokeRef.current = null;
@@ -416,7 +452,7 @@ export default function HandwritingPad({
   const cursorClass =
     tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair';
 
-  const toolbar = (
+  const horizontalToolbar = (
     <div
       role="toolbar"
       aria-label="手写板工具栏"
@@ -552,6 +588,145 @@ export default function HandwritingPad({
     </div>
   );
 
+  const splitToolbars = (
+    <>
+      {/* Left floating pill: drawing tools & fullscreen */}
+      <div
+        role="toolbar"
+        aria-label="绘制工具"
+        class="pointer-events-auto absolute left-2.5 top-1/2 z-10 flex max-h-[calc(100%-16px)] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full border border-outline-variant/60 bg-surface-high/95 px-1 py-1.5 text-[11px] shadow-lg backdrop-blur-md"
+      >
+        <IconButton
+          icon="edit"
+          label="画笔"
+          size={18}
+          active={tool === 'pen'}
+          onClick={() => setTool('pen')}
+          class={`!h-8 !w-8 shrink-0 ${tool === 'pen' ? '!bg-primary !text-on-primary' : ''}`}
+        />
+        <IconButton
+          icon="inkEraser"
+          label="橡皮"
+          size={18}
+          active={tool === 'eraser'}
+          onClick={() => setTool('eraser')}
+          class={`!h-8 !w-8 shrink-0 ${tool === 'eraser' ? '!bg-primary !text-on-primary' : ''}`}
+        />
+        <IconButton
+          icon="dragPan"
+          label="移动画布"
+          size={18}
+          active={tool === 'pan'}
+          onClick={() => setTool('pan')}
+          class={`!h-8 !w-8 shrink-0 ${tool === 'pan' ? '!bg-primary !text-on-primary' : ''}`}
+        />
+
+        <span class="my-0.5 h-px w-4 shrink-0 bg-outline-variant/60" />
+
+        <button
+          type="button"
+          onClick={cycleSize}
+          class="md-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-[11px] font-medium text-on-secondary-container cursor-pointer"
+          title={`笔触粗细：${currentSizeMeta.label}（点击切换）`}
+          aria-label={`笔触粗细：${currentSizeMeta.label}`}
+        >
+          {currentSizeMeta.label}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPenOnly(v => !v)}
+          class={`md-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
+            penOnly
+              ? 'bg-tertiary-container text-on-tertiary-container'
+              : 'text-on-surface-variant hover:bg-surface-container'
+          }`}
+          title="仅触控笔（开启后忽略手指触控）"
+          aria-label="仅触控笔"
+          aria-pressed={penOnly}
+        >
+          仅笔
+        </button>
+
+        <span class="my-0.5 h-px w-4 shrink-0 bg-outline-variant/60" />
+
+        <IconButton
+          icon={isFullscreen ? 'fullscreenExit' : 'fullscreen'}
+          label={isFullscreen ? '退出全屏' : '全屏画布'}
+          size={19}
+          active={isFullscreen}
+          onClick={() => setIsFullscreen(v => !v)}
+          class="!h-8 !w-8 shrink-0"
+        />
+      </div>
+
+      {/* Right floating pill: zoom, history & export */}
+      <div
+        role="toolbar"
+        aria-label="视图与操作"
+        class="pointer-events-auto absolute right-2.5 top-1/2 z-10 flex max-h-[calc(100%-16px)] -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto rounded-full border border-outline-variant/60 bg-surface-high/95 px-1 py-1.5 text-[10px] shadow-lg backdrop-blur-md"
+      >
+        <IconButton
+          icon="zoomIn"
+          label="放大画布"
+          size={18}
+          onClick={() => zoomBy(1.18)}
+          class="!h-8 !w-8 shrink-0"
+        />
+        <button
+          type="button"
+          onClick={() => setView({ scale: 1, x: 0, y: 0 })}
+          class="md-press flex h-6 w-8 shrink-0 items-center justify-center rounded-full tabular-nums text-on-surface-variant cursor-pointer hover:bg-surface-container"
+          title="重置缩放与平移"
+        >
+          {Math.round(view.scale * 100)}%
+        </button>
+        <IconButton
+          icon="zoomOut"
+          label="缩小画布"
+          size={18}
+          onClick={() => zoomBy(0.85)}
+          class="!h-8 !w-8 shrink-0"
+        />
+
+        <span class="my-0.5 h-px w-4 shrink-0 bg-outline-variant/60" />
+
+        <IconButton
+          icon="undo"
+          label="撤销"
+          size={18}
+          disabled={!strokes.length}
+          onClick={handleUndo}
+          class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+        />
+        <IconButton
+          icon="redo"
+          label="重做"
+          size={18}
+          disabled={!redoStack.length}
+          onClick={handleRedo}
+          class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+        />
+        <IconButton
+          icon="delete"
+          label="清空"
+          size={18}
+          disabled={!strokes.length}
+          onClick={handleClear}
+          class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+        />
+        <IconButton
+          icon="exportDownload"
+          label="导出 PNG"
+          size={18}
+          disabled={!strokes.length}
+          onClick={handleExportPng}
+          class="!h-8 !w-8 shrink-0 !text-primary disabled:opacity-35 disabled:cursor-not-allowed"
+        />
+      </div>
+    </>
+  );
+
   const body = (
     <div
       ref={containerRef}
@@ -569,7 +744,7 @@ export default function HandwritingPad({
 
       <div
         ref={canvasBoxRef}
-        style={isFullscreen ? undefined : { height: `${height}px` }}
+        style={isFullscreen ? undefined : { height: `${effectiveInlineHeight}px` }}
         class={`relative overflow-hidden rounded-2xl border border-outline-variant/70 bg-surface-lowest ${
           isFullscreen ? 'flex-1 min-h-0 w-full' : 'w-full'
         }`}
@@ -582,21 +757,28 @@ export default function HandwritingPad({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          onWheel={handleWheel}
         />
         {loaded && strokes.length === 0 && (
-          <div class="pointer-events-none absolute inset-0 flex items-center justify-center pb-10 text-[13px] text-on-surface-variant/60">
+          <div
+            class={`pointer-events-none absolute inset-0 flex items-center justify-center text-center text-[13px] text-on-surface-variant/60 ${
+              isSplit ? 'px-14' : 'px-4 pb-10'
+            }`}
+          >
             {placeholder}
           </div>
         )}
         {(strokes.length > 0 || savingLabel) && (
-          <div class="pointer-events-none absolute right-3 top-2.5 rounded-full bg-surface-container/85 px-2.5 py-0.5 text-[11px] text-on-surface-variant backdrop-blur-sm">
+          <div
+            class={`pointer-events-none absolute top-2.5 rounded-full bg-surface-container/85 px-2.5 py-0.5 text-[11px] text-on-surface-variant backdrop-blur-sm ${
+              isSplit ? 'left-1/2 -translate-x-1/2' : 'right-3'
+            }`}
+          >
             {strokes.length ? `共 ${strokes.length} 笔` : ''}
             {strokes.length && savingLabel ? ' · ' : ''}
             {savingLabel}
           </div>
         )}
-        {toolbar}
+        {isSplit ? splitToolbars : horizontalToolbar}
       </div>
     </div>
   );
