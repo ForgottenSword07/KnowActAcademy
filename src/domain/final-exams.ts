@@ -232,14 +232,24 @@ export function saveExamSchool(schoolId: string): boolean {
   }
 }
 
+export function clearSavedExamSchool(): boolean {
+  try {
+    localStorage.removeItem(FINAL_EXAM_SCHOOL_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function resolveInitialSchool(
   schools: FinalExamSchool[],
   defaultSchool: string,
   querySchool?: string | null,
   savedSchool?: string | null,
+  preferredSchool?: string | null,
 ): string {
   const validIds = new Set(schools.map(s => s.id));
-  for (const candidate of [querySchool, savedSchool, defaultSchool]) {
+  for (const candidate of [querySchool, savedSchool, preferredSchool, defaultSchool]) {
     const trimmed = candidate?.trim();
     if (trimmed && validIds.has(trimmed)) return trimmed;
   }

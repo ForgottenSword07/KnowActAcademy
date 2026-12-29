@@ -35,6 +35,8 @@ registerHooks({
 
 const themeColor = await import('../src/infra/theme-color.ts');
 const preferences = await import('../src/infra/preferences.ts');
+const { emptyBank, emptyState, validateBackup } = await import('../dist/core.mjs');
+const { createBackup } = await import('../dist/backup-codec.mjs');
 
 test('theme-color: normalizeHexColor handles 3-digit, 6-digit, and invalid values', () => {
   assert.equal(themeColor.normalizeHexColor('#ABC'), '#aabbcc');
@@ -79,7 +81,41 @@ test('preferences: normalizeStudySettings keeps backward compatibility and valid
   const invalid = preferences.normalizeStudySettings({
     themeColorMode: 'unknown',
     themeSeedColor: 'not-a-color',
+    school: '../bad',
   });
   assert.equal(invalid.themeColorMode, 'default');
   assert.equal(invalid.themeSeedColor, themeColor.DEFAULT_THEME_SEED);
+  assert.equal(invalid.school, '');
+
+  const withSchool = preferences.normalizeStudySettings({ school: '  jnu  ' });
+  assert.equal(withSchool.school, 'jnu');
+  assert.equal(preferences.normalizeStudySettings({ school: 'NEU' }).school, '');
+  assert.equal(preferences.normalizeStudySettings({ school: 'thu-2' }).school, 'thu-2');
+});
+
+test('preferences: legacy validateBackup preserves valid studySettings.school and omits empty school', () => {
+  const bank = emptyBank();
+  const stateWithSchool = emptyState();
+  stateWithSchool.studySettings = {
+    fontSize: 'normal',
+    lineSpacing: 'normal',
+    focus: false,
+    motion: 'system',
+    fullscreen: 'auto',
+    school: 'jnu',
+  };
+  const backupWithSchool = createBackup(bank, stateWithSchool);
+  assert.equal(validateBackup(structuredClone(backupWithSchool)).state.studySettings.school, 'jnu');
+
+  const stateEmptySchool = emptyState();
+  stateEmptySchool.studySettings = {
+    fontSize: 'normal',
+    lineSpacing: 'normal',
+    focus: false,
+    motion: 'system',
+    fullscreen: 'auto',
+    school: '',
+  };
+  const backupEmptySchool = createBackup(bank, stateEmptySchool);
+  assert.equal('school' in validateBackup(structuredClone(backupEmptySchool)).state.studySettings, false);
 });

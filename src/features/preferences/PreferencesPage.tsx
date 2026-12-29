@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button, Card, PageHeader, SegmentedButton } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
+import { clearSavedExamSchool, normalizeFinalExamCatalog } from '@/domain/final-exams';
+import { clearSavedGpaPolicy, isSupportedGpaPolicy } from '@/domain/gpa';
+import {
+  BUILTIN_SCHOOLS,
+  getSchoolLabel,
+  mergeSchoolOptions,
+  normalizeSchoolPreference,
+  type SchoolOption,
+} from '@/domain/schools';
+import { resolveAssetURL } from '@/infra/app-base';
 import { normalizeStudySettings, type ThemeColorMode } from '@/infra/preferences';
+import { fetchJSON } from '@/infra/resources';
 import {
   DEFAULT_THEME_SEED,
   THEME_COLOR_PRESETS,
@@ -30,12 +41,37 @@ export default function PreferencesPage() {
   const settings = normalizeStudySettings(state.studySettings);
 
   const [hexDraft, setHexDraft] = useState(settings.themeSeedColor);
+  const [schoolList, setSchoolList] = useState<SchoolOption[]>(BUILTIN_SCHOOLS);
   const [systemAccent, setSystemAccent] = useState<string | null>(() => detectSystemAccentColor());
   const [extractedSwatches, setExtractedSwatches] = useState<string[]>([]);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [extracting, setExtracting] = useState(false);
   const [extractError, setExtractError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchJSON(resolveAssetURL('./data/final-exams.json'), { timeout: 10000 })
+      .then(res => {
+        if (cancelled) return;
+        const normalized = normalizeFinalExamCatalog(res);
+        setSchoolList(mergeSchoolOptions(BUILTIN_SCHOOLS, normalized.schools));
+      })
+      .catch(() => {
+        /* Fallback to built-in schools when offline or index unavailable */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const schoolOptions = useMemo(
+    () => [
+      { value: '', label: '通用' },
+      ...schoolList.map(s => ({ value: s.id, label: s.name })),
+    ],
+    [schoolList],
+  );
 
   useEffect(() => {
     setHexDraft(settings.themeSeedColor);
@@ -54,6 +90,18 @@ export default function PreferencesPage() {
         studySettings: { ...normalizeStudySettings(prev.studySettings), ...patch },
       }),
       { immediate: true },
+    );
+  };
+
+  const handleSchoolChange = (nextId: string) => {
+    const normalized = normalizeSchoolPreference(nextId);
+    patchSettings({ school: normalized });
+    clearSavedExamSchool();
+    clearSavedGpaPolicy();
+    showToast(
+      normalized
+        ? `已将默认学校设为「${getSchoolLabel(normalized, schoolList)}」`
+        : '已设为「通用（不预设学校）」',
     );
   };
 
@@ -133,9 +181,48 @@ export default function PreferencesPage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="偏好设置" subtitle="外观、动态主题色、阅读舒适度与每日目标" />
+      <PageHeader title="偏好设置" subtitle="学校偏好、外观、动态主题色、阅读舒适度与每日目标" />
 
       <Card class="space-y-6">
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-[15px] font-semibold text-on-surface">默认学校</h2>
+              <p class="text-[13px] text-on-surface-variant">
+                作为历年真题与 GPA 计算器的初始默认学校（仍可在模块内临时切换）
+              </p>
+            </div>
+            {schoolOptions.length <= 4 ? (
+              <SegmentedButton
+                ariaLabel="默认学校偏好"
+                value={settings.school}
+                onChange={handleSchoolChange}
+                options={schoolOptions}
+              />
+            ) : (
+              <select
+                aria-label="默认学校偏好"
+                value={settings.school}
+                onChange={e => handleSchoolChange((e.target as HTMLSelectElement).value)}
+                class="h-10 rounded-full border border-outline-variant bg-surface-lowest px-4 text-[13px] font-medium text-on-surface outline-none focus:border-primary"
+              >
+                {schoolOptions.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+          {settings.school && !isSupportedGpaPolicy(settings.school) && (
+            <p class="text-[12px] text-on-surface-variant">
+              提示：GPA 计算器暂未内置「{getSchoolLabel(settings.school, schoolList)}」的计算规则，将自动回退至现有规则。
+            </p>
+          )}
+        </div>
+
+        <hr class="border-outline-variant/50" />
+
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 class="text-[15px] font-semibold text-on-surface">主题模式</h2>

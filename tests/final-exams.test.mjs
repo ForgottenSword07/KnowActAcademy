@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 import {
   DEFAULT_FINAL_EXAM_SCHOOL,
   FINAL_EXAM_PROGRESS_STORAGE_KEY,
+  FINAL_EXAM_SCHOOL_STORAGE_KEY,
   RESERVED_FINAL_EXAM_SCHOOLS,
   clearFinalExamProgress,
+  clearSavedExamSchool,
   filterPapers,
   finalExamInkId,
   formatPaperTitle,
@@ -18,12 +20,29 @@ import {
   hasReadableParts,
   isPracticeCapablePaper,
   loadFinalExamProgress,
+  loadSavedExamSchool,
   normalizeFinalExamCatalog,
   normalizeFinalExamQuestions,
   resolveInitialSchool,
+  saveExamSchool,
   saveFinalExamProgress,
   summarizeFinalExamProgress,
 } from '../src/domain/final-exams.ts';
+import {
+  BUILTIN_SCHOOLS,
+  getSchoolLabel,
+  mergeSchoolOptions,
+  normalizeSchoolPreference,
+} from '../src/domain/schools.ts';
+import {
+  GPA_POLICY_STORAGE_KEY,
+  clearSavedGpaPolicy,
+  isSupportedGpaPolicy,
+  loadGpaPolicy,
+  loadSavedGpaPolicy,
+  resolveInitialGpaPolicy,
+  saveGpaPolicy,
+} from '../src/domain/gpa.ts';
 import { isScorable, judge } from '../dist/core.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -386,6 +405,79 @@ test('isolated final-exam progress store and summary calculation work with revis
     // Clear removes paper entry
     assert.equal(clearFinalExamProgress('paper-a'), true);
     assert.equal(loadFinalExamProgress('paper-a', 'rev1', ['q1', 'q2', 'q3']), null);
+  } finally {
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
+});
+
+test('school preference helpers stay in sync and resolve priority across final-exams and GPA', () => {
+  const registry = JSON.parse(fs.readFileSync(path.join(rootDir, 'data/final-exam-schools.json'), 'utf8'));
+  assert.deepEqual(BUILTIN_SCHOOLS, RESERVED_FINAL_EXAM_SCHOOLS);
+  assert.deepEqual(
+    BUILTIN_SCHOOLS,
+    registry.schools.map(({ id, name, shortName }) => (shortName ? { id, name, shortName } : { id, name })),
+  );
+
+  assert.equal(normalizeSchoolPreference('  jnu '), 'jnu');
+  assert.equal(normalizeSchoolPreference('NEU'), '');
+  assert.equal(normalizeSchoolPreference('../bad'), '');
+  assert.equal(getSchoolLabel(''), '通用');
+  assert.equal(getSchoolLabel('jnu'), '暨南大学');
+  assert.equal(getSchoolLabel('thu'), 'thu');
+  assert.deepEqual(
+    mergeSchoolOptions(BUILTIN_SCHOOLS, [
+      { id: 'jnu', name: 'Duplicate' },
+      { id: 'thu', name: '清华大学' },
+    ]).map(s => s.id),
+    ['neu', 'jnu', 'thu'],
+  );
+
+  const schools = [
+    { id: 'neu', name: '东北大学' },
+    { id: 'jnu', name: '暨南大学' },
+  ];
+  // Priority: querySchool > savedSchool > preferredSchool > defaultSchool > first school
+  assert.equal(resolveInitialSchool(schools, 'neu', 'jnu', 'neu', 'neu'), 'jnu');
+  assert.equal(resolveInitialSchool(schools, 'neu', '', 'jnu', 'neu'), 'jnu');
+  assert.equal(resolveInitialSchool(schools, 'neu', '', '', 'jnu'), 'jnu');
+  assert.equal(resolveInitialSchool(schools, 'neu', '', '', 'unknown'), 'neu');
+  assert.equal(resolveInitialSchool(schools, 'missing', '', '', ''), 'neu');
+
+  assert.equal(isSupportedGpaPolicy('neu'), true);
+  assert.equal(isSupportedGpaPolicy('jnu'), true);
+  assert.equal(isSupportedGpaPolicy('thu'), false);
+  assert.equal(resolveInitialGpaPolicy('jnu', 'neu'), 'jnu');
+  assert.equal(resolveInitialGpaPolicy('', 'jnu'), 'jnu');
+  assert.equal(resolveInitialGpaPolicy('', 'thu'), 'neu');
+  assert.equal(resolveInitialGpaPolicy('', ''), 'neu');
+
+  const store = new Map();
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: key => (store.has(key) ? store.get(key) : null),
+    setItem: (key, val) => store.set(key, String(val)),
+    removeItem: key => store.delete(key),
+    clear: () => store.clear(),
+    key: i => [...store.keys()][i] ?? null,
+    get length() {
+      return store.size;
+    },
+  };
+
+  try {
+    assert.equal(saveExamSchool('jnu'), true);
+    assert.equal(loadSavedExamSchool(), 'jnu');
+    assert.equal(clearSavedExamSchool(), true);
+    assert.equal(store.has(FINAL_EXAM_SCHOOL_STORAGE_KEY), false);
+
+    assert.equal(loadGpaPolicy('jnu'), 'jnu');
+    assert.equal(saveGpaPolicy('neu'), true);
+    assert.equal(loadSavedGpaPolicy(), 'neu');
+    assert.equal(loadGpaPolicy('jnu'), 'neu');
+    assert.equal(clearSavedGpaPolicy(), true);
+    assert.equal(store.has(GPA_POLICY_STORAGE_KEY), false);
+    assert.equal(loadGpaPolicy('jnu'), 'jnu');
   } finally {
     if (prevStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevStorage;

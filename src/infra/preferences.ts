@@ -1,4 +1,5 @@
 import { uiPrefsStorageKey } from './app-base';
+import { normalizeSchoolPreference } from '@/domain/schools';
 import {
   DEFAULT_THEME_SEED,
   applyThemeColorTokens,
@@ -20,6 +21,7 @@ export interface StudySettings {
   fullscreen: 'auto' | 'layout' | 'native';
   themeColorMode: ThemeColorMode;
   themeSeedColor: string;
+  school: string;
 }
 
 export const defaultStudySettings = (): StudySettings => ({
@@ -30,6 +32,7 @@ export const defaultStudySettings = (): StudySettings => ({
   fullscreen: 'auto',
   themeColorMode: 'default',
   themeSeedColor: DEFAULT_THEME_SEED,
+  school: '',
 });
 
 export function normalizeStudySettings(value: any): StudySettings {
@@ -44,6 +47,7 @@ export function normalizeStudySettings(value: any): StudySettings {
     fullscreen: ['layout', 'native'].includes(value?.fullscreen) ? value.fullscreen : 'auto',
     themeColorMode: mode,
     themeSeedColor: normalizeHexColor(value?.themeSeedColor) ?? DEFAULT_THEME_SEED,
+    school: normalizeSchoolPreference(value?.school),
   };
 }
 

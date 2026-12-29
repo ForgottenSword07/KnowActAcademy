@@ -9,6 +9,8 @@ export function normalizeStudySettings(value) {
     lineSpacing: value?.lineSpacing === "relaxed" ? "relaxed" : "normal", focus: value?.focus === true,
     ...(Number.isInteger(value?.glassTint) && value.glassTint >= 0 && value.glassTint <= 100
       ? { glassTint:value.glassTint } : {}),
+    ...(typeof value?.school === "string" && /^[a-z][a-z0-9-]*$/.test(value.school.trim())
+      ? { school: value.school.trim() } : {}),
     motion: value?.motion === "reduced" ? "reduced" : "system",
     fullscreen: ["layout", "native"].includes(value?.fullscreen) ? value.fullscreen : "auto" };
 }

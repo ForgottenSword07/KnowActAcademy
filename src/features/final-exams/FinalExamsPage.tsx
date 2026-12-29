@@ -19,6 +19,8 @@ import {
 } from '@/domain/final-exams';
 import { fetchJSON, loadMath, renderMathIn } from '@/infra/resources';
 import { resolveAssetURL } from '@/infra/app-base';
+import { normalizeStudySettings } from '@/infra/preferences';
+import { useAppState } from '@/state/store';
 import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
 import type { FeaturePageProps } from '@/registry/types';
 import FinalExamPracticeView from './FinalExamPracticeView';
@@ -246,12 +248,20 @@ function PaperReader({
 }
 
 export default function FinalExamsPage({ path, query, navigate }: FeaturePageProps) {
+  const { state } = useAppState();
+  const preferredSchool = normalizeStudySettings(state.studySettings).school;
   const [catalog, setCatalog] = useState<NormalizedFinalExamCatalog>(() => normalizeFinalExamCatalog({}));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [school, setSchool] = useState(() => {
     const initial = normalizeFinalExamCatalog({});
-    return resolveInitialSchool(initial.schools, initial.defaultSchool, query.get('school'), loadSavedExamSchool());
+    return resolveInitialSchool(
+      initial.schools,
+      initial.defaultSchool,
+      query.get('school'),
+      loadSavedExamSchool(),
+      preferredSchool,
+    );
   });
   const [subject, setSubject] = useState('');
   const [year, setYear] = useState('');
@@ -271,12 +281,35 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
         const normalized = normalizeFinalExamCatalog(res);
         setCatalog(normalized);
         setSchool(
-          resolveInitialSchool(normalized.schools, normalized.defaultSchool, querySchool, loadSavedExamSchool()),
+          resolveInitialSchool(
+            normalized.schools,
+            normalized.defaultSchool,
+            querySchool,
+            loadSavedExamSchool(),
+            preferredSchool,
+          ),
         );
       })
       .catch((err: any) => setError(err?.message || '无法加载历年真题索引'))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (querySchool || loadSavedExamSchool()) return;
+    const next = resolveInitialSchool(
+      catalog.schools,
+      catalog.defaultSchool,
+      null,
+      null,
+      preferredSchool,
+    );
+    if (next && next !== school) {
+      setSchool(next);
+      setSubject('');
+      setYear('');
+      setPracticeOnly(false);
+    }
+  }, [preferredSchool, catalog.schools, catalog.defaultSchool, querySchool]);
 
   useEffect(() => {
     if (!querySchool) return;

@@ -5,13 +5,16 @@ import {
   blankGpaRow,
   calculateGpa,
   getPolicyScales,
-  loadGpaPolicy,
   loadGpaRows,
+  loadSavedGpaPolicy,
+  resolveInitialGpaPolicy,
   saveGpaPolicy,
   saveGpaRows,
   type GpaPolicyId,
   type GpaRow,
 } from '@/domain/gpa';
+import { normalizeStudySettings } from '@/infra/preferences';
+import { useAppState } from '@/state/store';
 import { Button, Card, Chip, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
 
 const POLICY_OPTIONS = GPA_POLICY_LIST.map(policy => ({
@@ -20,7 +23,11 @@ const POLICY_OPTIONS = GPA_POLICY_LIST.map(policy => ({
 }));
 
 export default function GpaPage() {
-  const [policyId, setPolicyId] = useState<GpaPolicyId>(() => loadGpaPolicy());
+  const { state } = useAppState();
+  const preferredSchool = normalizeStudySettings(state.studySettings).school;
+  const [policyId, setPolicyId] = useState<GpaPolicyId>(() =>
+    resolveInitialGpaPolicy(loadSavedGpaPolicy(), preferredSchool),
+  );
   const [rows, setRows] = useState<GpaRow[]>(() => loadGpaRows());
   const [status, setStatus] = useState('仅保存在当前浏览器，不随学习记录同步或备份。');
 
@@ -34,8 +41,15 @@ export default function GpaPage() {
   }, [rows]);
 
   useEffect(() => {
-    saveGpaPolicy(policyId);
-  }, [policyId]);
+    if (!loadSavedGpaPolicy()) {
+      setPolicyId(resolveInitialGpaPolicy('', preferredSchool));
+    }
+  }, [preferredSchool]);
+
+  const handlePolicyChange = (nextId: GpaPolicyId) => {
+    setPolicyId(nextId);
+    saveGpaPolicy(nextId);
+  };
 
   const updateRow = (index: number, field: keyof GpaRow, value: string) => {
     setRows(prev =>
@@ -66,7 +80,7 @@ export default function GpaPage() {
           <SegmentedButton
             options={POLICY_OPTIONS}
             value={policyId}
-            onChange={setPolicyId}
+            onChange={handlePolicyChange}
             ariaLabel="切换学校 GPA 计算规则"
           />
         }

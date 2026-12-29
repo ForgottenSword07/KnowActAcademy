@@ -189,16 +189,42 @@ export function calculateGpa(rows: GpaRow[], policyId: GpaPolicyId = DEFAULT_GPA
   return { entries, count, credits: Number(credits) / 10000, gpa, numericGpa };
 }
 
-export function loadGpaPolicy(): GpaPolicyId {
+export function loadSavedGpaPolicy(): GpaPolicyId | '' {
   try {
     const saved = localStorage.getItem(GPA_POLICY_STORAGE_KEY);
-    if (saved && Object.hasOwn(GPA_POLICIES, saved)) {
-      return saved as GpaPolicyId;
+    if (isSupportedGpaPolicy(saved)) {
+      return saved;
     }
   } catch {
     /* Storage may be disabled. */
   }
+  return '';
+}
+
+export function clearSavedGpaPolicy(): boolean {
+  try {
+    localStorage.removeItem(GPA_POLICY_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isSupportedGpaPolicy(id: string | null | undefined): id is GpaPolicyId {
+  return Boolean(id && Object.hasOwn(GPA_POLICIES, id));
+}
+
+export function resolveInitialGpaPolicy(
+  savedPolicy?: string | null,
+  preferredSchool?: string | null,
+): GpaPolicyId {
+  if (isSupportedGpaPolicy(savedPolicy)) return savedPolicy;
+  if (isSupportedGpaPolicy(preferredSchool)) return preferredSchool;
   return DEFAULT_GPA_POLICY;
+}
+
+export function loadGpaPolicy(preferredSchool?: string | null): GpaPolicyId {
+  return resolveInitialGpaPolicy(loadSavedGpaPolicy(), preferredSchool);
 }
 
 export function saveGpaPolicy(policyId: GpaPolicyId): boolean {
