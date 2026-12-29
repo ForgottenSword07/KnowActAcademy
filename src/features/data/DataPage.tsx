@@ -2,6 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import {
   MAX_BACKUP_BYTES,
   createBackup,
+  emptyState,
   validateBackup,
 } from '@/domain/bank';
 import { storageName, storageVersion } from '@/infra/storage';
@@ -15,7 +16,8 @@ import {
   uploadProgressToSync,
   useSyncState,
 } from '@/infra/sync';
-import { Button, Card, Chip, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, Dialog, PageHeader } from '@/design-system/components';
+import { Icon } from '@/design-system/Icon';
 import { flushSave, replaceBankAndState, showToast, useAppState } from '@/state/store';
 
 function downloadJson(data: unknown, filename: string) {
@@ -35,7 +37,36 @@ export default function DataPage() {
   const [endpoint, setEndpoint] = useState(() => getSavedSyncEndpoint());
   const [secret, setSecret] = useState('');
   const [confirmRestore, setConfirmRestore] = useState(false);
+  const [clearStep, setClearStep] = useState<0 | 1 | 2>(0);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const attemptCount = state.attempts?.length ?? 0;
+  const examCount = state.exams?.length ?? 0;
+  const mistakeCount = Object.keys(state.mistakes ?? {}).length;
+  const favoriteCount = (state.favorites?.length ?? 0) + (state.knowledgeFavorites?.length ?? 0);
+  const readCount = state.knowledgeRead?.length ?? 0;
+  const hasRecords = attemptCount > 0 || examCount > 0 || mistakeCount > 0 || favoriteCount > 0 || readCount > 0;
+
+  const handleClearRecords = async () => {
+    setBusy(true);
+    try {
+      await flushSave();
+      const fresh = emptyState();
+      const nextState = {
+        ...fresh,
+        theme: state.theme ?? fresh.theme,
+        studySettings: state.studySettings ?? fresh.studySettings,
+        dailyGoal: state.dailyGoal ?? fresh.dailyGoal,
+      };
+      replaceBankAndState(bank, nextState);
+      setClearStep(0);
+      showToast('已清除本地学习记录');
+    } catch (err: any) {
+      showToast(`清除失败：${err?.message || '未知错误'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleSyncConnect = async (e: Event) => {
     e.preventDefault();
@@ -236,7 +267,7 @@ export default function DataPage() {
               )}
               {confirmRestore && (
                 <>
-                  <Button variant="filled" icon="warning" disabled={sync.busy} onClick={() => void handleSyncRestore()}>
+                  <Button variant="filled" tone="danger" icon="warning" disabled={sync.busy} onClick={() => void handleSyncRestore()}>
                     确认覆盖本地进度
                   </Button>
                   <Button variant="text" disabled={sync.busy} onClick={() => setConfirmRestore(false)}>
@@ -300,10 +331,81 @@ export default function DataPage() {
         </div>
       </Card>
 
+      <Card class="space-y-4 border-error/40">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-[16px] font-semibold text-error">清除本地记录</h2>
+          <Chip tone="error">不可撤销</Chip>
+        </div>
+        <p class="text-[13px] text-on-surface-variant">
+          清空本机浏览器中的作答记录、模拟考试、错题本、收藏、笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照，建议操作前先导出备份。
+        </p>
+        <div>
+          <Button
+            variant="tonal"
+            tone="danger"
+            icon="trash"
+            disabled={busy || sync.busy || !hasRecords}
+            onClick={() => setClearStep(1)}
+          >
+            {hasRecords ? '清除本地学习记录' : '当前暂无可清除记录'}
+          </Button>
+        </div>
+      </Card>
+
       <Card>
         <h2 class="text-[15px] font-semibold text-on-surface">存储键名（调试参考）</h2>
         <p class="mt-1 font-mono text-[12px] text-on-surface-variant break-all">{storageName}</p>
       </Card>
+
+      <Dialog open={clearStep === 1} title="确认清除学习记录？" onClose={() => setClearStep(prev => (prev === 1 ? 0 : prev))}>
+        <div class="space-y-4">
+          <p class="text-[14px] text-on-surface-variant">
+            即将清除当前浏览器中的全部本地学习数据，包括：
+          </p>
+          <div class="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] bg-surface-container-low p-3 text-[13px] tabular-nums">
+            <div>作答记录：<strong class="text-on-surface">{attemptCount}</strong> 条</div>
+            <div>模拟考试：<strong class="text-on-surface">{examCount}</strong> 场</div>
+            <div>错题记录：<strong class="text-on-surface">{mistakeCount}</strong> 道</div>
+            <div>收藏 / 已读：<strong class="text-on-surface">{favoriteCount}</strong> / <strong class="text-on-surface">{readCount}</strong></div>
+          </div>
+          <p class="text-[12px] text-on-surface-variant">
+            主题、字号、每日目标等偏好设置会保留；如果尚未备份，请先关闭此弹窗并导出进度备份。
+          </p>
+          <div class="flex justify-end gap-2 pt-1">
+            <Button variant="text" onClick={() => setClearStep(0)}>
+              取消
+            </Button>
+            <Button variant="tonal" tone="danger" icon="warning" onClick={() => setClearStep(2)}>
+              继续清除
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog open={clearStep === 2} title="二次确认：永久清除记录" onClose={() => setClearStep(prev => (prev === 2 && !busy ? 0 : prev))}>
+        <div class="space-y-4">
+          <div class="flex items-start gap-2.5 rounded-[var(--radius-md)] bg-error-container p-3.5 text-[13px] text-on-error-container">
+            <Icon name="warning" size={18} class="mt-0.5 shrink-0" />
+            <div>
+              <strong>此操作不可恢复。</strong>确认后将立即清空本机所有做题、考试、错题、收藏与阅读记录并写入本地存储。
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <Button variant="outlined" disabled={busy} onClick={() => setClearStep(0)}>
+              返回取消
+            </Button>
+            <Button
+              variant="filled"
+              tone="danger"
+              icon="trash"
+              disabled={busy}
+              onClick={() => void handleClearRecords()}
+            >
+              {busy ? '清除中…' : '永久清除记录'}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

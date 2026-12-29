@@ -4,10 +4,12 @@ import { Icon } from './Icon';
 import type { IconName } from '@/registry/types';
 
 type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text';
+type ButtonTone = 'default' | 'danger';
 type ButtonSize = 'sm' | 'md';
 
 interface ButtonProps extends Omit<ComponentProps<'button'>, 'size'> {
   variant?: ButtonVariant;
+  tone?: ButtonTone;
   size?: ButtonSize;
   icon?: IconName;
   type?: 'button' | 'submit' | 'reset';
@@ -15,15 +17,24 @@ interface ButtonProps extends Omit<ComponentProps<'button'>, 'size'> {
   children?: ComponentChildren;
 }
 
-const BUTTON_STYLES: Record<ButtonVariant, string> = {
-  filled: 'bg-primary text-on-primary hover:opacity-92 shadow-sm border border-transparent',
-  tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-97 border border-transparent',
-  outlined: 'bg-transparent text-primary border border-outline-variant hover:bg-surface-container',
-  text: 'bg-transparent text-primary hover:bg-primary/8 border border-transparent',
+const BUTTON_STYLES: Record<ButtonTone, Record<ButtonVariant, string>> = {
+  default: {
+    filled: 'bg-primary text-on-primary hover:opacity-92 shadow-sm border border-transparent',
+    tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-97 border border-transparent',
+    outlined: 'bg-transparent text-primary border border-outline-variant hover:bg-surface-container',
+    text: 'bg-transparent text-primary hover:bg-primary/8 border border-transparent',
+  },
+  danger: {
+    filled: 'bg-error text-on-error hover:opacity-92 shadow-sm border border-transparent',
+    tonal: 'bg-error-container text-on-error-container hover:brightness-97 border border-transparent',
+    outlined: 'bg-transparent text-error border border-error/60 hover:bg-error-container/40',
+    text: 'bg-transparent text-error hover:bg-error/10 border border-transparent',
+  },
 };
 
 export function Button({
   variant = 'outlined',
+  tone = 'default',
   size = 'md',
   icon,
   type = 'button',
@@ -35,7 +46,7 @@ export function Button({
   return (
     <button
       type={type}
-      class={`md-press inline-flex items-center justify-center rounded-full font-medium whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizing} ${BUTTON_STYLES[variant]} ${className}`}
+      class={`md-press inline-flex items-center justify-center rounded-full font-medium whitespace-nowrap cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizing} ${BUTTON_STYLES[tone][variant]} ${className}`}
       {...rest}
     >
       {icon && <Icon name={icon} size={size === 'sm' ? 16 : 18} />}
