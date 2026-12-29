@@ -77,29 +77,43 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
         <Card
           tone="low"
           padding="sm"
-          class="flex flex-wrap items-center justify-between gap-3 border-primary/35 bg-primary-container/20"
+          class="flex flex-col gap-2.5 border-primary/35 bg-primary-container/20 !p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:!p-4"
         >
-          <div class="flex min-w-0 flex-1 items-start gap-3">
-            <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
-              <Icon name="sparkle" size={18} />
+          <div class="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
+            <span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-container text-on-primary-container sm:h-8 sm:w-8 sm:rounded-xl">
+              <Icon name="sparkle" size={16} />
             </span>
-            <div class="min-w-0 space-y-0.5">
-              <div class="text-[14px] font-semibold text-on-surface">尚未配置 AI 助教（可选）</div>
-              <p class="text-[12.5px] leading-relaxed text-on-surface-variant">
-                配置自带 API Key 后，可在刷题与错题页使用流式提示、批改、解析与追问。配置路径：左侧「系统」→「AI设置」（
-                <a href="#/ai-settings" class="font-mono text-primary hover:underline">
-                  #/ai-settings
-                </a>
-                ）。
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[13.5px] font-semibold text-on-surface sm:text-[14px]">尚未配置 AI 助教（可选）</div>
+                <span class="sm:hidden -mr-1 -mt-1 shrink-0">
+                  <IconButton
+                    icon="close"
+                    label="关闭提示"
+                    size={16}
+                    onClick={handleCloseAiBanner}
+                    class="!h-7 !w-7"
+                  />
+                </span>
+              </div>
+              <p class="text-[12px] leading-snug text-on-surface-variant sm:text-[12.5px] sm:leading-relaxed">
+                配置自带 API Key 后，可在刷题与错题页使用流式提示、批改、解析与追问。
+                <span class="hidden sm:inline">
+                  配置路径：左侧「系统」→「AI设置」（
+                  <a href="#/ai-settings" class="font-mono text-primary hover:underline">
+                    #/ai-settings
+                  </a>
+                  ）。
+                </span>
               </p>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center justify-between gap-2 pl-9 sm:shrink-0 sm:justify-end sm:gap-2.5 sm:pl-0">
             <Button variant="tonal" size="sm" icon="sparkle" onClick={() => navigate('#/ai-settings')}>
               前往 AI设置
             </Button>
-            <div class="inline-flex items-center gap-1.5 pl-1 border-l border-outline-variant/50">
+            <div class="inline-flex items-center gap-1.5 sm:border-l sm:border-outline-variant/50 sm:pl-2">
               <label class="inline-flex items-center gap-1.5 text-[12px] text-on-surface-variant cursor-pointer select-none whitespace-nowrap">
                 <input
                   type="checkbox"
@@ -109,13 +123,15 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
                 />
                 不再提示
               </label>
-              <IconButton
-                icon="close"
-                label="关闭提示"
-                size={18}
-                onClick={handleCloseAiBanner}
-                class="!h-8 !w-8 shrink-0"
-              />
+              <span class="hidden sm:inline-flex shrink-0">
+                <IconButton
+                  icon="close"
+                  label="关闭提示"
+                  size={18}
+                  onClick={handleCloseAiBanner}
+                  class="!h-8 !w-8"
+                />
+              </span>
             </div>
           </div>
         </Card>
