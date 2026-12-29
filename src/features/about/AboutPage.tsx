@@ -14,6 +14,12 @@ const FRIEND_LINKS: ReadonlyArray<FriendLink> = [
     url: 'https://pilotmiku.github.io/KnowActAcademy/#/',
     hostLabel: 'pilotmiku.github.io',
   },
+  {
+    name: 're-words · 词页',
+    description: 'a1q177 维护的在线词汇书学习工具',
+    url: 'https://a1q177.github.io/re-words/',
+    hostLabel: 'a1q177.github.io',
+  },
 ];
 
 export default function AboutPage() {
