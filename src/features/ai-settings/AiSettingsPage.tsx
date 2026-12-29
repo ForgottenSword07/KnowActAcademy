@@ -1,10 +1,14 @@
 import { useMemo, useState } from 'preact/hooks';
-import { Button, Card, Chip, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
 import {
+  AI_REASONING_EFFORT_OPTIONS,
   clearAiSettings,
   createCustomProvider,
+  decodeModelRef,
+  encodeModelRef,
   getAiVisionMode,
   isProviderUsable,
+  listUsableModelGroups,
   maskApiKey,
   resolveModelTarget,
   saveAiSettings,
@@ -12,8 +16,8 @@ import {
   type AiApiType,
   type AiModelCapability,
   type AiModelInfo,
-  type AiModelRef,
   type AiProviderConfig,
+  type AiReasoningEffort,
   type AiSettings,
   type AiStorageMode,
 } from '@/infra/ai-config';
@@ -77,20 +81,7 @@ const CUSTOM_PRESETS: Array<{
   },
 ];
 
-function encodeModelRef(ref: AiModelRef | null): string {
-  return ref ? `${ref.providerId}::${ref.modelId}` : '';
-}
-
-function decodeModelRef(raw: string): AiModelRef | null {
-  const idx = raw.indexOf('::');
-  if (idx <= 0) return null;
-  const providerId = raw.slice(0, idx);
-  const modelId = raw.slice(idx + 2);
-  if (!providerId || !modelId) return null;
-  return { providerId, modelId };
-}
-
-export default function AiSettingsSection() {
+export default function AiSettingsPage() {
   const aiStatus = useAiStatus();
   const settings = aiStatus.settings;
 
@@ -116,8 +107,7 @@ export default function AiSettingsSection() {
     settings.providers.find(p => p.id === selectedProviderId) ?? settings.providers[0];
 
   const commit = (updater: (prev: AiSettings) => AiSettings) => {
-    const next = updater(settings);
-    saveAiSettings(next);
+    saveAiSettings(updater(settings));
   };
 
   const updateProvider = (providerId: string, patch: Partial<AiProviderConfig>) => {
@@ -127,18 +117,14 @@ export default function AiSettingsSection() {
     }));
   };
 
-  const usableOptions = useMemo(() => {
-    const groups: Array<{ provider: AiProviderConfig; models: AiModelInfo[] }> = [];
-    for (const p of settings.providers) {
-      if (!isProviderUsable(p) || p.models.length === 0) continue;
-      groups.push({ provider: p, models: p.models });
-    }
-    return groups;
-  }, [settings.providers]);
-
+  const usableOptions = useMemo(() => listUsableModelGroups(settings), [settings]);
   const mainTarget = useMemo(() => resolveModelTarget(settings, 'default'), [settings]);
   const ocrTarget = useMemo(() => resolveModelTarget(settings, 'ocr'), [settings]);
   const visionMode = useMemo(() => getAiVisionMode(settings), [settings]);
+  const currentEffortMeta = useMemo(
+    () => AI_REASONING_EFFORT_OPTIONS.find(o => o.value === settings.reasoningEffort) ?? AI_REASONING_EFFORT_OPTIONS[0],
+    [settings.reasoningEffort],
+  );
 
   const handleAddModel = (provider: AiProviderConfig, modelInfo: AiModelInfo) => {
     const cleanId = modelInfo.id.trim();
@@ -277,207 +263,243 @@ export default function AiSettingsSection() {
   }, [fetchedModels, fetchFilter]);
 
   return (
-    <Card class="space-y-6">
-      {/* Header & Master Switch */}
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
+    <div class="space-y-6 md-enter">
+      <PageHeader
+        title="AI 助教配置"
+        subtitle="纯前端自带 Key（BYOK），配置与密钥仅存本机浏览器，不写入学习备份与云端同步"
+      />
+
+      <Card class="space-y-6">
+        {/* Header & Master Switch */}
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-[15px] font-semibold text-on-surface">AI 评判与错题解析总开关</h2>
+              {aiStatus.ready ? (
+                <Chip tone="success">
+                  已就绪 · {visionMode === 'direct' ? '多模态识图' : visionMode === 'ocr' ? 'OCR 双段识图' : '仅纯文本'}
+                </Chip>
+              ) : aiStatus.configured && !aiStatus.online ? (
+                <Chip tone="warning">当前离线</Chip>
+              ) : settings.enabled ? (
+                <Chip tone="warning">待选择模型或填写 Key</Chip>
+              ) : (
+                <Chip>已关闭（刷题/错题页完全隐藏）</Chip>
+              )}
+            </div>
+            <p class="text-[13px] text-on-surface-variant">
+              开启并配置好主模型后，刷题页与错题页将解锁提示、解答/填空评判、错题解析与答对追问，并支持在刷题页随时切换模型与思考强度。
+            </p>
+          </div>
+
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={settings.enabled}
+              onChange={e => commit(prev => ({ ...prev, enabled: (e.target as HTMLInputElement).checked }))}
+              class="h-4 w-4 accent-primary cursor-pointer"
+            />
+            <span class="text-[14px] font-medium text-on-surface">{settings.enabled ? '已开启' : '未开启'}</span>
+          </label>
+        </div>
+
+        {/* Privacy Storage Mode & Clear All */}
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/50 bg-surface-low/70 px-4 py-3">
+          <div class="space-y-0.5">
+            <div class="text-[13px] font-medium text-on-surface">Key 存储范围</div>
+            <div class="text-[12px] text-on-surface-variant">
+              {settings.storageMode === 'session'
+                ? '仅保存在当前标签页会话（sessionStorage），关闭标签页即自动销毁'
+                : '仅保存在当前浏览器本地（localStorage），与学习数据及同步完全隔离'}
+            </div>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-[15px] font-semibold text-on-surface">AI 评判与错题解析（自带 Key）</h2>
-            {aiStatus.ready ? (
-              <Chip tone="success">
-                已就绪 · {visionMode === 'direct' ? '多模态识图' : visionMode === 'ocr' ? 'OCR 双段识图' : '仅纯文本'}
-              </Chip>
-            ) : aiStatus.configured && !aiStatus.online ? (
-              <Chip tone="warning">当前离线</Chip>
-            ) : settings.enabled ? (
-              <Chip tone="warning">待选择模型或填写 Key</Chip>
+            <SegmentedButton<AiStorageMode>
+              ariaLabel="AI Key 存储模式"
+              value={settings.storageMode}
+              onChange={storageMode => {
+                commit(prev => ({ ...prev, storageMode }));
+                showToast(storageMode === 'session' ? '已切换为仅本次会话保存（已清除本地存储）' : '已切换为本地保存');
+              }}
+              options={[
+                { value: 'local', label: '本地保存' },
+                { value: 'session', label: '仅本次会话' },
+              ]}
+            />
+            {!confirmClear ? (
+              <Button variant="outlined" tone="danger" size="sm" icon="trash" onClick={() => setConfirmClear(true)}>
+                清除全部 Key
+              </Button>
             ) : (
-              <Chip>已关闭（设置外完全隐藏）</Chip>
+              <div class="inline-flex items-center gap-1.5">
+                <Button variant="filled" tone="danger" size="sm" onClick={handleClearAll}>
+                  确认清除
+                </Button>
+                <Button variant="text" size="sm" onClick={() => setConfirmClear(false)}>
+                  取消
+                </Button>
+              </div>
             )}
           </div>
-          <p class="text-[13px] text-on-surface-variant">
-            浏览器直连你的模型接口，支持刷题提示、解答题/填空题评判、错题解析与答对拓展追问。API Key 仅存本机，绝不写入学习备份或云端同步。
-          </p>
         </div>
 
-        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={settings.enabled}
-            onChange={e => commit(prev => ({ ...prev, enabled: (e.target as HTMLInputElement).checked }))}
-            class="h-4 w-4 accent-primary cursor-pointer"
-          />
-          <span class="text-[14px] font-medium text-on-surface">{settings.enabled ? '已开启' : '未开启'}</span>
-        </label>
-      </div>
-
-      {/* Privacy Storage Mode & Clear All */}
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/50 bg-surface-low/70 px-4 py-3">
-        <div class="space-y-0.5">
-          <div class="text-[13px] font-medium text-on-surface">Key 存储范围</div>
-          <div class="text-[12px] text-on-surface-variant">
-            {settings.storageMode === 'session'
-              ? '仅保存在当前标签页会话（sessionStorage），关闭标签页即自动销毁'
-              : '仅保存在当前浏览器本地（localStorage），与学习数据及同步完全隔离'}
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <SegmentedButton<AiStorageMode>
-            ariaLabel="AI Key 存储模式"
-            value={settings.storageMode}
-            onChange={storageMode => {
-              commit(prev => ({ ...prev, storageMode }));
-              showToast(storageMode === 'session' ? '已切换为仅本次会话保存（已清除本地存储）' : '已切换为本地保存');
-            }}
-            options={[
-              { value: 'local', label: '本地保存' },
-              { value: 'session', label: '仅本次会话' },
-            ]}
-          />
-          {!confirmClear ? (
-            <Button variant="outlined" tone="danger" size="sm" icon="trash" onClick={() => setConfirmClear(true)}>
-              清除全部 Key
-            </Button>
-          ) : (
-            <div class="inline-flex items-center gap-1.5">
-              <Button variant="filled" tone="danger" size="sm" onClick={handleClearAll}>
-                确认清除
-              </Button>
-              <Button variant="text" size="sm" onClick={() => setConfirmClear(false)}>
-                取消
+        {/* Default Model, Reasoning Effort & OCR Model Slots */}
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="space-y-2.5 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4">
+            <div class="flex items-center justify-between gap-2">
+              <label for="ai-default-model" class="text-[13px] font-semibold text-on-surface">
+                主模型（defaultModel）
+              </label>
+              <Button
+                variant="tonal"
+                size="sm"
+                disabled={!mainTarget || mainTest.status === 'testing'}
+                onClick={() => handleTestSlot('default')}
+              >
+                {mainTest.status === 'testing' ? '测试中…' : '测试连接'}
               </Button>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Default Model & OCR Model Slots */}
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div class="space-y-2 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4">
-          <div class="flex items-center justify-between gap-2">
-            <label for="ai-default-model" class="text-[13px] font-semibold text-on-surface">
-              主模型（defaultModel）
-            </label>
-            <Button
-              variant="tonal"
-              size="sm"
-              disabled={!mainTarget || mainTest.status === 'testing'}
-              onClick={() => handleTestSlot('default')}
+            <select
+              id="ai-default-model"
+              value={encodeModelRef(settings.defaultModel)}
+              onChange={e => {
+                setMainTest({ status: 'idle' });
+                commit(prev => ({ ...prev, defaultModel: decodeModelRef((e.target as HTMLSelectElement).value) }));
+              }}
+              class="h-10 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
             >
-              {mainTest.status === 'testing' ? '测试中…' : '测试连接'}
-            </Button>
-          </div>
-          <select
-            id="ai-default-model"
-            value={encodeModelRef(settings.defaultModel)}
-            onChange={e => {
-              setMainTest({ status: 'idle' });
-              commit(prev => ({ ...prev, defaultModel: decodeModelRef((e.target as HTMLSelectElement).value) }));
-            }}
-            class="h-10 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-          >
-            <option value="">— 请先在下方填写 Key 后选择 —</option>
-            {usableOptions.map(group => (
-              <optgroup key={group.provider.id} label={group.provider.name}>
-                {group.models.map(m => (
-                  <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                    {m.id}
-                    {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                    {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
+              <option value="">— 请先在下方填写 Key 后选择 —</option>
+              {usableOptions.map(group => (
+                <optgroup key={group.provider.id} label={group.provider.name}>
+                  {group.models.map(m => (
+                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
+                      {m.id}
+                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
+                      {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+
+            <div class="space-y-1 pt-1">
+              <div class="flex items-center justify-between">
+                <label for="ai-reasoning-effort" class="text-[12px] font-semibold text-on-surface">
+                  默认思考强度（仅推理模型生效）
+                </label>
+                {mainTarget && !mainTarget.model.capabilities.includes('reasoning') && (
+                  <span class="text-[11px] text-on-surface-variant">当前主模型未勾选「推理」</span>
+                )}
+              </div>
+              <select
+                id="ai-reasoning-effort"
+                value={settings.reasoningEffort}
+                onChange={e =>
+                  commit(prev => ({
+                    ...prev,
+                    reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                  }))
+                }
+                class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
+              >
+                {AI_REASONING_EFFORT_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
-              </optgroup>
-            ))}
-          </select>
-          <p class="text-[12px] text-on-surface-variant">
-            负责提示、评判、解析与追问。若已勾选「视觉」，含公式图/手写题将直接多模态发送。
-          </p>
-          {mainTest.status !== 'idle' && (
-            <div
-              class={`rounded-xl px-3 py-2 text-[12px] ${
-                mainTest.status === 'ok'
-                  ? 'bg-success-container/60 text-on-success-container'
-                  : mainTest.status === 'error'
-                    ? 'bg-error-container/60 text-on-error-container'
-                    : 'bg-surface-container text-on-surface-variant'
-              }`}
-            >
-              <div class="font-medium">{mainTest.message}</div>
-              {mainTest.hint && <div class="mt-1 opacity-90">{mainTest.hint}</div>}
+              </select>
+              <p class="text-[11.5px] text-on-surface-variant">
+                {currentEffortMeta.description}。Gemini 3/4 新模型映射为 thinkingLevel（含 minimal / xhigh），Gemini 2.5 映射为 thinkingBudget，OpenAI 兼容映射为 reasoning_effort；遇不支持自动降级。刷题页内也可随时切换。
+              </p>
             </div>
-          )}
-        </div>
 
-        <div class="space-y-2 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4">
-          <div class="flex items-center justify-between gap-2">
-            <label for="ai-ocr-model" class="text-[13px] font-semibold text-on-surface">
-              独立视觉 / OCR 模型（可选）
-            </label>
-            <Button
-              variant="tonal"
-              size="sm"
-              disabled={!ocrTarget || ocrTest.status === 'testing'}
-              onClick={() => handleTestSlot('ocr')}
-            >
-              {ocrTest.status === 'testing' ? '测试中…' : '测试连接'}
-            </Button>
+            {mainTest.status !== 'idle' && (
+              <div
+                class={`rounded-xl px-3 py-2 text-[12px] ${
+                  mainTest.status === 'ok'
+                    ? 'bg-success-container/60 text-on-success-container'
+                    : mainTest.status === 'error'
+                      ? 'bg-error-container/60 text-on-error-container'
+                      : 'bg-surface-container text-on-surface-variant'
+                }`}
+              >
+                <div class="font-medium">{mainTest.message}</div>
+                {mainTest.hint && <div class="mt-1 opacity-90">{mainTest.hint}</div>}
+              </div>
+            )}
           </div>
-          <select
-            id="ai-ocr-model"
-            value={encodeModelRef(settings.ocrModel)}
-            onChange={e => {
-              setOcrTest({ status: 'idle' });
-              commit(prev => ({ ...prev, ocrModel: decodeModelRef((e.target as HTMLSelectElement).value) }));
-            }}
-            class="h-10 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-          >
-            <option value="">不单独配置（主模型支持视觉时无需配置）</option>
-            {usableOptions.map(group => (
-              <optgroup key={group.provider.id} label={group.provider.name}>
-                {group.models.map(m => (
-                  <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                    {m.id}
-                    {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <p class="text-[12px] text-on-surface-variant">
-            当主模型为纯文本模型（如 DeepSeek R1/V3）时，由本槽位先将公式图/手写稿转写为 LaTeX，再交主模型作答。
-          </p>
-          {ocrTest.status !== 'idle' && (
-            <div
-              class={`rounded-xl px-3 py-2 text-[12px] ${
-                ocrTest.status === 'ok'
-                  ? 'bg-success-container/60 text-on-success-container'
-                  : ocrTest.status === 'error'
-                    ? 'bg-error-container/60 text-on-error-container'
-                    : 'bg-surface-container text-on-surface-variant'
-              }`}
-            >
-              <div class="font-medium">{ocrTest.message}</div>
-              {ocrTest.hint && <div class="mt-1 opacity-90">{ocrTest.hint}</div>}
+
+          <div class="space-y-2.5 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4">
+            <div class="flex items-center justify-between gap-2">
+              <label for="ai-ocr-model" class="text-[13px] font-semibold text-on-surface">
+                独立视觉 / OCR 模型（可选）
+              </label>
+              <Button
+                variant="tonal"
+                size="sm"
+                disabled={!ocrTarget || ocrTest.status === 'testing'}
+                onClick={() => handleTestSlot('ocr')}
+              >
+                {ocrTest.status === 'testing' ? '测试中…' : '测试连接'}
+              </Button>
             </div>
-          )}
+            <select
+              id="ai-ocr-model"
+              value={encodeModelRef(settings.ocrModel)}
+              onChange={e => {
+                setOcrTest({ status: 'idle' });
+                commit(prev => ({ ...prev, ocrModel: decodeModelRef((e.target as HTMLSelectElement).value) }));
+              }}
+              class="h-10 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
+            >
+              <option value="">不单独配置（主模型支持视觉时无需配置）</option>
+              {usableOptions.map(group => (
+                <optgroup key={group.provider.id} label={group.provider.name}>
+                  {group.models.map(m => (
+                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
+                      {m.id}
+                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <p class="text-[12px] text-on-surface-variant">
+              当主模型为纯文本模型（如 DeepSeek R1/V3）时，由本槽位先将公式图/手写稿转写为 LaTeX，再交主模型作答。OCR 阶段默认关闭高强度思考以保证速度。
+            </p>
+            {ocrTest.status !== 'idle' && (
+              <div
+                class={`rounded-xl px-3 py-2 text-[12px] ${
+                  ocrTest.status === 'ok'
+                    ? 'bg-success-container/60 text-on-success-container'
+                    : ocrTest.status === 'error'
+                      ? 'bg-error-container/60 text-on-error-container'
+                      : 'bg-surface-container text-on-surface-variant'
+                }`}
+              >
+                <div class="font-medium">{ocrTest.message}</div>
+                {ocrTest.hint && <div class="mt-1 opacity-90">{ocrTest.hint}</div>}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Vision capability warning */}
-      {mainTarget && visionMode === 'none' && (
-        <div class="rounded-2xl border border-warning/50 bg-warning-container/40 px-4 py-3 text-[13px] text-on-warning-container">
-          当前主模型未勾选「视觉（vision）」且未配置独立 OCR 模型：纯文本题目可正常使用 AI，但含公式插图或手写草稿的题目将被拦截（防止静默丢图误判）。
-        </div>
-      )}
-
-      <hr class="border-outline-variant/50" />
+        {/* Vision capability warning */}
+        {mainTarget && visionMode === 'none' && (
+          <div class="rounded-2xl border border-warning/50 bg-warning-container/40 px-4 py-3 text-[13px] text-on-warning-container">
+            当前主模型未勾选「视觉（vision）」且未配置独立 OCR 模型：纯文本题目可正常使用 AI，但含公式插图或手写草稿的题目将被拦截（防止静默丢图误判）。
+          </div>
+        )}
+      </Card>
 
       {/* Provider Registry */}
-      <div class="space-y-4">
+      <Card class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-[14px] font-semibold text-on-surface">模型供应商配置</h3>
-            <p class="text-[12px] text-on-surface-variant">支持 OpenAI 兼容协议与 Google Gemini 原生接口，可添加任意中转或本地模型</p>
+            <h2 class="text-[15px] font-semibold text-on-surface">模型供应商配置</h2>
+            <p class="text-[12px] text-on-surface-variant">
+              支持 OpenAI 兼容协议与 Google Gemini 原生接口，可添加任意中转或本地模型
+            </p>
           </div>
           <Button variant="tonal" size="sm" icon="plus" onClick={() => setAddingCustom(v => !v)}>
             添加自定义供应商
@@ -832,7 +854,7 @@ export default function AiSettingsSection() {
                       });
                     }
                   }}
-                  placeholder="手动添加模型 ID（如 gpt-4o-mini / deepseek-chat）"
+                  placeholder="手动添加模型 ID（如 gpt-5 / gemini-3-flash-preview / deepseek-chat）"
                   class="h-9 flex-1 min-w-[200px] rounded-xl border border-outline-variant bg-surface-lowest px-3 font-mono text-[13px] text-on-surface outline-none focus:border-primary"
                 />
                 <Button
@@ -853,7 +875,7 @@ export default function AiSettingsSection() {
             </div>
           </div>
         )}
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

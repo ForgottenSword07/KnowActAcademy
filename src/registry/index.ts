@@ -13,6 +13,7 @@ import { statsFeature } from '@/features/stats/manifest';
 import { gpaFeature } from '@/features/gpa/manifest';
 import { offlineFeature } from '@/features/offline/manifest';
 import { dataFeature } from '@/features/data/manifest';
+import { aiSettingsFeature } from '@/features/ai-settings/manifest';
 import { preferencesFeature } from '@/features/preferences/manifest';
 
 /**
@@ -35,6 +36,7 @@ export const FEATURES: FeatureModule[] = [
   gpaFeature,
   offlineFeature,
   dataFeature,
+  aiSettingsFeature,
   preferencesFeature,
 ];
 
