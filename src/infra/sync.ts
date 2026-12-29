@@ -1,0 +1,214 @@
+import { useEffect, useState } from 'preact/hooks';
+import { createSyncClient, PROGRESS_FORMAT } from '@legacy/sync.mjs';
+import { createRestoreGuard } from '@legacy/restore-guard.mjs';
+import { PROGRESS_BACKUP_FORMAT, validateBackup } from '@/domain/bank';
+import { appBaseURL, getApiBase } from '@/infra/app-base';
+import { storageVersion } from '@/infra/storage';
+import { flushSave, getAppState, replaceBankAndState } from '@/state/store';
+
+const ENDPOINT_STORAGE_KEY = 'zhixing-sync-endpoint:' + appBaseURL().pathname;
+
+export interface SyncSessionState {
+  connected: boolean;
+  base: string;
+  version: number | null;
+  remoteUpdatedAt: number | null;
+  remoteBankRevision: string | null;
+  remoteAttempts: number | null;
+  remoteExams: number | null;
+  hasRemotePayload: boolean;
+  busy: boolean;
+  error: string;
+}
+
+const client = createSyncClient();
+const restoreGuard = createRestoreGuard(() => ({
+  version: storageVersion(),
+  revision: getAppState().bank?.revision || '',
+}));
+
+let state: SyncSessionState = {
+  connected: false,
+  base: '',
+  version: null,
+  remoteUpdatedAt: null,
+  remoteBankRevision: null,
+  remoteAttempts: null,
+  remoteExams: null,
+  hasRemotePayload: false,
+  busy: false,
+  error: '',
+};
+
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const fn of listeners) fn();
+}
+
+function setState(patch: Partial<SyncSessionState>) {
+  state = { ...state, ...patch };
+  emit();
+}
+
+function applyRemoteSnapshot(remote: any, endpoint?: string) {
+  const payload = remote?.payload ?? null;
+  const remoteState = payload?.state;
+  setState({
+    connected: client.connected,
+    base: endpoint ?? client.base,
+    version: remote?.version ?? client.version,
+    remoteUpdatedAt: typeof remote?.updatedAt === 'number' ? remote.updatedAt : null,
+    remoteBankRevision: typeof payload?.bankRevision === 'string' ? payload.bankRevision : null,
+    remoteAttempts: Array.isArray(remoteState?.attempts) ? remoteState.attempts.length : null,
+    remoteExams: Array.isArray(remoteState?.exams) ? remoteState.exams.length : null,
+    hasRemotePayload: payload !== null,
+    error: '',
+  });
+}
+
+export function getSavedSyncEndpoint(): string {
+  try {
+    const saved = localStorage.getItem(ENDPOINT_STORAGE_KEY);
+    if (saved && saved.trim()) return saved.trim();
+  } catch {
+    /* ignore storage errors */
+  }
+  return getApiBase();
+}
+
+function saveSyncEndpoint(endpoint: string) {
+  try {
+    if (endpoint) localStorage.setItem(ENDPOINT_STORAGE_KEY, endpoint);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+export function useSyncState(): SyncSessionState {
+  const [snap, setSnap] = useState(state);
+  useEffect(() => {
+    setSnap(state);
+    const listener = () => setSnap(state);
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+  return snap;
+}
+
+export async function connectSync(endpoint: string, secret: string): Promise<SyncSessionState> {
+  setState({ busy: true, error: '' });
+  try {
+    const remote = await client.connect(endpoint.trim(), secret.trim());
+    saveSyncEndpoint(client.base);
+    applyRemoteSnapshot(remote, client.base);
+    return state;
+  } catch (err: any) {
+    const message = err?.message || '连接同步服务器失败';
+    setState({ error: message });
+    throw err;
+  } finally {
+    setState({ busy: false });
+  }
+}
+
+export async function refreshSync(): Promise<SyncSessionState> {
+  setState({ busy: true, error: '' });
+  try {
+    const remote = await client.read();
+    applyRemoteSnapshot(remote);
+    return state;
+  } catch (err: any) {
+    const message = err?.message || '刷新云端状态失败';
+    setState({ error: message });
+    throw err;
+  } finally {
+    setState({ busy: false });
+  }
+}
+
+export async function uploadProgressToSync(): Promise<{ version: number; updatedAt: number }> {
+  setState({ busy: true, error: '' });
+  try {
+    await flushSave();
+    const { bank, state: studyState } = getAppState();
+    if (!bank?.revision) {
+      throw new Error('当前题库尚未就绪，无法上传');
+    }
+    const payload = {
+      format: PROGRESS_FORMAT,
+      bankRevision: bank.revision,
+      state: studyState,
+    };
+    const result = await client.upload(payload);
+    setState({
+      version: result.version,
+      remoteUpdatedAt: typeof result.updatedAt === 'number' ? result.updatedAt : Date.now(),
+      remoteBankRevision: bank.revision,
+      remoteAttempts: Array.isArray(studyState?.attempts) ? studyState.attempts.length : 0,
+      remoteExams: Array.isArray(studyState?.exams) ? studyState.exams.length : 0,
+      hasRemotePayload: true,
+      error: '',
+    });
+    return result;
+  } catch (err: any) {
+    const message = err?.message || '上传进度失败';
+    setState({ error: message });
+    throw err;
+  } finally {
+    setState({ busy: false });
+  }
+}
+
+export async function restoreProgressFromSync(): Promise<void> {
+  setState({ busy: true, error: '' });
+  const token = restoreGuard.start();
+  try {
+    await flushSave();
+    const remote = await client.read({ signal: token.controller.signal });
+    restoreGuard.assert(token);
+    applyRemoteSnapshot(remote);
+    if (!remote.payload) {
+      throw new Error('云端尚无已保存的学习进度');
+    }
+    const { bank } = getAppState();
+    const validated = validateBackup(
+      {
+        format: PROGRESS_BACKUP_FORMAT,
+        bankRevision: remote.payload.bankRevision,
+        state: remote.payload.state,
+      },
+      bank,
+    );
+    restoreGuard.assert(token);
+    replaceBankAndState(validated.bank, validated.state);
+  } catch (err: any) {
+    const message = err?.message || '从云端恢复失败';
+    setState({ error: message });
+    throw err;
+  } finally {
+    restoreGuard.finish(token);
+    setState({ busy: false });
+  }
+}
+
+export function disconnectSync(): void {
+  restoreGuard.cancel();
+  if (client.connected) {
+    client.disconnect();
+  }
+  setState({
+    connected: false,
+    base: '',
+    version: null,
+    remoteUpdatedAt: null,
+    remoteBankRevision: null,
+    remoteAttempts: null,
+    remoteExams: null,
+    hasRemotePayload: false,
+    busy: false,
+    error: '',
+  });
+}

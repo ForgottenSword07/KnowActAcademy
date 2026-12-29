@@ -25,6 +25,9 @@ export const uiPrefsStorageKey = 'zhixing-ui:' + appBaseURL().pathname;
 let assetsBase = normalizeAssetsBase(
   typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_ASSETS_BASE as string | undefined) : '',
 );
+let apiBase = normalizeAssetsBase(
+  typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_API_BASE as string | undefined) : '',
+);
 
 function normalizeAssetsBase(raw?: string): string {
   if (!raw || typeof raw !== 'string') return '';
@@ -41,6 +44,14 @@ export function setAssetsBase(raw?: string): void {
 
 export function getAssetsBase(): string {
   return assetsBase;
+}
+
+export function setApiBase(raw?: string): void {
+  apiBase = normalizeAssetsBase(raw);
+}
+
+export function getApiBase(): string {
+  return apiBase;
 }
 
 /**
@@ -74,6 +85,9 @@ export function loadAppConfig(): Promise<{ apiBase?: string; assetsBase?: string
       .then((cfg: any) => {
         if (cfg && typeof cfg.assetsBase === 'string' && cfg.assetsBase.trim()) {
           setAssetsBase(cfg.assetsBase);
+        }
+        if (cfg && typeof cfg.apiBase === 'string' && cfg.apiBase.trim()) {
+          setApiBase(cfg.apiBase);
         }
         return cfg ?? {};
       })

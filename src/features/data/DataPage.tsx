@@ -6,6 +6,15 @@ import {
 } from '@/domain/bank';
 import { storageName, storageVersion } from '@/infra/storage';
 import { materializeBank } from '@/infra/question-content';
+import {
+  connectSync,
+  disconnectSync,
+  getSavedSyncEndpoint,
+  refreshSync,
+  restoreProgressFromSync,
+  uploadProgressToSync,
+  useSyncState,
+} from '@/infra/sync';
 import { Button, Card, Chip, PageHeader } from '@/design-system/components';
 import { flushSave, replaceBankAndState, showToast, useAppState } from '@/state/store';
 
@@ -21,8 +30,54 @@ function downloadJson(data: unknown, filename: string) {
 
 export default function DataPage() {
   const { bank, state } = useAppState();
+  const sync = useSyncState();
   const [busy, setBusy] = useState(false);
+  const [endpoint, setEndpoint] = useState(() => getSavedSyncEndpoint());
+  const [secret, setSecret] = useState('');
+  const [confirmRestore, setConfirmRestore] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleSyncConnect = async (e: Event) => {
+    e.preventDefault();
+    try {
+      const result = await connectSync(endpoint, secret);
+      setSecret('');
+      setConfirmRestore(false);
+      showToast(result.hasRemotePayload ? `已连接云端（版本 v${result.version}）` : '已连接云端（云端暂无记录）');
+    } catch (err: any) {
+      showToast(err?.message || '连接失败');
+    }
+  };
+
+  const handleSyncUpload = async () => {
+    try {
+      const res = await uploadProgressToSync();
+      setConfirmRestore(false);
+      showToast(`已上传当前进度至云端（版本 v${res.version}）`);
+    } catch (err: any) {
+      showToast(err?.message || '上传失败');
+    }
+  };
+
+  const handleSyncRefresh = async () => {
+    try {
+      const res = await refreshSync();
+      setConfirmRestore(false);
+      showToast(`已同步云端状态（版本 v${res.version ?? 0}）`);
+    } catch (err: any) {
+      showToast(err?.message || '刷新失败');
+    }
+  };
+
+  const handleSyncRestore = async () => {
+    try {
+      await restoreProgressFromSync();
+      setConfirmRestore(false);
+      showToast('已从云端恢复学习进度并写入本地');
+    } catch (err: any) {
+      showToast(err?.message || '恢复失败');
+    }
+  };
 
   const exportProgress = async () => {
     setBusy(true);
@@ -96,6 +151,116 @@ export default function DataPage() {
             <Chip tone="success">已隔离</Chip>
           </div>
         </div>
+      </Card>
+
+      <Card class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-[16px] font-semibold text-on-surface">云端进度同步</h2>
+          <Chip tone={sync.connected ? 'success' : 'neutral'}>
+            {sync.connected ? `已连接 · v${sync.version ?? 0}` : '未连接'}
+          </Chip>
+        </div>
+        <p class="text-[13px] text-on-surface-variant">
+          连接 Cloudflare Workers 或自建同步后端，在多设备间手动上传或恢复学习进度。同步密钥仅保留在当前页面内存中，不会写入本地存储。
+        </p>
+
+        {!sync.connected ? (
+          <form class="space-y-3" onSubmit={e => void handleSyncConnect(e)}>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="block space-y-1">
+                <span class="text-[12px] font-medium text-on-surface-variant">同步服务器地址</span>
+                <input
+                  type="url"
+                  required
+                  placeholder="https://sync.example.com"
+                  value={endpoint}
+                  onInput={e => setEndpoint((e.target as HTMLInputElement).value)}
+                  class="w-full rounded-[var(--radius-sm)] border border-outline-variant bg-surface px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+              <label class="block space-y-1">
+                <span class="text-[12px] font-medium text-on-surface-variant">个人同步密钥（43 位）</span>
+                <input
+                  type="password"
+                  required
+                  autocomplete="off"
+                  placeholder="输入管理员签发的个人密钥"
+                  value={secret}
+                  onInput={e => setSecret((e.target as HTMLInputElement).value)}
+                  class="w-full rounded-[var(--radius-sm)] border border-outline-variant bg-surface px-3 py-2 font-mono text-[13px] text-on-surface focus:border-primary focus:outline-none"
+                />
+              </label>
+            </div>
+            {sync.error && (
+              <p class="text-[12px] text-error">{sync.error}</p>
+            )}
+            <Button variant="filled" icon="refresh" disabled={sync.busy} type="submit">
+              {sync.busy ? '连接中…' : '连接同步服务器'}
+            </Button>
+          </form>
+        ) : (
+          <div class="space-y-4">
+            <div class="grid gap-3 rounded-[var(--radius-md)] bg-surface-container-low p-3 text-[12px] sm:grid-cols-3">
+              <div>
+                <div class="text-on-surface-variant">服务器</div>
+                <div class="mt-0.5 font-mono text-on-surface truncate">{sync.base}</div>
+              </div>
+              <div>
+                <div class="text-on-surface-variant">云端版本 / 记录</div>
+                <div class="mt-0.5 font-medium text-on-surface tabular-nums">
+                  {sync.hasRemotePayload
+                    ? `v${sync.version} · ${sync.remoteAttempts ?? 0} 题 / ${sync.remoteExams ?? 0} 考`
+                    : 'v0（云端尚无快照）'}
+                </div>
+              </div>
+              <div>
+                <div class="text-on-surface-variant">云端更新时间</div>
+                <div class="mt-0.5 text-on-surface tabular-nums">
+                  {sync.remoteUpdatedAt ? new Date(sync.remoteUpdatedAt).toLocaleString() : '—'}
+                </div>
+              </div>
+            </div>
+
+            {sync.error && (
+              <p class="text-[12px] text-error">{sync.error}</p>
+            )}
+
+            <div class="flex flex-wrap gap-2.5">
+              <Button variant="filled" icon="upload" disabled={sync.busy} onClick={() => void handleSyncUpload()}>
+                上传当前进度
+              </Button>
+              {sync.hasRemotePayload && !confirmRestore && (
+                <Button variant="tonal" icon="download" disabled={sync.busy} onClick={() => setConfirmRestore(true)}>
+                  从云端恢复
+                </Button>
+              )}
+              {confirmRestore && (
+                <>
+                  <Button variant="filled" icon="warning" disabled={sync.busy} onClick={() => void handleSyncRestore()}>
+                    确认覆盖本地进度
+                  </Button>
+                  <Button variant="text" disabled={sync.busy} onClick={() => setConfirmRestore(false)}>
+                    取消
+                  </Button>
+                </>
+              )}
+              <Button variant="outlined" icon="refresh" disabled={sync.busy} onClick={() => void handleSyncRefresh()}>
+                刷新状态
+              </Button>
+              <Button
+                variant="text"
+                disabled={sync.busy}
+                onClick={() => {
+                  setConfirmRestore(false);
+                  disconnectSync();
+                  showToast('已断开云端同步连接');
+                }}
+              >
+                断开连接
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       <Card class="space-y-4">

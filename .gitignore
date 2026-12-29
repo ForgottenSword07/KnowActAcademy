@@ -24,5 +24,7 @@ __pycache__/
 !.env.example
 .DS_Store
 tmp/
+backend/cf-worker/wrangler.toml
+backend/cf-worker/.wrangler/
 
 /四六级原始资料/

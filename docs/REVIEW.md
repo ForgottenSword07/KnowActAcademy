@@ -1,5 +1,20 @@
 # 知行学习迁移复审
 
+## 2026-12-29 云端进度同步后端（Cloudflare Workers + D1 + 私有 R2）与新版前端接入
+
+基于方案 A（D1 存元数据与乐观锁 + 私有 R2 存快照正文）实现无服务器云端同步后端，并打通新版前端：
+
+- **Cloudflare Worker 后端**（`backend/cf-worker/`）：
+  - `src/worker.mjs`：与 `backend/app.py` / `dist/sync.mjs`（`zhixing.progress.v1`）保持 100% 协议兼容（`/v1/health`、`/v1/progress` GET/PUT/OPTIONS、严格 CORS 白名单、43 位 Bearer 密钥 SHA-256 鉴权、`If-Match` 原子 CAS、流式限额 gzip 解压、最近 10 版历史快照与旧/孤立 R2 对象异步回收）。
+  - `schema.sql` 与 `wrangler.toml.example`：D1 `learners` / `snapshots` / `history` 建表脚本及绑定模板（`backend/cf-worker/wrangler.toml` 已加入 `.gitignore`）。
+  - `manage-users.mjs` 与 `README.md`：本地 CLI 用户签发/列表/撤销（支持联动清理 R2 对象）及完整部署指南。
+- **新版前端同步接入**：
+  - `src/infra/app-base.ts` 新增 `getApiBase()` / `setApiBase()` 读取 `config.json` 的 `apiBase`。
+  - 新增 `src/infra/sync.ts`，复用 `@legacy/sync.mjs` 与 `@legacy/restore-guard.mjs`，并经 `validateBackup` 校验清洗云端快照；仅记住服务器地址，不持久化同步密钥。
+  - `src/features/data/DataPage.tsx` 新增「云端进度同步」卡片，支持连接、状态展示、上传、带二次确认的恢复、刷新与断开。
+
+验证：`npm run typecheck`、198 项 Node 单元测试（含新增 `tests/cf-worker-sync.test.mjs` 4 项 Worker 与端到端测试）、57 项 Python 测试与 `npm run build:pages`（`_site/` 101 文件、10.00 MiB）全部通过。
+
 ## 2026-12-29 R2 资产解耦、迁移出 GitHub Pages 与旧前端清理
 
 将重资产与主站彻底解耦，并完成 Cloudflare Pages + R2 部署准备：

@@ -1,0 +1,21 @@
+# Copy to `wrangler.toml` (gitignored) and fill in your D1 database_id and allowed origins.
+name = "zhixing-progress-sync"
+main = "src/worker.mjs"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Comma-separated HTTPS origins (no path or trailing slash), e.g.:
+# "https://study.forgottensword.top,https://knowact-academy.pages.dev"
+ZHIXING_ORIGINS = "https://your-site.pages.dev"
+# Optional decoded JSON size cap in bytes (default 15 MiB; safe within Workers 128 MiB memory limit)
+MAX_PROGRESS_BYTES = "15728640"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zhixing-progress"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "PROGRESS_BUCKET"
+# IMPORTANT: Use a dedicated PRIVATE R2 bucket (do NOT reuse the public assets bucket).
+bucket_name = "zhixing-progress"
