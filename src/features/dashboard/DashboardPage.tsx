@@ -151,7 +151,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
               {activeSubject.name} <span class="font-normal text-on-surface-variant">· 章节入口</span>
             </h2>
             <a
-              href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}`}
+              href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}&order=random`}
               class="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
             >
               随机抽题

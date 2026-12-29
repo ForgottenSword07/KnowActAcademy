@@ -352,5 +352,25 @@ export function Icon({ name, size = 20, class: className = '' }: IconProps) {
           <path d="M200-440v-80h560v80H200Z" />
         </svg>
       );
+    case 'chevronDown':
+      return (
+        <svg {...props}>
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      );
+    case 'formatListNumbered':
+      /* Material Symbols: format_list_numbered */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M120-80v-60h100v-30h-60v-60h60v-30H120v-60h120q17 0 28.5 11.5T280-280v40q0 17-11.5 28.5T240-200q17 0 28.5 11.5T280-160v40q0 17-11.5 28.5T240-80H120Zm0-280v-100q0-17 11.5-28.5T160-500h60v-40H120v-60h120q17 0 28.5 11.5T280-560v60q0 17-11.5 28.5T240-460h-60v40h100v60H120Zm60-280v-180h-60v-60h120v240h-60ZM360-160v-80h480v80H360Zm0-280v-80h480v80H360Zm0-280v-80h480v80H360Z" />
+        </svg>
+      );
+    case 'shuffle':
+      /* Material Symbols: shuffle */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M560-160v-80h104L537-367l57-57 126 126v-102h80v240H560Zm-344 0-56-56 504-504H560v-80h240v240h-80v-104L216-160Zm151-377L160-744l56-56 207 207-56 56Z" />
+        </svg>
+      );
   }
 }

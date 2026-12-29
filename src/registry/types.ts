@@ -52,7 +52,10 @@ export type IconName =
   | 'fullscreen'
   | 'fullscreenExit'
   | 'zoomIn'
-  | 'zoomOut';
+  | 'zoomOut'
+  | 'chevronDown'
+  | 'formatListNumbered'
+  | 'shuffle';
 
 export interface SearchItem {
   id: string;

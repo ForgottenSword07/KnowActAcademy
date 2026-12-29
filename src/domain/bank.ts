@@ -9,8 +9,11 @@ export {
   textOnly,
   shuffle,
   createExam,
+  createPractice,
+  filterQuestions,
   finishExam,
   examQuestions,
+  hasResponse,
   recordAttempt,
   judge,
   isScorable,
@@ -19,6 +22,10 @@ export {
   BANK_FORMAT,
   VERSION,
 } from '@legacy/core.mjs';
+export { getAttemptIndex } from '@legacy/attempt-index.mjs';
+export { changeScope, descendants } from '@legacy/preparation-scope.mjs';
+export { questionExcerpt, highlightedText } from '@legacy/question-discovery.mjs';
+export { filterPracticeStatus } from '@legacy/study-planning.mjs';
 export { spacedReview } from '@legacy/study.mjs';
 export { questionCounts, questionCountDescription } from '@legacy/question-counts.mjs';
 export { dailyTarget } from '@legacy/daily-target.mjs';
