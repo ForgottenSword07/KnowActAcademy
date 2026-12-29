@@ -33,15 +33,16 @@ description: >-
 | --- | --- | --- |
 | **资料**：课程讲义、指南、电子书、习概配对笔记、四六级写译笔记（`#/knowledge`、`#/cet` 笔记） | [knowact-ingest-materials](../knowact-ingest-materials/SKILL.md) | `data/study-materials.json` + `index_knowledge.py` / `build_cet_notes.py` |
 | **试题**：按题刷题/组卷/间隔复习的固定逐题库（新学科或补充课程包，`#/practice`、`#/exams`、`#/spaced`） | [knowact-ingest-questions](../knowact-ingest-questions/SKILL.md) | `import_course_pack.py` → `data/packs/<id>/` |
-| **套题**：历年期末真题整卷（`#/final-exams`）、英语四六级真题套卷与听力套题（`#/cet`） | [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md) | `publish_final_exams.py` / `import_cet.py` + `build_cet_listening_sets.py` |
+| **套题**：历年期末真题整卷与结构化互动答题卷（`#/final-exams`）、英语四六级真题套卷与听力套题（`#/cet`） | [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md) | `publish_final_exams.py`（`final-exam-reviewed/` + `data/final-exam-papers/`） / `import_cet.py` + `build_cet_listening_sets.py` |
 | **非破坏性增强层**：针对已有题库补写解析、清晰公式覆盖、数学小节知识卡、难度校准与质量复核（不改原题 ID 与 `revision`） | [knowact-ingest-overlays](../knowact-ingest-overlays/SKILL.md) | `supplemental_analysis.py` / `readable_formulas.py` / `section_knowledge.py` / `question_difficulty.py` 等 |
 
-## 2. 不可违背的四条红线
+## 2. 不可违背的五条红线
 
 1. **禁止改 `dist/data/bank.json` 塞入非数学科目**：新学科一律走课程包（`data/packs/<id>/`）。
-2. **禁止擅改已有题号、章节 ID、资料 ID（`ks-*`）**：本地记录、错题、收藏、手写笔迹（`zhixing-ink`）与云端同步均以此为主键。
+2. **禁止擅改已有题号、章节 ID、资料 ID（`ks-*`）与已有期末卷 ID**：本地记录、错题、收藏、手写笔迹（`zhixing-ink`）与云端同步均以此为主键；`data/final-exam-schools.json` 中 `neu` 的 `legacyUnprefixedIds: true` 不得关闭，新增学校则严禁开启，且不得在前端硬编码学校分支。
 3. **保持 `revision` 格式为 `pdf-` + 16 位十六进制**：由 `course_packs.py` 自动维护，勿手工破坏。
 4. **扩充内容后严禁只跑 `npm run build:pages`**：主站 `_site/` 仅为 ~10 MiB 前端轻壳，14 类数据与媒体全部托管于 Cloudflare R2（`assetsBase`），必须执行拆包校验并同步 R2。
+5. **期末真题学校与科目解耦登记**：新增学校或期末卷科目统一维护在 `data/final-exam-schools.json`（含 `prefixes`/`aliases`），原件仅允许放 `question-bank/期末考试/` 根目录或 `<school-id>/` 一级子目录。
 
 ## 3. 统一校验与发布闭环（所有入库 Skill 的最终收口）
 
@@ -69,7 +70,7 @@ npm run build:next && npm run dev   # http://127.0.0.1:4188
 
 ### Git 跟踪边界与线上同步
 
-- **进 Git**：`data/packs/<id>/`、`data/study-materials.json`、`data/knowledge-sources.json`、`data/final-exam-sources.json`、`data/section-knowledge.json`、`data/supplemental-analysis.json`、`data/readable-formulas.json`、`experiments/pdf-documents/final-exam-reviewed/`、`final-exam-solutions/`、`dist/*.mjs` 生成模块。
+- **进 Git**：`data/packs/<id>/`、`data/study-materials.json`、`data/knowledge-sources.json`、`data/final-exam-schools.json`、`data/final-exam-sources.json`、`data/final-exam-papers/`、`data/section-knowledge.json`、`data/supplemental-analysis.json`、`data/readable-formulas.json`、`experiments/pdf-documents/final-exam-reviewed/`、`final-exam-solutions/`、`dist/*.mjs` 生成模块。
 - **不进 Git（留在本地并推 R2）**：`question-bank/`、`四六级原始资料/`、`tmp/`、`dist/data/`、`dist/cet-content/`、`dist/cet-papers/`、`dist/final-exams/`、`dist/question-figures/`、`assets/`、`_site/`。
 - **同步线上**（未经用户明确要求不要执行 `git push` 或远程上传，可先 `--dry-run` 预览）：
   - 仅同步 R2 数据：`npm run deploy:r2`

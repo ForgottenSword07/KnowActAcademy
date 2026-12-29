@@ -50,8 +50,17 @@ npm run check:bank
 
 ### 1.4 扩展到新学校或新科目期末真题
 1. 在 `data/final-exam-schools.json` 的 `schools` 或 `subjects` 中新增条目（填写 `id`、`name`、`shortName` 与无冲突的 `prefixes`/`aliases`，新学校勿设 `legacyUnprefixedIds`），前端会基于 `dist/data/final-exams.json` 自动渲染学校切换项与科目筛选标签。
-2. 将原件 PDF 放入 `question-bank/期末考试/<school-id>/`（推荐）或根目录带学校前缀，按 `<paper-id>` 补齐逐页校对稿后运行 `publish_final_exams.py`、`test_final_exams.py` 与 `tests/final-exams.test.mjs`。
+2. 将原件 PDF 放入 `question-bank/期末考试/<school-id>/`（推荐）或根目录带学校前缀，按 `<paper-id>` 补齐逐页校对稿（或提供结构化答题卷，见 1.5 节）后运行 `publish_final_exams.py`、`test_final_exams.py` 与 `tests/final-exams.test.mjs`。
 3. 如需在尚未同步 R2 的旧索引下也预留空态学校入口，可同步更新 `src/domain/final-exams.ts` 中的 `RESERVED_FINAL_EXAM_SCHOOLS`（其余学校元数据与空态提示均由 `normalizeFinalExamCatalog` 自动处理，无需改 UI 逻辑）。
+
+### 1.5 结构化互动答题卷（`data/final-exam-papers/<paper-id>.json`）
+支持把单套期末真题整理为符合刷题格式（`single` / `multiple` / `boolean` / `fill` / `solution`）的结构化 JSON，接入 `#/final-exams` 的互动答题区（`FinalExamPracticeView`），完整 Schema 与示例见 [references/final-exam-paper-schema.md](./references/final-exam-paper-schema.md)：
+
+- **混合卷**：`<paper-id>` 与既有 PDF 原卷一致（且 `school` 相同），`publish_final_exams.py` 自动合并 `questions` 与原卷 `parts` 并在目录写入 `questionCount`，前端顶部显示「互动答题 / 原卷阅读」切换。
+- **纯结构化卷**：无扫描 PDF 原卷时直接放 `data/final-exam-papers/<paper-id>.json`，发布后生成 `parts: {}` 与 `questionCount`，前端直接展示互动答题区。
+- **核心约束**：`format` 必须为 `"zhixing.final-exam-paper.v1"`；文件名 stem 与 `id` 一致并遵守学校前缀规则；`school`/`subject` 已登记于 `data/final-exam-schools.json`；题目经 `validate_practice_questions()` 强校验（唯一 `id`、选项与答案匹配、可选 `section`/`number`/`score`/`acceptedAnswers`/`difficulty`/`answerOrigin`/`answerVerified`）。
+- **状态隔离**：作答进度独立保存于 `localStorage['zhixing.final-exams.progress.v1']`（不污染主题库统计/错题/收藏/云同步），手写草稿复用 `zhixing-ink` 并以 `fe:<paper>:<question>` 隔离。
+- 完成后同样运行第 1.3 节的 `publish_final_exams.py`、`test_final_exams.py` 与 `tests/final-exams.test.mjs`。
 
 ### 1.5 预留：刷题格式真题互动答题区（`data/final-exam-papers/`）
 若真题已整理为结构化题目（`single` / `multiple` / `boolean` / `fill` / `solution`），可按 `zhixing.final-exam-paper.v1` 格式放入 `data/final-exam-papers/<paper-id>.json`：

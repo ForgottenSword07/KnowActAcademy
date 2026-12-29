@@ -46,7 +46,9 @@ description: >-
 - 下一步：转交 [knowact-ingest-questions](../knowact-ingest-questions/SKILL.md)。
 
 ### 3.3 目标为「套题」
-- **历年期末真题**：按原卷逐页拆写为 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（每行一段，成对 `$...$`，公式独占一行自动居中）。
+- **历年期末真题**：先核对 `data/final-exam-schools.json` 确认学校与科目别名（`neu` 沿用无前缀 ID，新学校如 `jnu` 必须带 `<school-id>-` 前缀）：
+  - **原卷逐页阅读形态**：拆写为 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（每行一段，成对 `$...$`，公式独占一行自动居中）；
+  - **结构化互动答题形态**（无扫描 PDF 也可单独发布，或与既有原卷组成混合卷）：直接按 `zhixing.final-exam-paper.v1` 整理为 `data/final-exam-papers/<paper-id>.json`，详见 [final-exam-paper-schema.md](../knowact-ingest-exams/references/final-exam-paper-schema.md)。
 - **四六级真题**：按 `四六级原始资料/<四级真题|六级真题>/<YYYY.MM>/<真题PDF|答案解析|听力音频>/` 归档，或整理出干净的 `[{"text": "...", "method": "text"}]` 分页 JSON 与 25 位听力答案键。
 - 下一步：转交 [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md)。
 

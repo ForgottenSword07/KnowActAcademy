@@ -15,7 +15,7 @@ description: >-
 
 | 扫描源场景 | 推荐提取链路 | 输出形态 |
 | --- | --- | --- |
-| **期末真题扫描 PDF**（`question-bank/期末考试/`） | 仓库内置 `experiments/pdf-documents/final_exam_ocr.py` | 逐页草稿 → 人工校对为 `final-exam-reviewed/*.md` + `pdf:x0,y0,x1,y1` 插图标记 |
+| **期末真题扫描 PDF**（`question-bank/期末考试/` 或 `<school-id>/`） | 仓库内置 `experiments/pdf-documents/final_exam_ocr.py` | 逐页草稿 → 人工校对为 `final-exam-reviewed/<paper-id>-*.md` + `pdf:x0,y0,x1,y1` 插图标记 |
 | **四六级扫描真题 / 双栏解析 PDF** | macOS `scripts/cet_vision.swift` + `import_cet.py`；双栏解析走 `scripts/ocr_two_column_batch.py` + `merge_ocr_answer_keys.py` | `dist/cet-content/<20hex>.json` 与三向核验的 25 位听力答案键 |
 | **扫描版教材/习题集/单题图片**（目标为课程包试题） | 本地 OCR / 视觉模型提取 + 裁切题图到 `tmp/<id>-source/assets/` | `tmp/<id>-source/{meta.json,taxonomy.json,questions.jsonl,assets/}` |
 | **扫描版讲义/电子书**（目标为学习资料） | 优先直接作为 PDF 汇编资料原样保留；确需全文检索/重排再 OCR 转 Markdown | 原 `.pdf` 或校对后的 `.md` |
@@ -28,20 +28,21 @@ description: >-
 
 ## 2. 分场景 OCR 操作步骤
 
-### 2.1 期末真题扫描 PDF（高数/线代等）
+### 2.1 期末真题扫描 PDF（多校 / 多科）
 
-1. 若本机已准备 `.cache/ocr-venv/`，按页与公式两阶段起草：
+1. 先确认原件已按 `data/final-exam-schools.json` 归位至 `question-bank/期末考试/`（带学校前缀）或 `question-bank/期末考试/<school-id>/`（仅允许 1–2 级目录）。若本机已准备 `.cache/ocr-venv/`，按页与公式两阶段起草：
    ```sh
    .cache/ocr-venv/bin/python experiments/pdf-documents/final_exam_ocr.py pages
    .cache/ocr-venv/bin/python experiments/pdf-documents/final_exam_ocr.py formulas
    .cache/ocr-venv/bin/python experiments/pdf-documents/final_exam_ocr.py formulas --retry
    .venv/bin/python experiments/pdf-documents/publish_final_exams.py --allow-ocr
    ```
-2. 对照原扫描 PDF 逐页人工校对，写入 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`：
+2. 对照原扫描 PDF 逐页人工校对，写入 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（注意：非 `neu` 学校的 `<paper-id>` **必须带 `<school-id>-` 前缀**，如 `jnu-calculus-2024-2025-fall-1.md`）：
    - 每行一段，成对 `$...$` 包围公式，去除重复页眉、广告和答题区横线；
    - 原卷几何/函数插图不要强转文字，单独一行写成 `![图的说明](pdf:左,上,右,下)`（坐标为原 PDF point，原点左上角，可用 PyMuPDF 检查 `page.rect` 边界，确保矩形完全落在页内）。
 3. 若扫描件带明显水印，核查 `data/final-exam-marks/first-page.json` 是否需要登记该原件 `sha256[:16]` 的首页去水印框。
-4. 下一步：转交 [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md) 去掉 `--allow-ocr` 正式发布。
+4. （可选）若该套卷同时需要支持 `#/final-exams` 互动答题区，可在校对后按 `zhixing.final-exam-paper.v1` 拆题产出 `data/final-exam-papers/<paper-id>.json`（与同 `<paper-id>` 原卷自动合并为「互动答题 + 原卷阅读」混合卷，详见 [final-exam-paper-schema.md](../knowact-ingest-exams/references/final-exam-paper-schema.md)）。
+5. 下一步：转交 [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md) 去掉 `--allow-ocr` 正式发布。
 
 ### 2.2 四六级扫描 PDF 与双栏解析 PDF
 

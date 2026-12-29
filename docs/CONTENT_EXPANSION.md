@@ -495,8 +495,10 @@ npm run deploy -- --with-tests --push
 │   ├── SKILL.md
 │   └── references/
 │       └── course-pack-schema.md # 完整 JSON Schema 与 5 种题型示例（按需加载）
-├── knowact-ingest-exams/         # 目标形态 3：整卷套题（#/final-exams 期末卷、#/cet 真题与听力）
-│   └── SKILL.md
+├── knowact-ingest-exams/         # 目标形态 3：整卷套题（#/final-exams 期末卷与互动答题卷、#/cet 真题与听力）
+│   ├── SKILL.md
+│   └── references/
+│       └── final-exam-paper-schema.md # 期末真题结构化互动答题卷 Schema 与示例（按需加载）
 └── knowact-ingest-overlays/      # 目标形态 4：数学主库非破坏性增强层（缺解析/清晰公式/小节卡片/复核）
     └── SKILL.md
 ```
