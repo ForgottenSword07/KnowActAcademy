@@ -156,4 +156,5 @@ npm run test:browser -- linear-practice-browser
 - The original project was inspired by `neumath`, and the math question bank mainly comes from the `neu 小站` edition.
 - Partial question bank source: [DDNdles/USTC-Question-Bank](https://github.com/DDNdles/USTC-Question-Bank).
 - Pressure-sensitive handwriting stroke rendering is powered by [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT License, Copyright (c) 2021 Stephen Ruiz Ltd).
-- This project continues under the [MIT License](LICENSE) (Copyright (c) 2026 PilotMiku). The linear algebra generator retains the [la-dsl MIT license](dist/linear-engine/LICENSE-la-dsl.txt).
+- The AI provider registry and configuration UX takes inspiration from [chatboxai/chatbox](https://github.com/chatboxai/chatbox) (Chatbox AI / Bin-Huang, upstream licensed under GPL-3.0; independently implemented here).
+- This project continues under the [MIT License](LICENSE) (`Copyright (c) 2026 PilotMiku` for the original work; `Copyright (c) 2026 ForgottenSword07` for modifications and derivative works). The linear algebra generator retains the [la-dsl MIT license](dist/linear-engine/LICENSE-la-dsl.txt).

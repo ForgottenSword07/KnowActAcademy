@@ -1,5 +1,16 @@
 # 知行学习迁移复审
 
+## 2026-12-29 拆分独立「关于」模块并完善衍生版版权、友链与 Chatbox 致谢
+
+将原偏好设置页的「关于」卡片拆分为侧栏「系统」分组下的独立模块 `#/about`（`src/features/about/`），并明确当前仓库的独立衍生维护身份：
+
+- **独立特性模块**：新增 `src/features/about/AboutPage.tsx` 与 `manifest.tsx`，在 `src/registry/` 注册并补充 `info` 图标；偏好设置页回归纯粹。
+- **衍生项目身份与反馈通道**：在「关于」页主层级置顶 `KnowActAcademy（ForgottenSword07 衍生版）` 标识与非原作者官方站点声明，直接提供线上仓库、Issues 反馈通道与当前仓库 MIT License 入口。
+- **双行版权与开源致谢**：更新 `LICENSE`、`README.md`、`README.en.md` 与「关于」页为双行 MIT 版权声明（保留原作者 `PilotMiku` 原始作品版权，追加 `ForgottenSword07` 衍生修改版权），并补齐 `chatboxai/chatbox`（AI 供应商配置与交互设计参考、独立实现）致谢。
+- **友链板块**：在「关于」页新增「友链」分区，首批收录原项目线上版（`https://pilotmiku.github.io/KnowActAcademy/#/`）。
+
+验证：`npm run typecheck`、`npm test`（212 / 212）、`npm run build:pages`（`_site/` 110 文件、10.15 MiB）全部通过。
+
 ## 2026-12-29 偏好设置拆分出「关于」卡片
 
 将偏好设置页原「致谢与来源」卡片重构为独立「关于」卡片，并整合原项目所有者版权信息：

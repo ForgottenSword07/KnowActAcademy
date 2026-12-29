@@ -24,6 +24,7 @@ export type IconName =
   | 'database'
   | 'download'
   | 'tune'
+  | 'info'
   | 'sparkle'
   | 'search'
   | 'sun'

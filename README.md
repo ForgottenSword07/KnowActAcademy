@@ -156,4 +156,5 @@ npm run test:browser -- linear-practice-browser
 - 原项目受 `neumath` 启发，数学题库主要来自 `neu 小站版`。
 - 部分题库来源：[DDNdles/USTC-Question-Bank](https://github.com/DDNdles/USTC-Question-Bank)。
 - 压感手写板笔迹渲染采用 [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT License，Copyright (c) 2021 Stephen Ruiz Ltd）。
-- 本项目沿用原项目的 [MIT 许可](LICENSE)（Copyright (c) 2026 PilotMiku），线代出题引擎保留 [la-dsl 的 MIT 许可](dist/linear-engine/LICENSE-la-dsl.txt)。
+- AI 设置页面的供应商注册与配置交互参考了 [chatboxai/chatbox](https://github.com/chatboxai/chatbox)（Chatbox AI / Bin-Huang，原项目采用 GPL-3.0 许可；本项目为独立实现）。
+- 本项目沿用原项目的 [MIT 许可](LICENSE)（`Copyright (c) 2026 PilotMiku` 原始作品；`Copyright (c) 2026 ForgottenSword07` 衍生修改），线代出题引擎保留 [la-dsl 的 MIT 许可](dist/linear-engine/LICENSE-la-dsl.txt)。

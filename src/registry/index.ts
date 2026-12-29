@@ -15,6 +15,7 @@ import { offlineFeature } from '@/features/offline/manifest';
 import { dataFeature } from '@/features/data/manifest';
 import { aiSettingsFeature } from '@/features/ai-settings/manifest';
 import { preferencesFeature } from '@/features/preferences/manifest';
+import { aboutFeature } from '@/features/about/manifest';
 
 /**
  * Single authoritative registry of all FeatureModules.
@@ -38,6 +39,7 @@ export const FEATURES: FeatureModule[] = [
   dataFeature,
   aiSettingsFeature,
   preferencesFeature,
+  aboutFeature,
 ];
 
 export const NAV_GROUP_LABELS: Record<NavGroup, string> = {
