@@ -1,16 +1,115 @@
-import { useMemo, useState } from 'preact/hooks';
+import { Suspense, lazy } from 'preact/compat';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getBankIndex } from '@/domain/bank';
-import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichHtml } from '@/infra/question-content';
+import { loadInk } from '@/infra/ink-store';
+import { loadMath, renderMathIn } from '@/infra/resources';
+import { useAiStatus } from '@/infra/ai-config';
+import { Button, Card, Chip, Dialog, PageHeader, SegmentedButton } from '@/design-system/components';
 import { showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
+import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
+
+const AiAssistantPanel = lazy(() => import('@/features/practice/AiAssistantPanel'));
 
 type FilterMode = 'open' | 'resolved' | 'all';
+
+function CompactStemPreview({ html }: { html: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.innerHTML = prepareRichHtml(html);
+    let cancelled = false;
+    void (async () => {
+      await hydrateQuestionMedia(el);
+      if (cancelled) return;
+      try {
+        await loadMath();
+        if (!cancelled && el.isConnected) renderMathIn(el);
+      } catch {
+        /* optional KaTeX */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [html]);
+  return <div ref={ref} class="rich-content text-[14px] leading-relaxed text-on-surface overflow-x-auto" />;
+}
 
 export default function ReviewPage({ navigate }: FeaturePageProps) {
   const { bank, state } = useAppState();
   const [filter, setFilter] = useState<FilterMode>('open');
   const [subjectFilter, setSubjectFilter] = useState('');
   const [keyword, setKeyword] = useState('');
+
+  const aiStatus = useAiStatus();
+  const showAi = aiStatus.ready;
+  const [aiModalRow, setAiModalRow] = useState<{
+    id: string;
+    subjectName: string;
+    chapterName: string;
+    wrongCount: number;
+  } | null>(null);
+  const [aiQuestion, setAiQuestion] = useState<any>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiLoadError, setAiLoadError] = useState('');
+  const [aiHasInk, setAiHasInk] = useState(false);
+  const [aiTrigger, setAiTrigger] = useState<AiTriggerRequest | null>(null);
+  const aiSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!aiModalRow || !showAi) {
+      setAiQuestion(null);
+      setAiLoadError('');
+      setAiLoading(false);
+      return;
+    }
+    let alive = true;
+    setAiLoadError('');
+    setAiHasInk(false);
+    void loadInk(aiModalRow.id).then(doc => {
+      if (alive) setAiHasInk(Boolean(doc?.strokes?.length));
+    });
+
+    const activate = (loadedQ: any) => {
+      if (!alive) return;
+      setAiQuestion(loadedQ);
+      aiSeqRef.current += 1;
+      setAiTrigger({ mode: 'explain', seq: aiSeqRef.current });
+    };
+
+    const cached = loadedQuestion(bank, aiModalRow.id);
+    if (cached) {
+      activate(cached);
+      return () => {
+        alive = false;
+      };
+    }
+
+    setAiLoading(true);
+    setAiQuestion(null);
+    loadQuestionContent(bank, [aiModalRow.id])
+      .then(() => {
+        const q = loadedQuestion(bank, aiModalRow.id);
+        if (!q) {
+          if (alive) setAiLoadError('题目正文未能加载，请重试。');
+          return;
+        }
+        activate(q);
+      })
+      .catch((err: any) => {
+        if (alive) setAiLoadError(err?.message || '题目正文加载失败');
+      })
+      .finally(() => {
+        if (alive) setAiLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [aiModalRow, bank, showAi]);
 
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
 
@@ -156,7 +255,24 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                   )}
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                {showAi && (
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    icon="sparkle"
+                    onClick={() =>
+                      setAiModalRow({
+                        id: row.id,
+                        subjectName: row.subjectName,
+                        chapterName: row.chapterName,
+                        wrongCount: row.meta.wrongCount ?? 1,
+                      })
+                    }
+                  >
+                    AI 解析
+                  </Button>
+                )}
                 <Button
                   variant="tonal"
                   size="sm"
@@ -178,6 +294,74 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
             <p class="text-center text-[12px] text-on-surface-variant">已显示最近 60 条，共 {rows.length} 条记录。</p>
           )}
         </div>
+      )}
+
+      {showAi && (
+        <Dialog
+          open={Boolean(aiModalRow)}
+          title={
+            aiModalRow
+              ? `AI 错题解析 · ${aiModalRow.subjectName}${aiModalRow.chapterName ? ` / ${aiModalRow.chapterName}` : ''}`
+              : 'AI 错题解析'
+          }
+          onClose={() => setAiModalRow(null)}
+          class="!max-w-[min(780px,calc(100vw-24px))]"
+        >
+          {aiModalRow && (
+            <div class="space-y-4">
+              {aiLoading ? (
+                <p class="py-8 text-center text-[13px] text-on-surface-variant">正在按需加载题目正文与插图…</p>
+              ) : aiLoadError ? (
+                <div class="space-y-2 rounded-2xl border border-error/50 bg-error-container/40 p-4 text-[13px] text-on-error-container">
+                  <div>{aiLoadError}</div>
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    onClick={() => {
+                      const id = aiModalRow.id;
+                      setAiModalRow(null);
+                      navigate(`#/practice?ids=${encodeURIComponent(id)}`);
+                    }}
+                  >
+                    改为在刷题页打开
+                  </Button>
+                </div>
+              ) : aiQuestion ? (
+                <>
+                  <details class="rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3" open>
+                    <summary class="cursor-pointer text-[12px] font-semibold text-on-surface-variant select-none">
+                      题干预览（{aiQuestion.id}）
+                    </summary>
+                    <div class="mt-2 space-y-2">
+                      <CompactStemPreview html={aiQuestion.stem} />
+                    </div>
+                  </details>
+
+                  <Suspense
+                    fallback={
+                      <div class="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 text-[13px] text-on-surface-variant">
+                        正在加载 AI 助教面板…
+                      </div>
+                    }
+                  >
+                    <AiAssistantPanel
+                      question={aiQuestion}
+                      subjectName={aiModalRow.subjectName}
+                      chapterName={aiModalRow.chapterName}
+                      trigger={aiTrigger}
+                      wrongCount={aiModalRow.wrongCount}
+                      hasHandwriting={aiHasInk}
+                      onNavigatePreferences={() => {
+                        setAiModalRow(null);
+                        navigate('#/preferences');
+                      }}
+                    />
+                  </Suspense>
+                </>
+              ) : null}
+            </div>
+          )}
+        </Dialog>
       )}
     </div>
   );

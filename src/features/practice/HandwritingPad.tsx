@@ -15,6 +15,8 @@ interface HandwritingPadProps {
   placeholder?: string;
   /** Optional question content rendered at the top in fullscreen mode */
   questionHeader?: ComponentChildren;
+  /** Optional callback notified whenever stroke presence changes */
+  onInkChange?: (hasInk: boolean) => void;
 }
 
 type Tool = 'pen' | 'eraser' | 'pan';
@@ -71,11 +73,89 @@ function isDarkTheme(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
 }
 
+export interface RenderInkOptions {
+  /** Use dark canvas background instead of crisp white-paper export (default: false) */
+  dark?: boolean;
+  /** Maximum output width/height in pixels (default: 1280) */
+  maxDim?: number;
+  /** Crop tightly around stroke bounding box with padding (default: true) */
+  crop?: boolean;
+  /** Logical px margin around cropped strokes (default: 24) */
+  padding?: number;
+}
+
+/**
+ * Pure helper to rasterize saved ink strokes to a PNG Data URL.
+ * Always defaults to white background + dark ink (`dark: false`) and bounding-box crop
+ * so AI vision / OCR models receive high-contrast, token-efficient handwriting snapshots.
+ */
+export function renderInkToDataUrl(
+  strokes: InkStroke[],
+  width: number,
+  height: number,
+  { dark = false, maxDim = 1280, crop = true, padding = 24 }: RenderInkOptions = {},
+): string | null {
+  if (!strokes.length || typeof document === 'undefined') return null;
+
+  let offsetX = 0;
+  let offsetY = 0;
+  let logicalW = Math.max(1, width || 720);
+  let logicalH = Math.max(1, height || 300);
+
+  if (crop) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const s of strokes) {
+      const r = Math.max(2, (s.size || 4.5) * 0.75);
+      for (const [px, py] of s.points) {
+        if (px - r < minX) minX = px - r;
+        if (py - r < minY) minY = py - r;
+        if (px + r > maxX) maxX = px + r;
+        if (py + r > maxY) maxY = py + r;
+      }
+    }
+    if (Number.isFinite(minX) && Number.isFinite(minY)) {
+      offsetX = minX - padding;
+      offsetY = minY - padding;
+      logicalW = Math.max(120, Math.ceil(maxX - minX + padding * 2));
+      logicalH = Math.max(80, Math.ceil(maxY - minY + padding * 2));
+    }
+  }
+
+  const baseScale = Math.min(2, maxDim / Math.max(logicalW, logicalH));
+  const scale = Math.max(0.25, baseScale);
+  const outW = Math.max(1, Math.round(logicalW * scale));
+  const outH = Math.max(1, Math.round(logicalH * scale));
+
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = outW;
+  exportCanvas.height = outH;
+  const ctx = exportCanvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = dark ? '#111318' : '#ffffff';
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.scale(scale, scale);
+  ctx.translate(-offsetX, -offsetY);
+  ctx.fillStyle = dark ? '#e2e6ef' : '#181c22';
+
+  for (const s of strokes) {
+    if (!s.points.length) continue;
+    const pathData = strokeOutlinePath(s);
+    if (pathData) ctx.fill(new Path2D(pathData));
+  }
+
+  return exportCanvas.toDataURL('image/png');
+}
+
 export default function HandwritingPad({
   questionId,
   height = 280,
   placeholder = '支持触控笔压感、鼠标与触控书写',
   questionHeader,
+  onInkChange,
 }: HandwritingPadProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasBoxRef = useRef<HTMLDivElement>(null);
@@ -284,6 +364,10 @@ export default function HandwritingPad({
     redraw(strokes, currentStrokeRef.current);
   }, [strokes, redraw, isFullscreen]);
 
+  useEffect(() => {
+    if (loaded) onInkChange?.(strokes.length > 0);
+  }, [loaded, strokes.length, onInkChange]);
+
   const toPoint = (e: PointerEvent): [number, number, number] => {
     const rect = canvasRef.current!.getBoundingClientRect();
     const sx = e.clientX - rect.left;
@@ -467,27 +551,12 @@ export default function HandwritingPad({
   };
 
   const handleExportPng = () => {
-    if (!strokes.length) return;
-    const exportCanvas = document.createElement('canvas');
-    const scale = 2;
-    exportCanvas.width = Math.round(canvasWidth * scale);
-    exportCanvas.height = Math.round(canvasHeight * scale);
-    const ctx = exportCanvas.getContext('2d');
-    if (!ctx) return;
-
-    const dark = isDarkTheme();
-    ctx.fillStyle = dark ? '#111318' : '#ffffff';
-    ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-    ctx.scale(scale, scale);
-    ctx.fillStyle = dark ? '#e2e6ef' : '#181c22';
-
-    for (const s of strokes) {
-      if (!s.points.length) continue;
-      const pathData = strokeOutlinePath(s);
-      if (pathData) ctx.fill(new Path2D(pathData));
-    }
-
-    const url = exportCanvas.toDataURL('image/png');
+    const url = renderInkToDataUrl(strokes, canvasWidth, canvasHeight, {
+      dark: isDarkTheme(),
+      crop: false,
+      maxDim: Math.max(canvasWidth, canvasHeight) * 2,
+    });
+    if (!url) return;
     const a = document.createElement('a');
     a.href = url;
     a.download = `zhixing-ink-${questionId}.png`;

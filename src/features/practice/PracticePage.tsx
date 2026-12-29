@@ -1,14 +1,22 @@
 import { Suspense, lazy } from 'preact/compat';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getBankIndex, judge, recordAttempt, topLevelChapters } from '@/domain/bank';
 import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichHtml } from '@/infra/question-content';
 import { loadMath, renderMathIn } from '@/infra/resources';
+import { loadInk } from '@/infra/ink-store';
+import { useAiStatus } from '@/infra/ai-config';
 import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
+import type { AiMode } from '@/domain/ai-prompts';
+import type { AiTriggerRequest } from './AiAssistantPanel';
 
 const HandwritingPad = lazy(() => import('./HandwritingPad'));
+const AiAssistantPanel = lazy(() => import('./AiAssistantPanel'));
+
+// Tracks question IDs that opened an AI thread in this browser session (in-memory only)
+const aiActiveQuestionIds = new Set<string>();
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
@@ -82,6 +90,24 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
   const [sessionDone, setSessionDone] = useState(false);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
+  const [hasHandwriting, setHasHandwriting] = useState(false);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiTrigger, setAiTrigger] = useState<AiTriggerRequest | null>(null);
+  const aiTriggerSeqRef = useRef(0);
+
+  const aiStatus = useAiStatus();
+  const showAi = aiStatus.ready;
+
+  const triggerAi = useCallback(
+    (mode: AiMode) => {
+      if (!showAi || !question?.id) return;
+      aiActiveQuestionIds.add(question.id);
+      aiTriggerSeqRef.current += 1;
+      setAiPanelOpen(true);
+      setAiTrigger({ mode, seq: aiTriggerSeqRef.current });
+    },
+    [showAi, question?.id],
+  );
 
   // Sample up to 10 questions (or use full explicit list up to 20)
   const sessionIds = useMemo(
@@ -110,11 +136,21 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
     setUncertain(false);
     setFeedback(null);
     setLoadError('');
+    setHasHandwriting(false);
+    setAiTrigger(null);
+    setAiPanelOpen(aiActiveQuestionIds.has(currentId));
+
+    let inkAlive = true;
+    void loadInk(currentId).then(doc => {
+      if (inkAlive) setHasHandwriting(Boolean(doc?.strokes?.length));
+    });
 
     const cached = loadedQuestion(bank, currentId);
     if (cached) {
       setQuestion(cached);
-      return;
+      return () => {
+        inkAlive = false;
+      };
     }
 
     let aborted = false;
@@ -131,6 +167,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
       });
 
     return () => {
+      inkAlive = false;
       aborted = true;
     };
   }, [bank, currentId]);
@@ -535,6 +572,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                     height={300}
                     placeholder="支持触控笔压感、鼠标与触控书写（自动保存在本机）"
                     questionHeader={<RichHtml html={question.stem} />}
+                    onInkChange={setHasHandwriting}
                   />
                 </Suspense>
               )}
@@ -565,6 +603,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                     height={240}
                     placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
                     questionHeader={<RichHtml html={question.stem} />}
+                    onInkChange={setHasHandwriting}
                   />
                 </Suspense>
               )}
@@ -589,7 +628,17 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
               </label>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              {showAi && !feedback && (
+                <Button variant="tonal" size="sm" icon="sparkle" onClick={() => triggerAi('hint')}>
+                  给点提示
+                </Button>
+              )}
+              {showAi && !feedback && question.type === 'solution' && (
+                <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
+                  AI 批改
+                </Button>
+              )}
               {!feedback ? (
                 <Button variant="filled" onClick={() => submitAnswer()}>
                   {question.type === 'solution' ? '查看解析' : '提交答案'}
@@ -623,42 +672,69 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                       ? `回答有误 · 参考答案：${Array.isArray(question.answer) ? question.answer.join('、') : question.answer ?? '见解析'}`
                       : '对照参考解析自评'}
                 </div>
-                {question.type === 'solution' && feedback.correct === null && (
-                  <div class="flex gap-2">
-                    <Button variant="tonal" size="sm" onClick={() => selfGrade(true)}>
-                      会做
+                <div class="flex flex-wrap items-center gap-2">
+                  {question.type === 'solution' && feedback.correct === null && (
+                    <>
+                      {showAi && (
+                        <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
+                          AI 批改
+                        </Button>
+                      )}
+                      <Button variant="tonal" size="sm" onClick={() => selfGrade(true)}>
+                        会做
+                      </Button>
+                      <Button variant="outlined" size="sm" onClick={() => selfGrade(false)}>
+                        不会做
+                      </Button>
+                    </>
+                  )}
+                  {showAi && question.type === 'fill' && feedback.correct === false && (
+                    <Button variant="tonal" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
+                      AI 等价复判
                     </Button>
-                    <Button variant="outlined" size="sm" onClick={() => selfGrade(false)}>
-                      不会做
+                  )}
+                  {showAi && feedback.correct === false && (
+                    <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('explain')}>
+                      AI 错题解析
                     </Button>
-                  </div>
-                )}
-                {feedback.correct === true && state.mistakes?.[question.id] && !state.mistakes[question.id].resolved && (
-                  <Button
-                    variant="tonal"
-                    size="sm"
-                    icon="check"
-                    onClick={() => {
-                      updateStudyState(
-                        prev => ({
-                          ...prev,
-                          mistakes: {
-                            ...(prev.mistakes ?? {}),
-                            [question.id]: {
-                              ...prev.mistakes[question.id],
-                              resolved: true,
-                              resolvedAt: Date.now(),
+                  )}
+                  {showAi && feedback.correct === true && (
+                    <Button
+                      variant={uncertain ? 'filled' : 'tonal'}
+                      size="sm"
+                      icon="sparkle"
+                      onClick={() => triggerAi('deepen')}
+                    >
+                      {uncertain ? 'AI 详解（复盘拿不准）' : 'AI 详解 / 追问'}
+                    </Button>
+                  )}
+                  {feedback.correct === true && state.mistakes?.[question.id] && !state.mistakes[question.id].resolved && (
+                    <Button
+                      variant="tonal"
+                      size="sm"
+                      icon="check"
+                      onClick={() => {
+                        updateStudyState(
+                          prev => ({
+                            ...prev,
+                            mistakes: {
+                              ...(prev.mistakes ?? {}),
+                              [question.id]: {
+                                ...prev.mistakes[question.id],
+                                resolved: true,
+                                resolvedAt: Date.now(),
+                              },
                             },
-                          },
-                        }),
-                        { immediate: true },
-                      );
-                      showToast('已标记为掌握');
-                    }}
-                  >
-                    标记已掌握
-                  </Button>
-                )}
+                          }),
+                          { immediate: true },
+                        );
+                        showToast('已标记为掌握');
+                      }}
+                    >
+                      标记已掌握
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {question.analysis && (
@@ -668,6 +744,42 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                 </div>
               )}
             </div>
+          )}
+
+          {/* Lazy-loaded AI Assistant Panel (strictly never rendered or fetched when AI is unconfigured/offline) */}
+          {showAi && aiPanelOpen && (
+            <Suspense
+              fallback={
+                <div class="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 text-[13px] text-on-surface-variant">
+                  正在加载 AI 助教面板…
+                </div>
+              }
+            >
+              <AiAssistantPanel
+                question={question}
+                subjectName={subject?.name}
+                chapterName={bankIndex.chapters.get(question.subjectId)?.get(question.chapterId)?.name}
+                trigger={aiTrigger}
+                userAnswer={
+                  question.type === 'multiple'
+                    ? multiSelected.join('、')
+                    : question.type === 'fill'
+                      ? fillValue
+                      : question.type === 'solution'
+                        ? solutionDraft
+                        : selected
+                }
+                solutionDraft={solutionDraft}
+                uncertain={uncertain}
+                wrongCount={state.mistakes?.[question.id]?.wrongCount ?? 0}
+                hasHandwriting={hasHandwriting}
+                isSolutionHandwritingMode={question.type === 'solution' && solutionMode === 'handwriting'}
+                canSelfGrade={question.type === 'solution' && (!feedback || feedback.correct === null)}
+                onApplySelfGrade={selfGrade}
+                onNavigatePreferences={() => navigate('#/preferences')}
+                onClose={() => setAiPanelOpen(false)}
+              />
+            </Suspense>
           )}
         </Card>
       )}

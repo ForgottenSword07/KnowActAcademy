@@ -229,11 +229,13 @@ export function Dialog({
   open,
   title,
   onClose,
+  class: className = '',
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
+  class?: string;
   children: ComponentChildren;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -251,7 +253,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      class="md-dialog"
+      class={`md-dialog ${className}`}
       aria-label={title}
       onClose={onClose}
       onClick={e => {
@@ -259,12 +261,12 @@ export function Dialog({
       }}
     >
       {open && (
-        <div class="flex flex-col">
-          <div class="flex items-center justify-between border-b border-outline-variant/60 px-5 py-3.5">
+        <div class="flex max-h-[88dvh] flex-col">
+          <div class="flex shrink-0 items-center justify-between border-b border-outline-variant/60 px-5 py-3.5">
             <h2 class="text-[17px] font-semibold text-on-surface">{title}</h2>
             <IconButton icon="close" label="关闭弹窗" onClick={onClose} />
           </div>
-          <div class="p-5">{children}</div>
+          <div class="overflow-y-auto p-5">{children}</div>
         </div>
       )}
     </dialog>
