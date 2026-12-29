@@ -18,9 +18,10 @@ KnowAct Academy is a static, browser-first study app (Calculus, Linear Algebra, 
 
 The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under `src/` is now the primary frontend. Legacy UI files without `src/` or unit-test references (56 files in `dist/`) and `.github/workflows/pages.yml` have been removed; only the `@legacy/*.mjs` modules still imported by `src/` (24 transitive files), unit tests (33 files), 3 Python-generated modules, and shared `dist/sw.js` remain.
 
-- **Main site (`_site/`)**: ~102.1 MiB, all files < 25 MiB, deployed to Cloudflare Pages.
-- **External assets (`assets/` → `r2:assets-study/`)**: ~640.1 MiB (`cet-content/`, `final-exam-source/`, `cet-papers/`, `knowledge-source/`, `data/bank.json`), served via `assetsBase` in `dist/config.json` (`https://assets-study.forgottensword.top`).
-- **Offline manifest (`zhixing.offline.v1`)**: unaffected by R2 decoupling (none of the externalized paths are part of `offline-manifest.json`).
+- **Main site (`_site/`)**: ~9.99 MiB (101 files), pure Vite frontend shell + `linear-engine/` + `vendor/` + `sw.js`, built in ~0.5s with zero Python dependencies via `npm run build:pages` for Cloudflare Pages Git auto-deployment.
+- **External assets (`assets/` → `r2:assets-study/`)**: ~732.18 MiB (2,655 files across all 14 expandable data/media paths: `cet-content/`, `final-exam-source/`, `cet-papers/`, `knowledge-source/`, `data/`, `question-content/`, `figure-index/`, `figure-packs/`, `question-figures/`, `question-images/`, `course-pack-assets/`, `final-exams/`, `cet-notes/`, `offline-manifest.json`), served via `assetsBase` in `dist/config.json` (`https://assets-study.forgottensword.top`).
+- **Offline manifest (`zhixing.offline.v1`)**: `dist/sw.js` and `src/infra/offline-client.ts` fetch shell files from same-origin and chapter/data assets from `assetsBase` (with automatic same-origin fallback when `assetsBase` is empty).
+- **Git repository footprint**: heavy raw assets (`dist/cet-*`, `dist/question-figures/`, `dist/data/`, `dist/final-exams/`, `question-bank/`, `question-bank-markdown/`) are untracked via `.gitignore` (kept locally on disk for local data builds/tests), keeping Git tracked size at ~29.6 MiB.
 
 ## 3. Repository Layout
 
@@ -46,15 +47,16 @@ npm run test:python
 npm run typecheck          # required when editing src/
 
 # Build & verify
-npm run dev:web            # Vite dev server (run build:split once first for static data)
-npm run build:next         # Vite frontend → .vite-dist/ → _site/ (single-origin)
-npm run build:split        # Vite frontend → _site/ + external heavy assets → assets/
+npm run dev:web            # Vite dev server
+npm run build:pages        # pure Vite frontend shell → _site/ (~10 MiB, zero Python; Cloudflare Pages build command)
+npm run build:next         # Vite frontend → .vite-dist/ → _site/ (monolithic local build)
+npm run build:split        # Vite frontend → _site/ (~10 MiB) + all data/media → assets/ (~732 MiB)
 npm run verify             # validate monolithic _site/
-npm run verify:split       # validate _site/ + assets/ (incl. < 25 MiB single-file check)
+npm run verify:split       # validate _site/ + assets/ (full SHA-256 + < 25 MiB single-file check)
 npm run dev                # serve _site/ at http://127.0.0.1:4188
 
 # Sync external assets to Cloudflare R2
-rclone copy assets/ r2:assets-study/ --transfers 8 --checkers 16
+rclone copy assets/ r2:assets-study/ --transfers 16 --checkers 32
 
 # Browser tests (legacy suites only)
 npx playwright install chromium webkit

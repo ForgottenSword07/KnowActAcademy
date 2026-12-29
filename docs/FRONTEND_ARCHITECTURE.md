@@ -8,9 +8,11 @@
 | 维度 | 说明 |
 | --- | --- |
 | 主前端源码 | `src/`、根目录 `index.html` |
-| 主站构建与校验 | `npm run build:split` / `npm run verify:split`（`_site/` 约 `102.1 MiB`，无超 `25 MiB` 单文件） |
-| 外部重资产（R2） | `assets/` → `r2:assets-study/`（`cet-content/`、`final-exam-source/`、`cet-papers/`、`knowledge-source/`、`data/bank.json`，共约 `640.1 MiB`） |
-| 运行时配置 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；支持构建期 `VITE_ASSETS_BASE`，留空时自动回退同源 `./` |
+| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `101` 文件 / `9.99 MiB`） |
+| 完整数据拆包与校验 | `npm run build:split` / `npm run verify:split`（`_site/` 轻壳 + `assets/` 全量数据） |
+| 外部数据与重资产（R2） | `assets/` → `r2:assets-study/`（共 `2,655` 文件 / `732.18 MiB`，覆盖全部 14 类可扩展数据与媒体路径） |
+| 运行时配置与离线协议 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；`dist/sw.js` 支持同源壳 + R2 数据混合离线缓存 |
+| Git 跟踪体积 | 重资产已移出 Git 跟踪并写入 `.gitignore`（保留本地磁盘文件），Git 跟踪体积约 `29.6 MiB` |
 | 保留的旧模块 | `src/` 传递依赖的 24 个 `@legacy/*.mjs`、单测引用的 33 个 `.mjs`、3 个 Python 生成模块及 `dist/sw.js` |
 
 ## 1. 构建流程

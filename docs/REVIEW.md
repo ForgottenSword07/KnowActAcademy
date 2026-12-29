@@ -9,7 +9,10 @@
 - **R2 上传与实测**：804 个文件（`640.086 MiB` / `671,179,132` 字节）已上传至 `r2:assets-study/`，`rclone size` 精确一致；主站 `_site/` 降至约 `102.1 MiB`（无超 `25 MiB` 文件）。线上实测 `GET /cet-content/catalog.json` 返回 `HTTP/2 200`，`GET /cet-papers/cet6/listening.mp3` 带 `Range: bytes=0-15` 返回 `HTTP/2 206`。
 - **旧前端与 CI 清理**：移除 `.github/workflows/pages.yml`（迁移出 GitHub Pages）及 `dist/` 下 56 个纯旧版前端文件（3 个 HTML、11 个 CSS、42 个 `.mjs`），保留 `src/` 传递依赖的 24 个 `@legacy/*.mjs`、单测引用的 33 个 `.mjs`、3 个 Python 生成模块及 `dist/sw.js`。
 
-验证：`npm run typecheck`、Node 单元测试、57 项 Python 测试、`build_static.py --web-dist .vite-dist --split-assets assets` 与 `verify_site.py --assets-root assets` 全部通过。提交：`a98ca97`、`0551771`。
+- **全量数据资产迁出 R2 & Pages 轻壳构建**：进一步将 `data/`、`question-content/`、`figure-index/`、`figure-packs/`、`question-figures/`、`question-images/`、`course-pack-assets/`、`final-exams/`、`cet-notes/`、`offline-manifest.json` 全部并入 `EXTERNAL_ASSETS` 并上传至 `r2:assets-study/`（共 `2,655` 个对象、`732.178 MiB` / `767,744,639` 字节，`rclone size` 与 `verify_site.py --assets-root assets` 精确一致）。同步改造 `src/infra/app-base.ts`（`assetsBaseURL()`）、`assets.ts`、`storage.ts`、`knowledge.ts`、`question-content.ts`、`FinalExamsPage.tsx`、`offline-client.ts` 与 `dist/sw.js`（支持跨域 R2 离线缓存，保持 `zhixing.offline.v1` 兼容）。新增 `scripts/assemble_pages.mjs` 与 `npm run build:pages`，可在 ~0.5s、零 Python 依赖下产出 `_site/` 纯前端壳（`101` 文件、`9.99 MiB`），直接适配 Cloudflare Pages Git 自动部署。
+- **Git 仓库瘦身（保留本地原始文件）**：通过 `git rm -r --cached` 将 `dist/cet-content/`、`dist/cet-papers/`、`dist/question-figures/`、`dist/data/`、`dist/final-exams/`、`question-bank/`、`question-bank-markdown/` 移出 Git 跟踪并加入 `.gitignore`，Git 跟踪体积从 `728.24 MiB` 降至 `29.55 MiB`（减少 96%），本地测试与拆包构建保持不变。
+
+验证：`npm run typecheck`、Node 单元测试、57 项 Python 测试、`build:split`、`verify:split`、`build:pages` 及线上 R2 接口（`data/manifest.json`、`offline-manifest.json`、`cet-content/catalog.json`、`cet-papers/cet6/listening.mp3` `Range` `HTTP/2 206`）全部通过。提交：`a98ca97`、`0551771` 及本次迁出提交。
 
 ## 2026-12-28 前端模块化重构（预览）
 

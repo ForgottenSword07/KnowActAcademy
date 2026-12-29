@@ -32,7 +32,7 @@ let cachedPromise: Promise<KnowledgeBundle> | null = null;
 
 export function loadKnowledgeBundle(): Promise<KnowledgeBundle> {
   if (!cachedPromise) {
-    cachedPromise = fetchJSON<KnowledgeBundle>('./data/knowledge.json', { timeout: 30000 }).catch(err => {
+    cachedPromise = fetchJSON<KnowledgeBundle>(resolveAssetURL('./data/knowledge.json'), { timeout: 30000 }).catch(err => {
       cachedPromise = null;
       throw err;
     });

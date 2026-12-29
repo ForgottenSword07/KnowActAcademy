@@ -23,7 +23,16 @@ EXTERNAL_ASSETS = (
     'final-exam-source',
     'cet-papers',
     'knowledge-source',
-    'data/bank.json',
+    'data',
+    'question-content',
+    'figure-index',
+    'figure-packs',
+    'question-figures',
+    'question-images',
+    'course-pack-assets',
+    'final-exams',
+    'cet-notes',
+    'offline-manifest.json',
 )
 CF_PAGES_MAX_FILE_BYTES = 25 * 1024 * 1024
 
@@ -83,7 +92,7 @@ def verify(assets_root: Path | None = None):
             assert re.fullmatch(r'\./cet-content/[a-f0-9]{20}\.json', entry['text']), entry['name']
             pages = json.loads(asset.read_text())
             assert pages and any(page['text'].strip() for page in pages), entry['name']
-    notes = site / 'cet-notes'
+    notes = locate('cet-notes')
     notes_index = json.loads((notes / 'index.json').read_text())
     assert {book['id'] for book in notes_index} == {
         Path(entry['text']).stem for entry in cet if entry['category'] == '学习笔记'
@@ -92,7 +101,7 @@ def verify(assets_root: Path | None = None):
         topics = json.loads((notes / (book['id'] + '.json')).read_text())
         assert set(topics) == {topic['id'] for topic in book['topics']}
         assert all(body.strip() for body in topics.values()), book['title']
-    manifest = json.loads((site / 'data/manifest.json').read_text())
+    manifest = json.loads(locate('data/manifest.json').read_text())
     original_manifest = json.loads((ROOT / 'dist/data/manifest.json').read_text())
     for key, value in original_manifest.items():
         if key not in {'revision', 'questions', 'subjects'}:
@@ -110,7 +119,7 @@ def verify(assets_root: Path | None = None):
         assert entry['questions'] == sum(q['subjectId'] == entry['id'] for q in merged_bank['questions'])
     catalog_entry = report['questionCatalog']
     assert manifest['catalog'] == catalog_entry
-    catalog_path = site / catalog_entry['path']
+    catalog_path = locate(catalog_entry['path'])
     assert hashlib.sha256(catalog_path.read_bytes()).hexdigest() == catalog_entry['sha256']
     if catalog_entry.get('gzip'):
         assert gzip.decompress(Path(str(catalog_path) + '.gz').read_bytes()) == catalog_path.read_bytes()
@@ -120,7 +129,7 @@ def verify(assets_root: Path | None = None):
     assert catalog['revision'] == merged_bank['revision'] and len(catalog['questions']) == len(merged_bank['questions'])
     original_questions = {q['id']: q for q in merged_bank['questions']}
     contents = {}
-    for path in (site / 'question-content').glob('*.json'):
+    for path in locate('question-content').glob('*.json'):
         assert hashlib.sha256(path.read_bytes()).hexdigest()[:16] == path.stem
         chunk = json.loads(path.read_text())
         assert chunk['format'] == 'zhixing.question-chunk.v1' and chunk['revision'] == merged_bank['revision']
@@ -135,10 +144,12 @@ def verify(assets_root: Path | None = None):
         for raw in re.findall(r'src="(/api/question-image/[^"]+)"', html):
             path = urlsplit(raw).path.replace('/api/question-image/', 'question-images/', 1)
             expected.add(path)
-    actual = {p.relative_to(site).as_posix() for p in (site / 'question-images').rglob('*.webp')}
+    qimg_root = locate('question-images')
+    qimg_base = ext_root if (ext_root is not None and is_external('question-images')) else site
+    actual = {p.relative_to(qimg_base).as_posix() for p in qimg_root.rglob('*.webp')} if qimg_root.exists() else set()
     assert expected == actual, f'题图缺失或多余：{expected ^ actual}'
     for path in sorted(actual):
-        with Image.open(site / path) as bitmap:
+        with Image.open(locate(path)) as bitmap:
             assert bitmap.width > 0 and bitmap.height > 0
             bitmap.verify()
     if report.get('sourcePDFsIncluded', True):
@@ -155,15 +166,17 @@ def verify(assets_root: Path | None = None):
     for question in bank['questions']:
         content = question['stem'] + question['analysis'] + ''.join(o['text'] for o in question['options'])
         figure_refs.update(re.findall(r'src="\./(question-figures/[a-f0-9]+\.webp)"', content))
-    figures = {p.relative_to(site).as_posix() for p in (site / 'question-figures').glob('*.webp')}
+    qfig_root = locate('question-figures')
+    qfig_base = ext_root if (ext_root is not None and is_external('question-figures')) else site
+    figures = {p.relative_to(qfig_base).as_posix() for p in qfig_root.glob('*.webp')} if qfig_root.exists() else set()
     assert figure_refs == figures, f'题目插图缺失或多余：{figure_refs ^ figures}'
     for figure in figures:
-        with Image.open(site / figure) as bitmap:bitmap.verify()
+        with Image.open(locate(figure)) as bitmap:bitmap.verify()
     original_figures = {}
     for path in (ROOT / 'dist/question-figures').glob('*.json'):
         original_figures.update(json.loads(path.read_text())['figures'])
     chunk_figures, pack_members = {}, {}
-    for path in (site / 'figure-packs').glob('*.json'):
+    for path in locate('figure-packs').glob('*.json'):
         assert hashlib.sha256(path.read_bytes()).hexdigest()[:16] == path.stem
         chunk = json.loads(path.read_text())
         assert chunk['format'] == 'zhixing.figure-chunk.v1'
@@ -180,7 +193,7 @@ def verify(assets_root: Path | None = None):
             expected_figures.add(fid)
             name = f'{fid[:2]}-{version}'
             if name not in indexes:
-                data = json.loads((site / 'figure-index' / (name + '.json')).read_text())
+                data = json.loads((locate('figure-index') / (name + '.json')).read_text())
                 assert data['format'] == 'zhixing.figure-index.v1'
                 indexes[name] = data['packs']
             assert fid in pack_members[indexes[name][fid]]
@@ -192,21 +205,22 @@ def verify(assets_root: Path | None = None):
     assert report.get('figures', 0) == len(figures) + len(chunk_figures)
     for source in knowledge['sources']:
         assert hashlib.sha256(locate(f"knowledge-source/{source['id']}.{source['type']}").read_bytes()).hexdigest() == source['sha256']
-    pack_asset_count = verify_pack_assets(ROOT, site)
+    data_site = ext_root if ext_root is not None else site
+    pack_asset_count = verify_pack_assets(ROOT, data_site)
     assert report.get('coursePackAssets', 0) == pack_asset_count
-    assert report['finalExams'] == verify_exam_sources(ROOT, site, source_root=ext_root)
+    assert report['finalExams'] == verify_exam_sources(ROOT, data_site, source_root=data_site)
     assert report['images'] == len(actual)
     assert report['questions'] == len(merged_bank['questions'])
     assert not (site / 'backend').exists()
     assert not list(site.rglob('*.sqlite3'))
-    offline = json.loads((site / 'offline-manifest.json').read_text())
+    offline = json.loads(locate('offline-manifest.json').read_text())
     version = offline.pop('version')
     assert hashlib.sha256(json.dumps(offline, ensure_ascii=False, separators=(',', ':'), sort_keys=True).encode()).hexdigest() == version
     assert offline['bankRevision'] == merged_bank['revision']
     assert 'data/bank.json' not in offline['files']
     for name, record in offline['files'].items():
         assert not Path(name).is_absolute() and '..' not in Path(name).parts
-        payload = (site / name).read_bytes()
+        payload = locate(name).read_bytes()
         assert len(payload) == record['bytes'] and hashlib.sha256(payload).hexdigest() == record['sha256'], name
     assert all(path in offline['files'] for path in offline['shell'])
     assert all(path in offline['files'] for chapter in offline['chapters'] for path in chapter['assets'])

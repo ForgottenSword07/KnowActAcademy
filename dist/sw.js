@@ -1,13 +1,19 @@
 /* Explicit chapter downloads only. Cache names and messages stay within this scope. */
 const base = new URL('./', self.location.href);
-const version = new URL(self.location.href).searchParams.get('version');
+const params = new URL(self.location.href).searchParams;
+const version = params.get('version');
+const rawAssetsBase = params.get('assetsBase') || '';
+const assetBase = /^https?:\/\//i.test(rawAssetsBase) ? new URL(rawAssetsBase.replace(/\/+$/, '') + '/') : base;
+const DATA_PREFIXES = ['data/', 'question-content/', 'figure-index/', 'figure-packs/', 'question-figures/', 'question-images/', 'course-pack-assets/', 'final-exams/', 'cet-notes/'];
+const isDataPath = path => path === 'offline-manifest.json' || DATA_PREFIXES.some(p => path.startsWith(p));
 const prefix = 'zhixing-offline-v1:' + encodeURIComponent(base.pathname) + ':';
 const cacheName = prefix + version;
-const manifestURL = new URL('offline-manifest.json', base).href;
+const urlFor = path => new URL(path, isDataPath(path) ? assetBase : base).href;
+const manifestURL = urlFor('offline-manifest.json');
 let manifestPromise, busy = false;
-const urlFor = path => new URL(path, base).href;
 function validPath(path) {
-  return typeof path === 'string' && !path.includes('..') && !/[?#\\]/.test(path) && /^[a-zA-Z0-9_./-]+$/.test(path) && !path.startsWith('/') && urlFor(path).startsWith(base.href);
+  const root = isDataPath(path) ? assetBase : base;
+  return typeof path === 'string' && !path.includes('..') && !/[?#\\]/.test(path) && /^[a-zA-Z0-9_./-]+$/.test(path) && !path.startsWith('/') && urlFor(path).startsWith(root.href);
 }
 async function manifest() {
   if (!manifestPromise) manifestPromise = (async () => {
@@ -26,10 +32,11 @@ async function manifest() {
   })().catch(error => { manifestPromise = null; throw error; });
   return manifestPromise;
 }
-const recordURL = id => urlFor('__offline_package__/' + encodeURIComponent(id));
+const recordURL = id => new URL('__offline_package__/' + encodeURIComponent(id), base).href;
 async function records(cache) {
   const result = [];
-  for (const request of await cache.keys()) if (request.url.startsWith(urlFor('__offline_package__/'))) result.push(await (await cache.match(request)).json());
+  const recPrefix = new URL('__offline_package__/', base).href;
+  for (const request of await cache.keys()) if (request.url.startsWith(recPrefix)) result.push(await (await cache.match(request)).json());
   return result;
 }
 async function download(ids, notify) {
@@ -122,10 +129,13 @@ self.addEventListener('message', event => {
 });
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== base.origin || !url.pathname.startsWith(base.pathname) || url.searchParams.has('check')) return;
+  if (event.request.method !== 'GET' || url.searchParams.has('check')) return;
+  const sameApp = url.origin === base.origin && url.pathname.startsWith(base.pathname);
+  const sameAssets = assetBase.origin !== base.origin && url.origin === assetBase.origin && url.pathname.startsWith(assetBase.pathname);
+  if (!sameApp && !sameAssets) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    const key = url.pathname === base.pathname ? urlFor('index.html') : url.origin + url.pathname;
+    const key = sameApp && url.pathname === base.pathname ? new URL('index.html', base).href : url.origin + url.pathname;
     const cached = await cache.match(key);
     if (cached) return cached;
     return fetch(event.request);

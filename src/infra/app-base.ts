@@ -44,6 +44,14 @@ export function getAssetsBase(): string {
 }
 
 /**
+ * Base URL for decoupled data/media assets (`assetsBase + '/'` when configured,
+ * otherwise same-origin `appBaseURL()`).
+ */
+export function assetsBaseURL(): URL {
+  return assetsBase ? new URL(assetsBase + '/') : appBaseURL();
+}
+
+/**
  * Resolve a decoupled heavy asset path (`cet-content/`, `cet-papers/`,
  * `final-exam-source/`, `knowledge-source/`, `data/bank.json`).
  */

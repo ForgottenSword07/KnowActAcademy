@@ -76,7 +76,16 @@ EXTERNAL_ASSETS = (
     'final-exam-source',
     'cet-papers',
     'knowledge-source',
-    'data/bank.json',
+    'data',
+    'question-content',
+    'figure-index',
+    'figure-packs',
+    'question-figures',
+    'question-images',
+    'course-pack-assets',
+    'final-exams',
+    'cet-notes',
+    'offline-manifest.json',
 )
 CF_PAGES_MAX_FILE_BYTES = 25 * 1024 * 1024
 

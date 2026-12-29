@@ -3,6 +3,13 @@ _site/
 .build/
 .vite-dist/
 /assets/
+/dist/cet-content/
+/dist/cet-papers/
+/dist/question-figures/
+/dist/data/
+/dist/final-exams/
+/question-bank/
+/question-bank-markdown/
 .cache/
 .venv/
 artifacts/

@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "build": "python3 scripts/build_static.py",
     "build:next": "vite build && python3 scripts/build_static.py --web-dist .vite-dist",
+    "build:pages": "vite build && node scripts/assemble_pages.mjs",
     "build:split": "vite build && python3 scripts/build_static.py --web-dist .vite-dist --split-assets assets",
     "verify": "python3 scripts/verify_site.py",
     "verify:split": "python3 scripts/verify_site.py --assets-root assets",

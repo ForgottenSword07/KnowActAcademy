@@ -1,8 +1,8 @@
-import { appBaseURL, storageName } from './app-base';
+import { assetsBaseURL, storageName } from './app-base';
 
 export { storageName };
 
-export function questionImageURL(value: unknown, base: URL = appBaseURL()): string {
+export function questionImageURL(value: unknown, base: URL = assetsBaseURL()): string {
   const raw = String(value ?? '');
   if (/^\/api\/question-image\/[a-z0-9-]+\/(stem|analysis|option-[A-H])\/\d+\.webp(?:\?[^#]*)?$/.test(raw)) {
     return new URL('./question-images/' + raw.slice('/api/question-image/'.length), base).href;
@@ -54,7 +54,7 @@ export function nativeFigureChunk(value: unknown): string {
 
 export async function loadNativeFigure(
   id: string,
-  base: URL = appBaseURL(),
+  base: URL = assetsBaseURL(),
   request: typeof fetch = fetch,
   chunk = '',
 ): Promise<string> {

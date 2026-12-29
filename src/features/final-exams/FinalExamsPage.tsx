@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fetchJSON, loadMath, renderMathIn } from '@/infra/resources';
+import { resolveAssetURL } from '@/infra/app-base';
 import { Button, Card, Chip, PageHeader } from '@/design-system/components';
 import type { FeaturePageProps } from '@/registry/types';
 
@@ -42,7 +43,7 @@ function PaperReader({ paper, onBack }: { paper: PaperMeta; onBack: () => void }
     let cancelled = false;
     setData(null);
     setError('');
-    fetchJSON(`./final-exams/${paper.id}.${paper.revision}.json`, { timeout: 25000 })
+    fetchJSON(resolveAssetURL(`./final-exams/${paper.id}.${paper.revision}.json`), { timeout: 25000 })
       .then(res => {
         if (!cancelled) setData(res);
       })
@@ -169,7 +170,7 @@ export default function FinalExamsPage({ path, navigate }: FeaturePageProps) {
   }, [path]);
 
   useEffect(() => {
-    fetchJSON('./data/final-exams.json', { timeout: 15000 })
+    fetchJSON(resolveAssetURL('./data/final-exams.json'), { timeout: 15000 })
       .then(res => setPapers(res.papers ?? []))
       .catch((err: any) => setError(err?.message || '无法加载历年真题索引'))
       .finally(() => setLoading(false));

@@ -1,4 +1,4 @@
-import { appBaseURL } from './app-base';
+import { appBaseURL, getAssetsBase, resolveAssetURL } from './app-base';
 
 export const offlineSupported = () =>
   'serviceWorker' in navigator && 'caches' in globalThis && !!globalThis.crypto?.subtle;
@@ -91,8 +91,8 @@ export interface OfflineState {
 }
 
 async function fetchManifest(fresh = false): Promise<OfflineManifest> {
-  const base = appBaseURL();
-  const response = await fetch(new URL('offline-manifest.json' + (fresh ? '?check=' + Date.now() : ''), base), {
+  const manifestUrl = resolveAssetURL('./offline-manifest.json') + (fresh ? '?check=' + Date.now() : '');
+  const response = await fetch(manifestUrl, {
     cache: 'no-store',
   });
   if (!response.ok) throw new Error('暂时无法获取离线版本，请联网后重试');
@@ -132,6 +132,14 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
     state.version = result.version;
   }
 
+  function swScriptURL(version: string): URL {
+    const url = new URL('sw.js', base);
+    url.searchParams.set('version', version);
+    const ab = getAssetsBase();
+    if (ab) url.searchParams.set('assetsBase', ab);
+    return url;
+  }
+
   async function ensure() {
     if (state.ready) return;
     if (initializing) return initializing;
@@ -144,7 +152,7 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
       if (registration?.scope !== base.href) registration = undefined;
       if (!registration) {
         const data = await fetchManifest(true);
-        registration = await navigator.serviceWorker.register(new URL('sw.js?version=' + data.version, base), {
+        registration = await navigator.serviceWorker.register(swScriptURL(data.version), {
           scope: base.pathname,
           updateViaCache: 'none',
         });
@@ -196,7 +204,7 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
         state.update = latest.version !== state.version ? latest : null;
         state.message = state.update ? '发现新版本，更新后刷新页面使用' : '当前离线内容已是最新版本';
       } else if (type === 'update' && state.update) {
-        registration = await navigator.serviceWorker.register(new URL('sw.js?version=' + state.update.version, base), {
+        registration = await navigator.serviceWorker.register(swScriptURL(state.update.version), {
           scope: base.pathname,
           updateViaCache: 'none',
         });

@@ -118,7 +118,7 @@ async function readSnapshot(connection: IDBDatabase, includeBank = true): Promis
 
 async function fetchCatalog(catalog: any) {
   if (!catalog) return fetchJSON(resolveAssetURL('./data/bank.json'), { timeout: 45000 });
-  const url = './' + catalog.path;
+  const url = resolveAssetURL('./' + catalog.path);
   if (catalog.gzip && typeof DecompressionStream === 'function') {
     try {
       return await fetchJSON(url + '.gz', { gzip: true, timeout: 12000 });
@@ -160,7 +160,7 @@ export async function openStorage(): Promise<StorageSnapshot> {
   const current = result.bank;
   if (!current.questions.length || (current.managedBundle !== false && current.revision?.startsWith('pdf-'))) {
     try {
-      const manifest = await fetchJSON('./data/manifest.json', {
+      const manifest = await fetchJSON(resolveAssetURL('./data/manifest.json'), {
         timeout: current.questions.length ? 3000 : 12000,
         cache: 'no-store',
       });
