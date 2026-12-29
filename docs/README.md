@@ -1,12 +1,12 @@
 # 项目文档索引与维护约定
 
-> 更新：2026-12-28
+> 更新：2026-12-29
 
 ## 文档地图
 
 | 主题 | 文档 | 何时阅读 |
 | --- | --- | --- |
-| 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、准备把 Vite 新版前端切为默认 |
+| 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、了解 Vite 新版前端与 Cloudflare 拆分部署 |
 | 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 导入或更新普通化学等非数学科目 |
 | 开发记录 | [REVIEW.md](REVIEW.md) | 按日期倒序的功能、修复与验证记录；每轮改动后在顶部追加 |
 | 题库来源 | [题库转写说明.md](题库转写说明.md) | 了解 137 份 PDF 与 182 份 HTML 如何合并为 8,425 题 |
@@ -23,14 +23,13 @@
 | --- | --- |
 | `docs/original-checksums.json` | 原始文件校验快照，`scripts/verify_original.py`、`tests/test_knowledge.py`、`tests/test_pdf_bank.py` 读取 |
 | `docs/brand-icons.json` | 品牌图标来源与处理记录 |
-| `docs/WORK_IN_PROGRESS.json` | 2026-11-15 第二轮改进时的工作状态快照，仅作历史参考；当前进度以 `git log` 与 [REVIEW.md](REVIEW.md) 为准 |
 | `docs/images/*.png` | README 截图（旧版前端界面） |
 
 ## 目录速览
 
 | 目录 | 内容 | 是否提交 |
 | --- | --- | --- |
-| `dist/` | 题库数据、静态资产、旧版前端源码（直接作为站点源） | 是 |
+| `dist/` | 共享静态数据、题库资产、WASM 线代引擎与 `src/`/单测复用的 `@legacy/*.mjs` 模块 | 是 |
 | `src/`、`index.html`、`vite.config.ts`、`tsconfig.json` | Vite 新版前端 | 是 |
 | `data/` | 题库索引、审计、复核记录；`data/packs/` 为课程包 | 是 |
 | `scripts/` | 构建、校验、题库处理脚本 | 是 |
@@ -47,8 +46,8 @@ npm run check:bank
 npm test
 npm run test:python
 npm run typecheck          # 改动 src/ 时
-npm run build              # 或 npm run build:next 预览新版前端
-npm run verify
+npm run build:pages        # 构建 Cloudflare Pages 纯前端壳 → _site/
+npm run verify:split       # 校验 _site/ + assets/
 npm run test:browser       # 仅覆盖旧版前端
 ```
 
