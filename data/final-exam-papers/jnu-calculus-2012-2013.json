@@ -1,0 +1,375 @@
+{
+  "format": "zhixing.final-exam-paper.v1",
+  "id": "jnu-calculus-2012-2013",
+  "school": "jnu",
+  "subject": "calculus",
+  "year": "2012-2013",
+  "term": "",
+  "version": "A",
+  "title": "暨南大学 2012-2013 学年第一学期高等数学（上）期末真题（内招 A 卷）",
+  "questions": [
+    {
+      "id": "q1",
+      "section": "一、选择题",
+      "number": 1,
+      "score": 3,
+      "type": "single",
+      "stem": "$\\lim_{x \\to 0} \\frac{x^2 \\sin \\frac{1}{x}}{\\tan x} = $（ ）。",
+      "options": [
+        { "id": "A", "text": "$1$" },
+        { "id": "B", "text": "$2$" },
+        { "id": "C", "text": "$0$" },
+        { "id": "D", "text": "不存在" }
+      ],
+      "answer": "C",
+      "analysis": "当 $x \\to 0$ 时，$\\frac{x}{\\tan x} \\to 1$，$x \\sin \\frac{1}{x} \\to 0$（无穷小乘有界量），故极限为 $0$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q2",
+      "section": "一、选择题",
+      "number": 2,
+      "score": 3,
+      "type": "single",
+      "stem": "曲线 $y = 2 + \\sin x$ 在 $x = 0$ 处的切线与 $x$ 轴正方向的夹角为（ ）。",
+      "options": [
+        { "id": "A", "text": "$\\frac{\\pi}{2}$" },
+        { "id": "B", "text": "$0$" },
+        { "id": "C", "text": "$\\frac{\\pi}{4}$" },
+        { "id": "D", "text": "$-\\frac{\\pi}{4}$" }
+      ],
+      "answer": "C",
+      "analysis": "$y'(0) = \\cos 0 = 1$，斜率为 $1$，故切线与 $x$ 轴正方向的夹角为 $\\frac{\\pi}{4}$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q3",
+      "section": "一、选择题",
+      "number": 3,
+      "score": 3,
+      "type": "single",
+      "stem": "设 $f(x_0 + \\Delta x) - f(x_0) = 0.2\\Delta x + \\sin^3 \\Delta x$，则 $f(x)$ 在 $x_0$ 处（ ）。",
+      "options": [
+        { "id": "A", "text": "可微，且 $dy = 0.2\\Delta x$" },
+        { "id": "B", "text": "可微，但 $dy \\ne 0.2\\Delta x$" },
+        { "id": "C", "text": "不可微" },
+        { "id": "D", "text": "不连续" }
+      ],
+      "answer": "A",
+      "analysis": "因 $\\sin^3 \\Delta x = o(\\Delta x)$（$\\Delta x \\to 0$），由微分定义知 $f$ 在 $x_0$ 处可微且 $dy = 0.2\\Delta x$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q4",
+      "section": "一、选择题",
+      "number": 4,
+      "score": 3,
+      "type": "single",
+      "stem": "设函数 $\\varphi(x)$ 在 $(-\\infty, +\\infty)$ 内一阶可导，且 $\\varphi'(x) > 0$，而函数 $f(x)$ 在 $(-\\infty, +\\infty)$ 内二阶可导，且 $f'(x) = [\\varphi(x)]^3$，则函数 $f(x)$ 在 $(-\\infty, +\\infty)$ 内（ ）。",
+      "options": [
+        { "id": "A", "text": "单调增加" },
+        { "id": "B", "text": "单调减少" },
+        { "id": "C", "text": "图像凸" },
+        { "id": "D", "text": "图像凹" }
+      ],
+      "answer": "D",
+      "analysis": "$f''(x) = 3[\\varphi(x)]^2 \\varphi'(x) \\ge 0$（仅在孤立点可能为 0），故 $f(x)$ 在 $(-\\infty, +\\infty)$ 内图像凹。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q5",
+      "section": "一、选择题",
+      "number": 5,
+      "score": 3,
+      "type": "single",
+      "stem": "设有曲线 $y = \\frac{x^2 + 3x + 1}{x^2}$，则该曲线（ ）。",
+      "options": [
+        { "id": "A", "text": "有水平渐近线无铅垂渐近线" },
+        { "id": "B", "text": "有水平渐近线有铅垂渐近线" },
+        { "id": "C", "text": "无水平渐近线无铅垂渐近线" },
+        { "id": "D", "text": "无水平渐近线有铅垂渐近线" }
+      ],
+      "answer": "B",
+      "analysis": "$\\lim_{x \\to \\infty} y = 1$（水平渐近线 $y = 1$），$\\lim_{x \\to 0} y = +\\infty$（铅垂渐近线 $x = 0$）。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q6",
+      "section": "一、选择题",
+      "number": 6,
+      "score": 3,
+      "type": "single",
+      "stem": "当 $x \\to 0$ 时，$3x - x^2$ 是（ ）。",
+      "options": [
+        { "id": "A", "text": "比 $2x^2 + x^3$ 高阶的无穷小" },
+        { "id": "B", "text": "比 $2x^2 + x^3$ 低阶的无穷小" },
+        { "id": "C", "text": "与 $2x^2 + x^3$ 同阶的无穷小" },
+        { "id": "D", "text": "与 $2x^2 + x^3$ 等价的无穷小" }
+      ],
+      "answer": "B",
+      "analysis": "$\\lim_{x \\to 0} \\frac{3x - x^2}{2x^2 + x^3} = \\infty$，故 $3x - x^2$ 是比 $2x^2 + x^3$ 低阶的无穷小。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q7",
+      "section": "一、选择题",
+      "number": 7,
+      "score": 3,
+      "type": "single",
+      "stem": "设 $f(x)$ 在 $x = 0$ 处可导，则一定正确的是（ ）。",
+      "options": [
+        { "id": "A", "text": "$f(0)$ 是 $f(x)$ 的极大值" },
+        { "id": "B", "text": "$x = 0$ 是 $f(x)$ 的驻点" },
+        { "id": "C", "text": "$f(x)$ 在 $x = 0$ 处连续" },
+        { "id": "D", "text": "$f'(x)$ 在 $x = 0$ 处连续" }
+      ],
+      "answer": "C",
+      "analysis": "可导必连续，因此 $f(x)$ 在 $x = 0$ 处一定连续。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q8",
+      "section": "一、选择题",
+      "number": 8,
+      "score": 3,
+      "type": "single",
+      "stem": "设 $F(x) = \\int_x^{x+6\\pi} e^{\\sin t} \\sin t \\, dt$，则 $F(x)$（ ）。",
+      "options": [
+        { "id": "A", "text": "为正常数" },
+        { "id": "B", "text": "为负常数" },
+        { "id": "C", "text": "恒为零" },
+        { "id": "D", "text": "不为常数" }
+      ],
+      "answer": "A",
+      "analysis": "被积函数以 $2\\pi$ 为周期，故 $F(x) = 3 \\int_0^{2\\pi} e^{\\sin t}\\sin t\\,dt$ 为常数；又在 $(0,\\pi)$ 上 $e^{\\sin t} > e^{-\\sin t}$，故积分值大于 $0$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q9",
+      "section": "一、选择题",
+      "number": 9,
+      "score": 3,
+      "type": "single",
+      "stem": "$x = 2$ 是 $f(x) = \\arctan \\frac{1}{2 - x}$ 的（ ）。",
+      "options": [
+        { "id": "A", "text": "连续点" },
+        { "id": "B", "text": "可去间断点" },
+        { "id": "C", "text": "跳跃间断点" },
+        { "id": "D", "text": "无穷间断点" }
+      ],
+      "answer": "C",
+      "analysis": "左极限为 $\\frac{\\pi}{2}$，右极限为 $-\\frac{\\pi}{2}$，左右极限存在但不相等，故为跳跃间断点。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q10",
+      "section": "一、选择题",
+      "number": 10,
+      "score": 3,
+      "type": "single",
+      "stem": "下列积分中不是广义积分的是（ ）。",
+      "options": [
+        { "id": "A", "text": "$\\int_1^2 \\frac{1}{x} \\, dx$" },
+        { "id": "B", "text": "$\\int_1^{+\\infty} \\frac{1}{x^2} \\, dx$" },
+        { "id": "C", "text": "$\\int_1^e \\frac{1}{x^2 \\ln x} \\, dx$" },
+        { "id": "D", "text": "$\\int_0^2 \\frac{1}{x - 2} \\, dx$" }
+      ],
+      "answer": "A",
+      "analysis": "在 $[1,2]$ 上 $\\frac{1}{x}$ 连续且区间有限，故为常义定积分。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q11",
+      "section": "二、填空题",
+      "number": 1,
+      "score": 4,
+      "type": "fill",
+      "stem": "极限 $\\lim_{n \\to \\infty} \\frac{2^n - 3^n}{4^n} =$ ______。",
+      "answer": "0",
+      "analysis": "原式 $= \\lim_{n \\to \\infty} \\left[\\left(\\frac{1}{2}\\right)^n - \\left(\\frac{3}{4}\\right)^n\\right] = 0$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q12",
+      "section": "二、填空题",
+      "number": 2,
+      "score": 4,
+      "type": "fill",
+      "stem": "$y = \\sin^2 x$ 在 $[0, \\pi]$ 有 ______ 个拐点。",
+      "answer": "2",
+      "analysis": "$y'' = 2\\cos 2x$，在 $(0,\\pi)$ 内于 $x = \\frac{\\pi}{4}$ 和 $x = \\frac{3\\pi}{4}$ 处变号，共 $2$ 个拐点。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q13",
+      "section": "二、填空题",
+      "number": 3,
+      "score": 4,
+      "type": "fill",
+      "stem": "$\\lim_{x \\to 0} \\frac{\\int_0^{x^2} \\ln(1 + t) \\, dt}{x^3} =$ ______。",
+      "answer": "0",
+      "analysis": "洛必达法则：原式 $= \\lim_{x \\to 0} \\frac{2x\\ln(1 + x^2)}{3x^2} = \\lim_{x \\to 0} \\frac{2x}{3} = 0$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q14",
+      "section": "二、填空题",
+      "number": 4,
+      "score": 4,
+      "type": "fill",
+      "stem": "曲线 $f(x) = e^x$ 与直线 $x = 0, x = 1$ 以及 $x$ 轴所围成图形的面积为 ______。",
+      "answer": "e-1",
+      "acceptedAnswers": ["e - 1"],
+      "analysis": "$S = \\int_0^1 e^x\\,dx = e - 1$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q15",
+      "section": "二、填空题",
+      "number": 5,
+      "score": 4,
+      "type": "fill",
+      "stem": "曲线 $y = \\frac{2}{3}\\sqrt{x^3}$ 相应于 $0 \\le x \\le 1$ 的这段弧长为 ______。",
+      "answer": "\\frac{4\\sqrt{2}}{3}-\\frac{2}{3}",
+      "acceptedAnswers": ["4√2/3-2/3", "(4\\sqrt{2}-2)/3"],
+      "analysis": "$y' = \\sqrt{x}$，弧长 $s = \\int_0^1 \\sqrt{1 + x}\\,dx = \\left.\\frac{2}{3}(1+x)^{\\frac{3}{2}}\\right|_0^1 = \\frac{4\\sqrt{2}}{3} - \\frac{2}{3}$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q16",
+      "section": "二、填空题",
+      "number": 6,
+      "score": 4,
+      "type": "fill",
+      "stem": "设 $f(x) = \\sin x + \\frac{1}{2}\\int_0^1 f(x)\\,dx$，则 $f(0) =$ ______。",
+      "answer": "1-\\cos 1",
+      "acceptedAnswers": ["1-cos1", "1 - cos 1"],
+      "analysis": "记 $c = \\int_0^1 f(x)\\,dx$，则 $c = \\int_0^1 \\sin x\\,dx + \\frac{c}{2} = (1 - \\cos 1) + \\frac{c}{2}$，解得 $\\frac{c}{2} = 1 - \\cos 1$，故 $f(0) = 1 - \\cos 1$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q17",
+      "section": "三、计算题",
+      "number": 1,
+      "score": 5,
+      "type": "solution",
+      "stem": "求极限 $\\lim_{x \\to 0} \\frac{\\sin(\\sin x) - \\sin x}{x^3}$。",
+      "answer": "$-\\frac{1}{6}$",
+      "analysis": "$\\lim_{x \\to 0} \\frac{\\sin(\\sin x) - \\sin x}{x^3} = \\lim_{x \\to 0} \\frac{\\cos \\xi (\\sin x - x)}{x^3} = \\lim_{x \\to 0} \\frac{\\sin x - x}{x^3} = \\lim_{x \\to 0} \\frac{-\\frac{1}{6}x^3}{x^3} = -\\frac{1}{6}$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q18",
+      "section": "三、计算题",
+      "number": 2,
+      "score": 5,
+      "type": "solution",
+      "stem": "求极限 $\\lim_{x \\to 0} \\frac{x^2}{\\sqrt{1 + x^2} - \\sqrt{1 - x^2}}$。",
+      "answer": "$1$",
+      "analysis": "分子分母同乘 $\\sqrt{1 + x^2} + \\sqrt{1 - x^2}$ 得 $\\lim_{x \\to 0} \\frac{x^2(\\sqrt{1 + x^2} + \\sqrt{1 - x^2})}{2x^2} = 1$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q19",
+      "section": "三、计算题",
+      "number": 3,
+      "score": 5,
+      "type": "solution",
+      "stem": "求极限 $\\lim_{x \\to 0^+} x^x$。",
+      "answer": "$1$",
+      "analysis": "$\\lim_{x \\to 0^+} x^x = \\lim_{x \\to 0^+} e^{x\\ln x} = e^0 = 1$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q20",
+      "section": "三、计算题",
+      "number": 4,
+      "score": 5,
+      "type": "solution",
+      "stem": "设 $y - 2x = (x - y)\\ln(x - y)$，求 $\\frac{dy}{dx}$。",
+      "answer": "$\\frac{\\ln(x - y) + 3}{\\ln(x - y) + 2}$",
+      "analysis": "两边对 $x$ 求导得 $y' - 2 = (1 - y')\\ln(x - y) + (1 - y')$，整理得 $y' = \\frac{\\ln(x - y) + 3}{\\ln(x - y) + 2}$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q21",
+      "section": "三、计算题",
+      "number": 5,
+      "score": 5,
+      "type": "solution",
+      "stem": "求不定积分 $\\int \\frac{\\ln(1 + e^x)}{e^x} \\, dx$。",
+      "answer": "$-e^{-x}\\ln(1 + e^x) + x - \\ln(1 + e^x) + C$",
+      "analysis": "原式 $= -\\int \\ln(1 + e^x)\\,d(e^{-x}) = -e^{-x}\\ln(1 + e^x) + \\int \\frac{1}{1 + e^x}\\,dx = -e^{-x}\\ln(1 + e^x) + \\int \\left(1 - \\frac{e^x}{1 + e^x}\\right)dx = -e^{-x}\\ln(1 + e^x) + x - \\ln(1 + e^x) + C$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q22",
+      "section": "三、计算题",
+      "number": 6,
+      "score": 5,
+      "type": "solution",
+      "stem": "求定积分 $\\int_0^{\\frac{\\pi}{4}} \\tan^4 x \\, dx$。",
+      "answer": "$\\frac{\\pi}{4} - \\frac{2}{3}$",
+      "analysis": "原函数为 $\\int \\tan^2 x(\\sec^2 x - 1)\\,dx = \\frac{\\tan^3 x}{3} - \\tan x + x + C$，代入上下限得 $\\frac{\\pi}{4} - \\frac{2}{3}$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q23",
+      "section": "四、应用题",
+      "number": 1,
+      "score": 10,
+      "type": "solution",
+      "stem": "设曲线 $y = ax^2\\ (a > 0, x \\ge 0)$ 与 $y = 1 - x^2$ 交于点 $A$，过坐标原点 $O$ 和点 $A$ 的直线与曲线 $y = ax^2$ 围成一平面图形，问 $a$ 为何值时，该图形绕 $x$ 轴旋转一周所得的旋转体的体积最大？",
+      "answer": "$a = 4$",
+      "analysis": "交点 $A\\left(\\frac{1}{\\sqrt{a+1}}, \\frac{a}{a+1}\\right)$，直线 $OA: y = \\frac{a}{\\sqrt{a+1}}x$。旋转体体积 $V(a) = \\pi\\int_0^{\\frac{1}{\\sqrt{a+1}}} \\frac{a^2}{a+1}x^2\\,dx - \\pi\\int_0^{\\frac{1}{\\sqrt{a+1}}} a^2 x^4\\,dx = \\frac{2\\pi}{15}\\frac{a^2}{(a+1)^{5/2}}$。求导得 $V'(a) = \\frac{\\pi}{15}\\frac{a(a+1)^{3/2}(4-a)}{(a+1)^5}$，令 $V'(a)=0$ 得 $a=4$，由符号变化知 $a=4$ 时体积最大。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q24",
+      "section": "五、证明题",
+      "number": 1,
+      "score": 6,
+      "type": "solution",
+      "stem": "设 $f(x)$ 在 $[0, 1]$ 上可导，且 $f(1) = 2\\int_0^{\\frac{1}{2}} x f(x)\\,dx$，证明：在 $(0, 1)$ 内至少存在一点 $\\xi$，使得 $f'(\\xi) = -\\frac{f(\\xi)}{\\xi}$。",
+      "answer": "见证明过程",
+      "analysis": "令 $F(x) = xf(x)$，则 $F(1) = f(1) = 2\\int_0^{\\frac{1}{2}} xf(x)\\,dx$。由积分中值定理知存在 $\\eta \\in [0,\\frac{1}{2}]$ 使 $2\\int_0^{\\frac{1}{2}} xf(x)\\,dx = 2\\eta f(\\eta)\\cdot\\frac{1}{2} = F(\\eta)$。在 $[\\eta, 1]$ 上对 $F(x)$ 应用罗尔定理，存在 $\\xi \\in (\\eta,1)\\subset(0,1)$ 使 $\\xi f'(\\xi) + f(\\xi) = 0$，即 $f'(\\xi) = -\\frac{f(\\xi)}{\\xi}$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    },
+    {
+      "id": "q25",
+      "section": "五、证明题",
+      "number": 2,
+      "score": 6,
+      "type": "solution",
+      "stem": "设 $p, q, r, x, y, z$ 都是正数，且 $p + q + r = x + y + z$，求证：$p^p q^q r^r \\ge x^p y^q z^r$。",
+      "answer": "见证明过程",
+      "analysis": "原不等式等价于 $\\frac{p\\ln\\frac{x}{p} + q\\ln\\frac{y}{q} + r\\ln\\frac{z}{r}}{p+q+r} \\le 0$，由 Jensen 不等式得左端 $\\le \\ln\\frac{x+y+z}{p+q+r} = 0$。",
+      "answerOrigin": "official",
+      "answerVerified": true
+    }
+  ]
+}
