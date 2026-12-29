@@ -257,21 +257,31 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 {showAi && (
-                  <Button
-                    variant="outlined"
-                    size="sm"
-                    icon="sparkle"
-                    onClick={() =>
-                      setAiModalRow({
-                        id: row.id,
-                        subjectName: row.subjectName,
-                        chapterName: row.chapterName,
-                        wrongCount: row.meta.wrongCount ?? 1,
-                      })
-                    }
-                  >
-                    AI 解析
-                  </Button>
+                  <>
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      icon="sparkle"
+                      onClick={() =>
+                        setAiModalRow({
+                          id: row.id,
+                          subjectName: row.subjectName,
+                          chapterName: row.chapterName,
+                          wrongCount: row.meta.wrongCount ?? 1,
+                        })
+                      }
+                    >
+                      AI 解析
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      icon="sparkle"
+                      onClick={() => navigate(`#/practice?ai-gen=1&from=${encodeURIComponent(row.id)}`)}
+                    >
+                      举一反三
+                    </Button>
+                  </>
                 )}
                 <Button
                   variant="tonal"

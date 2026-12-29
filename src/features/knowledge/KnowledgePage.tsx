@@ -8,6 +8,7 @@ import {
   type KnowledgeBundle,
 } from '@/infra/knowledge';
 import { loadMath, renderMathIn } from '@/infra/resources';
+import { useAiStatus } from '@/infra/ai-config';
 import { Button, Card, Chip, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast, updateStudyState, useAppState } from '@/state/store';
@@ -17,12 +18,15 @@ function ArticleReader({
   bundle,
   article,
   onBack,
+  onNavigate,
 }: {
   bundle: KnowledgeBundle;
   article: KnowledgeArticle;
   onBack: () => void;
+  onNavigate: (href: string) => void;
 }) {
   const { state } = useAppState();
+  const aiStatus = useAiStatus();
   const bodyRef = useRef<HTMLDivElement>(null);
   const isFav = (state.knowledgeFavorites ?? []).includes(article.id);
   const isRead = (state.knowledgeRead ?? []).includes(article.id);
@@ -92,6 +96,16 @@ function ArticleReader({
           返回资料列表
         </Button>
         <div class="flex flex-wrap items-center gap-2">
+          {aiStatus.ready && (
+            <Button
+              variant="tonal"
+              size="sm"
+              icon="sparkle"
+              onClick={() => onNavigate(`#/practice?ai-gen=1&article=${encodeURIComponent(article.id)}`)}
+            >
+              按本节资料 AI 出题
+            </Button>
+          )}
           <Button variant={isFav ? 'tonal' : 'outlined'} size="sm" icon={isFav ? 'starFill' : 'star'} onClick={toggleFav}>
             {isFav ? '已收藏' : '收藏'}
           </Button>
@@ -228,6 +242,7 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
         bundle={bundle}
         article={activeArticle}
         onBack={() => navigate(selectedGroup ? `#/knowledge?group=${encodeURIComponent(selectedGroup)}` : '#/knowledge')}
+        onNavigate={navigate}
       />
     );
   }

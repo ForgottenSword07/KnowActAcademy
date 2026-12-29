@@ -26,6 +26,7 @@ import {
 } from '@/domain/practice';
 import { loadQuestionContent, loadedQuestion } from '@/infra/question-content';
 import { loadMath, renderMathIn } from '@/infra/resources';
+import { useAiStatus } from '@/infra/ai-config';
 import {
   Button,
   Card,
@@ -72,6 +73,7 @@ export default function PracticeHubView({
 }: PracticeHubViewProps) {
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const attemptIndex = useMemo(() => getAttemptIndex(state, bank), [state, bank]);
+  const aiStatus = useAiStatus();
 
   const subject = useMemo(
     () => bank.subjects?.find((s: any) => s.id === parsedQuery.subjectId) ?? bank.subjects?.[0],
@@ -380,15 +382,40 @@ export default function PracticeHubView({
             : undefined
         }
         actions={
-          resumableSession && (
+          <div class="flex flex-wrap items-center gap-2">
+            {aiStatus.ready && (
+              <Button
+                variant="tonal"
+                size="sm"
+                icon="sparkle"
+                onClick={() => {
+                  const params = new URLSearchParams({ 'ai-gen': '1' });
+                  if (subject?.id) params.set('subject', subject.id);
+                  if (parsedQuery.chapterIds[0]) params.set('chapter', parsedQuery.chapterIds[0]);
+                  navigate(`#/practice?${params.toString()}`);
+                }}
+              >
+                AI 出题
+              </Button>
+            )}
             <Button
-              variant="tonal"
-              icon="play"
-              onClick={() => navigate('#/practice?session=1')}
+              variant="outlined"
+              size="sm"
+              icon="upload"
+              onClick={() => navigate('#/practice?ai-gen=1&mode=import')}
             >
-              继续上次练习（第 {resumableSession.index + 1}/{resumableSession.questionIds.length} 题）
+              临时导入单题
             </Button>
-          )
+            {resumableSession && (
+              <Button
+                variant="tonal"
+                icon="play"
+                onClick={() => navigate('#/practice?session=1')}
+              >
+                继续上次练习（第 {resumableSession.index + 1}/{resumableSession.questionIds.length} 题）
+              </Button>
+            )}
+          </div>
         }
       />
 

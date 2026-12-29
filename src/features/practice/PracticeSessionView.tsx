@@ -1040,6 +1040,16 @@ export default function PracticeSessionView({
                       {uncertain ? 'AI 详解（复盘拿不准）' : 'AI 详解 / 追问'}
                     </Button>
                   )}
+                  {showAi && (
+                    <Button
+                      variant="outlined"
+                      size="sm"
+                      icon="sparkle"
+                      onClick={() => onNavigate(`#/practice?ai-gen=1&from=${encodeURIComponent(question.id)}`)}
+                    >
+                      举一反三
+                    </Button>
+                  )}
                   {feedback.correct === true &&
                     state.mistakes?.[question.id] &&
                     !state.mistakes[question.id].resolved && (

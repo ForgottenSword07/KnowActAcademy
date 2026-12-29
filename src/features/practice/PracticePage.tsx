@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'preact/compat';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { topLevelChapters } from '@/domain/bank';
 import {
@@ -14,6 +15,8 @@ import { showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import PracticeHubView from './PracticeHubView';
 import PracticeSessionView from './PracticeSessionView';
+
+const AiPracticeView = lazy(() => import('./AiPracticeView'));
 
 const EXPLICIT_BATCH_LIMIT = 20;
 
@@ -81,6 +84,27 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
           </div>
         </Card>
       </div>
+    );
+  }
+
+  // Mode 0: AI Question Generation & Temporary Single-Question Import/Practice (`#/practice?ai-gen=1`)
+  if (query.get('ai-gen') === '1') {
+    return (
+      <Suspense
+        fallback={
+          <Card>
+            <p class="py-10 text-center text-[14px] text-on-surface-variant">正在加载 AI 临时出题与单题练习…</p>
+          </Card>
+        }
+      >
+        <AiPracticeView
+          bank={bank}
+          state={state}
+          query={query}
+          onExitToHub={() => navigate(buildPracticeHubHash({ subjectId: parsedQuery.subjectId }))}
+          onNavigate={navigate}
+        />
+      </Suspense>
     );
   }
 
