@@ -141,6 +141,13 @@ test('ai-config: storage isolation between localStorage and sessionStorage, and 
   assert.equal(globalThis.localStorage.getItem(key), null);
   assert.equal(globalThis.sessionStorage.getItem(key), null);
   assert.equal(aiConfig.isAiReady(true), false);
+
+  // Dashboard setup prompt permanent dismissal flag is stored independently
+  assert.equal(aiConfig.isAiSetupPromptDismissed(), false);
+  aiConfig.setAiSetupPromptDismissed(true);
+  assert.equal(aiConfig.isAiSetupPromptDismissed(), true);
+  aiConfig.setAiSetupPromptDismissed(false);
+  assert.equal(aiConfig.isAiSetupPromptDismissed(), false);
 });
 
 test('ai-config: key masking and built-in/custom keyless rules', () => {

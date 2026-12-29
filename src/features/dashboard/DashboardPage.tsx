@@ -1,4 +1,4 @@
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import {
   dailyTarget,
   getBankIndex,
@@ -7,14 +7,31 @@ import {
   subjectSymbol,
   topLevelChapters,
 } from '@/domain/bank';
-import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, IconButton, LinearProgress, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
+import {
+  isAiSetupPromptDismissed,
+  setAiSetupPromptDismissed,
+  useAiStatus,
+} from '@/infra/ai-config';
 import { setActiveSubject, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
 export default function DashboardPage({ query, navigate }: FeaturePageProps) {
   const appState = useAppState();
   const { bank, state } = appState;
+  const aiStatus = useAiStatus();
+  const [aiBannerClosed, setAiBannerClosed] = useState(() => isAiSetupPromptDismissed());
+  const [aiDontShowAgain, setAiDontShowAgain] = useState(false);
+
+  const showAiSetupBanner = !aiStatus.configured && !aiBannerClosed;
+
+  const handleCloseAiBanner = () => {
+    if (aiDontShowAgain) {
+      setAiSetupPromptDismissed(true);
+    }
+    setAiBannerClosed(true);
+  };
 
   const requestedSubject = query.get('subject');
   const activeSubjectId = requestedSubject && bank.subjects?.some((s: any) => s.id === requestedSubject)
@@ -54,6 +71,55 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
           </Button>
         }
       />
+
+      {/* Optional AI Setup Prompt (shown only when AI is unconfigured and not dismissed) */}
+      {showAiSetupBanner && (
+        <Card
+          tone="low"
+          padding="sm"
+          class="flex flex-wrap items-center justify-between gap-3 border-primary/35 bg-primary-container/20"
+        >
+          <div class="flex min-w-0 flex-1 items-start gap-3">
+            <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary-container text-on-primary-container">
+              <Icon name="sparkle" size={18} />
+            </span>
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-[14px] font-semibold text-on-surface">尚未配置 AI 助教（可选）</div>
+              <p class="text-[12.5px] leading-relaxed text-on-surface-variant">
+                配置自带 API Key 后，可在刷题与错题页使用流式提示、批改、解析与追问。配置路径：左侧「系统」→「AI设置」（
+                <a href="#/ai-settings" class="font-mono text-primary hover:underline">
+                  #/ai-settings
+                </a>
+                ）。
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <Button variant="tonal" size="sm" icon="sparkle" onClick={() => navigate('#/ai-settings')}>
+              前往 AI设置
+            </Button>
+            <div class="inline-flex items-center gap-1.5 pl-1 border-l border-outline-variant/50">
+              <label class="inline-flex items-center gap-1.5 text-[12px] text-on-surface-variant cursor-pointer select-none whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={aiDontShowAgain}
+                  onChange={e => setAiDontShowAgain((e.target as HTMLInputElement).checked)}
+                  class="accent-primary cursor-pointer"
+                />
+                不再提示
+              </label>
+              <IconButton
+                icon="close"
+                label="关闭提示"
+                size={18}
+                onClick={handleCloseAiBanner}
+                class="!h-8 !w-8 shrink-0"
+              />
+            </div>
+          </div>
+        </Card>
+      )}
 
       {/* Daily Progress Hero Card */}
       <Card tone="low" padding="lg" class="grid gap-5 md:grid-cols-[1.4fr_1fr] items-center">

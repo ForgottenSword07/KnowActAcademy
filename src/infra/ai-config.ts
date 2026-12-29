@@ -92,6 +92,28 @@ export function getAiStorageKey(): string {
   return 'zhixing-ai:' + appBaseURL().pathname;
 }
 
+export function getAiSetupPromptDismissedKey(): string {
+  return 'zhixing-ai-prompt-dismissed:' + appBaseURL().pathname;
+}
+
+export function isAiSetupPromptDismissed(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(getAiSetupPromptDismissedKey()) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setAiSetupPromptDismissed(dismissed: boolean): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (dismissed) localStorage.setItem(getAiSetupPromptDismissedKey(), '1');
+    else localStorage.removeItem(getAiSetupPromptDismissedKey());
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 export const BUILTIN_PROVIDERS: ReadonlyArray<AiProviderConfig> = [
   {
     id: 'openai',
