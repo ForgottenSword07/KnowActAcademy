@@ -18,7 +18,14 @@ ROOT = CACHE.parents[1]
 SOURCE = ROOT / 'question-bank/期末考试'
 if str(ROOT / 'scripts') not in sys.path:
     sys.path.insert(0, str(ROOT / 'scripts'))
-from final_exam_sources import load_exam_schools
+from final_exam_sources import (
+    PRACTICE_PAPER_FORMAT,
+    SLUG_RE,
+    YEAR_RE,
+    load_exam_schools,
+    validate_practice_questions,
+)
+PRACTICE_PAPERS_DIR = ROOT / 'data/final-exam-papers'
 # The printed cover sometimes supplies labels omitted by the filename.
 COVER_LABELS = {
     'calculus-2006-2007': {'term': 'fall'},
@@ -263,6 +270,62 @@ def read_reviews(documents, allow_ocr):
     return reviews
 
 
+def load_practice_papers(schools_cfg, directory=None):
+    target_dir = Path(directory) if directory is not None else PRACTICE_PAPERS_DIR
+    if not target_dir.exists():
+        return {}
+    schools_by_id = schools_cfg['schoolsById']
+    subjects_by_id = schools_cfg['subjects']
+    papers = {}
+    for path in sorted(target_dir.glob('*.json')):
+        data = json.loads(path.read_text())
+        if not isinstance(data, dict) or data.get('format') != PRACTICE_PAPER_FORMAT:
+            raise ValueError(f'期末真题练习卷格式不支持：{path.name}')
+        identity = data.get('id')
+        if not isinstance(identity, str) or identity != path.stem:
+            raise ValueError(f'期末真题练习卷 id 与文件名不一致：{path.name}')
+        if identity in papers:
+            raise ValueError(f'期末真题练习卷 id 重复：{identity}')
+        school_id = data.get('school')
+        subject_id = data.get('subject')
+        year = data.get('year')
+        term = data.get('term', '')
+        version = data.get('version', '')
+        title = data.get('title')
+        if school_id not in schools_by_id:
+            raise ValueError(f'期末真题练习卷学校未登记：{identity}/{school_id}')
+        if not isinstance(subject_id, str) or not SLUG_RE.fullmatch(subject_id) or subject_id not in subjects_by_id:
+            raise ValueError(f'期末真题练习卷科目未登记：{identity}/{subject_id}')
+        if not isinstance(year, str) or not YEAR_RE.fullmatch(year):
+            raise ValueError(f'期末真题练习卷学年无效：{identity}/{year}')
+        if term not in {'', 'spring', 'fall'} or version not in {'', 'A', 'B'}:
+            raise ValueError(f'期末真题练习卷学期或卷别无效：{identity}')
+        if identity.startswith(f'{school_id}-'):
+            body_id = identity[len(school_id) + 1:]
+        elif schools_by_id[school_id].get('legacyUnprefixedIds'):
+            body_id = identity
+        else:
+            raise ValueError(f'期末真题练习卷缺少学校前缀：{identity}')
+        body_re = re.compile(rf'{re.escape(subject_id)}-\d{{4}}-\d{{4}}(?:-(?:spring|fall))?(?:-[ab])?')
+        if not body_re.fullmatch(body_id) or not body_id.startswith(f'{subject_id}-{year}'):
+            raise ValueError(f'期末真题练习卷 id 格式无效：{identity}')
+        if title is not None and (not isinstance(title, str) or not title.strip()):
+            raise ValueError(f'期末真题练习卷标题无效：{identity}')
+        questions = data.get('questions')
+        validate_practice_questions(questions, identity)
+        meta = {
+            'id': identity,
+            'school': school_id,
+            'subject': subject_id,
+            'year': year,
+            'term': term,
+            'version': version,
+            **({'title': title.strip()} if isinstance(title, str) and title.strip() else {}),
+        }
+        papers[identity] = {'meta': meta, 'questions': questions}
+    return papers
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--allow-ocr', action='store_true', help='缺少校对稿时可使用本地 OCR 草稿')
@@ -317,13 +380,36 @@ def main():
             raise ValueError('自编答案需对应完整的无答案试卷：' + identity)
         parts['solutions'] = [{'source': page['source'], 'number': page['number'],
                                'columns': answers[page['number']]} for page in paper_pages]
+    practice_papers = load_practice_papers(schools_cfg)
+    for identity, entry in practice_papers.items():
+        if identity in catalog:
+            if catalog[identity]['school'] != entry['meta']['school']:
+                raise ValueError(f'期末真题练习卷与 PDF 原卷学校不一致：{identity}')
+            if 'title' in entry['meta']:
+                catalog[identity]['title'] = entry['meta']['title']
+        else:
+            catalog[identity] = entry['meta']
+            bodies[identity] = {}
+            counts['practiceOnlyPapers'] += 1
     papers = []
     for identity, paper in sorted(catalog.items(), reverse=True):
         body = {'id': identity, 'parts': bodies[identity]}
+        extra_meta = {}
+        if identity in practice_papers:
+            questions = practice_papers[identity]['questions']
+            body['questions'] = questions
+            extra_meta['questionCount'] = len(questions)
+            counts['practicePapers'] += 1
+            counts['practiceQuestions'] += len(questions)
         encoded = json.dumps(body, ensure_ascii=False, separators=(',', ':')) + '\n'
         revision = sha256(encoded.encode()).hexdigest()[:16]
         write_json(body_dir / f'{identity}.{revision}.json', body)
-        papers.append({**paper, 'parts': {kind: len(value) for kind, value in body['parts'].items()}, 'revision': revision})
+        papers.append({
+            **paper,
+            'parts': {kind: len(value) for kind, value in body['parts'].items()},
+            **extra_meta,
+            'revision': revision,
+        })
     published = {f"{row['id']}.{row['revision']}.json" for row in papers}
     for path in body_dir.glob('*.json'):
         if path.name not in published:

@@ -20,11 +20,15 @@ description: >-
 将原扫描 PDF 放入 `question-bank/期末考试/`（或按学校子目录放入 `question-bank/期末考试/<school-id>/`），文件名匹配 `data/final-exam-schools.json` 中登记的学校前缀与科目别名：
 
 ```text
-[学校前缀](高数(上)|线代)<YYYY-YYYY>[春|秋|秋季]期末试卷[(A卷|B卷)][参考答案|答案|+答案|(含答案)][(A卷|B卷)].pdf
+[学校前缀]<科目别名><YYYY-YYYY>[春|秋|秋季]期末试卷[(A卷|B卷)][参考答案|答案|+答案|(含答案)][(A卷|B卷)].pdf
 ```
 
-- 放在根目录时必须带学校前缀（如 `东大高数(上)...`、`暨大线代...`）；放在 `<school-id>/` 子目录时前缀可省略（若同时填写则须与目录学校一致）。
-- 新学校默认生成 `<school-id>-<subject>-<year>...` 形式的 `paper_id`（`neu` 保留 `legacyUnprefixedIds: true` 以兼容既有 41 套试卷 ID）。
+- **目录层级限制**：仅支持 1 级（`question-bank/期末考试/<文件>.pdf`，此时**必须**带已登记的学校前缀，如 `东大高数(上)...`、`暨大线代...`）或 2 级（`question-bank/期末考试/<school-id>/<文件>.pdf`，子目录名须为已登记的 `school_id`，文件名前缀可省略；若同时填写前缀则必须与目录学校一致，且不支持更深子目录）。
+- **`paper_id` 规则**：新学校一律生成 `<school-id>-<subject>-<year>[-(spring|fall)][-(a|b)]`（如 `jnu-calculus-2024-2025-fall`）；仅 `neu` 保留 `legacyUnprefixedIds: true` 以兼容既有 41 套无前缀试卷 ID，**严禁对新学校开启 `legacyUnprefixedIds`，也不得关闭 `neu` 的该标记**。
+- **配置表强校验规则（`data/final-exam-schools.json`）**：
+  - `format` 必须为 `"zhixing.final-exam-schools.v1"`，`defaultSchool` 必须在 `schools` 中；
+  - `schools[].id` 与 `subjects` 键必须符合 `^[a-z][a-z0-9-]*$` 且唯一；
+  - 不同学校的 `prefixes` 不能冲突，不同科目的 `aliases` 不能冲突（否则 `publish_final_exams.py` 报错中止）。
 - 封面有学期/A·B 卷但文件名未标明：在 `publish_final_exams.py` 的 `COVER_LABELS` 补充。
 - 题答合订卷且答案从第 N 页单独开始：在 `SEPARATE_KEYS` 登记起始页码。
 - 首页需要去水印：在 `data/final-exam-marks/first-page.json` 按原件 `sha256[:16]` 配置坐标框。
@@ -39,14 +43,20 @@ description: >-
 source .venv/bin/activate
 python3 experiments/pdf-documents/publish_final_exams.py
 python3 -m unittest discover -s tests -p "test_final_exams.py"
+node --test tests/final-exams.test.mjs
 npm run check:bank
 ```
-脚本更新 `data/final-exam-sources.json`（进 Git）、`dist/data/final-exams.json` 与 `dist/final-exams/<id>.<rev>.json`（不进 Git，拆包同步 R2）。
+脚本更新 `data/final-exam-sources.json`（进 Git）、`dist/data/final-exams.json` 与 `dist/final-exams/<id>.<rev>.json`（不进 Git，拆包同步 R2）。前端可通过 `#/final-exams?school=<school-id>` 直达指定学校并持久化最近选择（`localStorage['zhixing.final-exams.school.v1']`）。
 
 ### 1.4 扩展到新学校或新科目期末真题
-1. 在 `data/final-exam-schools.json` 的 `schools` 或 `subjects` 中新增条目（填写 `id`、`name` 与 `prefixes`/`aliases`），前端会基于 `dist/data/final-exams.json` 自动渲染切换项与筛选标签。
-2. 将原件 PDF 放入 `question-bank/期末考试/<school-id>/`（或根目录带学校前缀），补齐逐页校对稿后运行 `publish_final_exams.py` 与 `test_final_exams.py`。
-3. 如需在尚未同步 R2 的旧索引下也预留空态学校入口，可同步更新 `src/domain/final-exams.ts` 中的 `RESERVED_FINAL_EXAM_SCHOOLS`。
+1. 在 `data/final-exam-schools.json` 的 `schools` 或 `subjects` 中新增条目（填写 `id`、`name`、`shortName` 与无冲突的 `prefixes`/`aliases`，新学校勿设 `legacyUnprefixedIds`），前端会基于 `dist/data/final-exams.json` 自动渲染学校切换项与科目筛选标签。
+2. 将原件 PDF 放入 `question-bank/期末考试/<school-id>/`（推荐）或根目录带学校前缀，按 `<paper-id>` 补齐逐页校对稿后运行 `publish_final_exams.py`、`test_final_exams.py` 与 `tests/final-exams.test.mjs`。
+3. 如需在尚未同步 R2 的旧索引下也预留空态学校入口，可同步更新 `src/domain/final-exams.ts` 中的 `RESERVED_FINAL_EXAM_SCHOOLS`（其余学校元数据与空态提示均由 `normalizeFinalExamCatalog` 自动处理，无需改 UI 逻辑）。
+
+### 1.5 预留：刷题格式真题互动答题区（`data/final-exam-papers/`）
+若真题已整理为结构化题目（`single` / `multiple` / `boolean` / `fill` / `solution`），可按 `zhixing.final-exam-paper.v1` 格式放入 `data/final-exam-papers/<paper-id>.json`：
+- 与已有 PDF 同名 `paper-id` 时自动合并为「混合卷」（前端支持切换「互动答题 / 原卷阅读」）；无 PDF 时发布为纯结构化卷（`parts: {}`）。
+- 互动答题进度隔离存储在 `localStorage['zhixing.final-exams.progress.v1']`，不写入主题库统计与云同步；手写笔迹使用 `finalExamInkId` 隔离存储。
 
 ---
 

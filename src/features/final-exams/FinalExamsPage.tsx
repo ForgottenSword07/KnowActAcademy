@@ -7,8 +7,11 @@ import {
   getAvailableSubjects,
   getAvailableYears,
   getSchoolById,
+  hasReadableParts,
+  isPracticeCapablePaper,
   loadSavedExamSchool,
   normalizeFinalExamCatalog,
+  normalizeFinalExamQuestions,
   resolveInitialSchool,
   saveExamSchool,
   type FinalExamPaperMeta,
@@ -18,20 +21,32 @@ import { fetchJSON, loadMath, renderMathIn } from '@/infra/resources';
 import { resolveAssetURL } from '@/infra/app-base';
 import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
 import type { FeaturePageProps } from '@/registry/types';
+import FinalExamPracticeView from './FinalExamPracticeView';
 
 function PaperReader({
   paper,
   subjectLabels,
   schoolName,
+  initialMode,
   onBack,
+  onNavigate,
 }: {
   paper: FinalExamPaperMeta;
   subjectLabels: Record<string, string>;
   schoolName?: string;
+  initialMode?: string | null;
   onBack: () => void;
+  onNavigate: (href: string) => void;
 }) {
-  const partKeys = Object.keys(paper.parts);
-  const [activePart, setActivePart] = useState(paper.parts.paper ? 'paper' : partKeys[0] || 'paper');
+  const metaPartKeys = Object.keys(paper.parts ?? {}).filter(k => (paper.parts[k] ?? 0) > 0);
+  const [activePart, setActivePart] = useState(
+    paper.parts?.paper ? 'paper' : metaPartKeys[0] || 'paper',
+  );
+  const [viewMode, setViewMode] = useState<'practice' | 'reader'>(() => {
+    if (isPracticeCapablePaper(paper) && initialMode !== 'reader') return 'practice';
+    if (metaPartKeys.length > 0) return 'reader';
+    return 'practice';
+  });
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -52,10 +67,37 @@ function PaperReader({
     };
   }, [paper.id, paper.revision]);
 
-  const rawPart = data?.parts?.[activePart];
-  const pages: any[] = Array.isArray(rawPart) ? rawPart : rawPart?.pages ?? [];
+  const parsedQuestions = useMemo(() => normalizeFinalExamQuestions(data), [data]);
+  const readerPartKeys = useMemo(() => {
+    if (!data?.parts || typeof data.parts !== 'object') return metaPartKeys;
+    return Object.keys(data.parts).filter(key => {
+      const raw = data.parts[key];
+      const list = Array.isArray(raw) ? raw : raw?.pages;
+      return Array.isArray(list) && list.length > 0;
+    });
+  }, [data, paper.parts]);
+
+  const hasPractice = parsedQuestions.questions.length > 0;
+  const hasReader = readerPartKeys.length > 0;
 
   useEffect(() => {
+    if (!data) return;
+    if (hasPractice && !(initialMode === 'reader' && hasReader)) {
+      setViewMode('practice');
+    } else if (hasReader) {
+      setViewMode('reader');
+      if (!readerPartKeys.includes(activePart)) {
+        setActivePart(readerPartKeys.includes('paper') ? 'paper' : readerPartKeys[0]);
+      }
+    }
+  }, [data, hasPractice, hasReader, initialMode, paper.id, paper.revision]);
+
+  const rawPart = data?.parts?.[activePart];
+  const pages: any[] = Array.isArray(rawPart) ? rawPart : rawPart?.pages ?? [];
+  const paperTitle = formatPaperTitle(paper, subjectLabels);
+
+  useEffect(() => {
+    if (viewMode !== 'reader') return;
     const el = bodyRef.current;
     if (!el || !pages.length) return;
     let cancelled = false;
@@ -69,7 +111,7 @@ function PaperReader({
     return () => {
       cancelled = true;
     };
-  }, [data, activePart]);
+  }, [data, activePart, viewMode]);
 
   return (
     <div class="space-y-5 md-enter">
@@ -77,23 +119,44 @@ function PaperReader({
         <Button variant="outlined" size="sm" icon="arrowLeft" onClick={onBack}>
           返回真题列表
         </Button>
-        <div class="flex flex-wrap gap-2">
-          {partKeys.map(key => (
-            <Button
-              key={key}
-              variant={activePart === key ? 'filled' : 'outlined'}
-              size="sm"
-              onClick={() => setActivePart(key)}
-            >
-              {PART_LABELS[key] || key}（{paper.parts[key]} 页）
-            </Button>
-          ))}
+        <div class="flex flex-wrap items-center gap-2">
+          {data && hasPractice && hasReader && (
+            <SegmentedButton
+              ariaLabel="切换试卷模式"
+              value={viewMode}
+              onChange={next => setViewMode(next as 'practice' | 'reader')}
+              options={[
+                { value: 'practice', label: `互动答题（${parsedQuestions.questions.length} 题）` },
+                { value: 'reader', label: '原卷阅读' },
+              ]}
+            />
+          )}
+          {(!data || viewMode === 'reader') &&
+            readerPartKeys.map(key => (
+              <Button
+                key={key}
+                variant={activePart === key ? 'filled' : 'outlined'}
+                size="sm"
+                onClick={() => setActivePart(key)}
+              >
+                {PART_LABELS[key] || key}（{paper.parts[key] ?? 0} 页）
+              </Button>
+            ))}
         </div>
       </div>
 
       <PageHeader
-        title={formatPaperTitle(paper, subjectLabels)}
-        subtitle={[schoolName, PART_LABELS[activePart] || activePart].filter(Boolean).join(' · ')}
+        title={paperTitle}
+        subtitle={[
+          schoolName,
+          data && viewMode === 'practice' && hasPractice
+            ? `互动答题 · 共 ${parsedQuestions.questions.length} 题`
+            : hasReader
+              ? PART_LABELS[activePart] || activePart
+              : undefined,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       />
 
       {error ? (
@@ -104,8 +167,33 @@ function PaperReader({
         <Card>
           <p class="py-10 text-center text-[14px] text-on-surface-variant">正在加载试卷与公式…</p>
         </Card>
+      ) : viewMode === 'practice' && hasPractice ? (
+        <FinalExamPracticeView
+          paper={paper}
+          paperTitle={paperTitle}
+          schoolName={schoolName}
+          subjectLabel={subjectLabels[paper.subject] || paper.subject}
+          questions={parsedQuestions.questions}
+          hasReaderFallback={hasReader}
+          onSwitchToReader={() => setViewMode('reader')}
+          onBack={onBack}
+          onNavigate={onNavigate}
+        />
+      ) : !hasReader ? (
+        <Card>
+          <p class="py-8 text-center text-[14px] text-error">
+            {parsedQuestions.invalidReason || '该试卷暂无可展示的内容'}
+          </p>
+        </Card>
       ) : (
         <div ref={bodyRef} class="space-y-4 rich-content">
+          {parsedQuestions.invalidReason && (
+            <Card tone="low">
+              <p class="text-[13px] text-on-warning-container">
+                提示：该试卷的互动题目格式暂不可用（{parsedQuestions.invalidReason}），已自动回退到原卷阅读。
+              </p>
+            </Card>
+          )}
           {pages.map((page: any, pIdx: number) => (
             <Card key={pIdx} padding="lg" class="space-y-2">
               <div class="text-[12px] font-medium text-on-surface-variant pb-2 border-b border-outline-variant/50">
@@ -167,8 +255,10 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
   });
   const [subject, setSubject] = useState('');
   const [year, setYear] = useState('');
+  const [practiceOnly, setPracticeOnly] = useState(false);
 
   const querySchool = query.get('school');
+  const queryMode = query.get('mode');
 
   const paperId = useMemo(() => {
     if (path.startsWith('/final-exams/')) return decodeURIComponent(path.slice('/final-exams/'.length));
@@ -201,6 +291,7 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
     setSchool(nextId);
     setSubject('');
     setYear('');
+    setPracticeOnly(false);
     saveExamSchool(nextId);
   };
 
@@ -229,10 +320,22 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
     [schoolPapers, subject],
   );
 
-  const filtered = useMemo(
-    () => filterPapers(catalog.papers, { school, subject, year }),
-    [catalog.papers, school, subject, year],
-  );
+  const hasMixedPracticePapers = useMemo(() => {
+    let practice = 0;
+    let readerOnly = 0;
+    for (const p of schoolPapers) {
+      if (isPracticeCapablePaper(p)) practice += 1;
+      else readerOnly += 1;
+    }
+    return practice > 0 && readerOnly > 0;
+  }, [schoolPapers]);
+
+  const filtered = useMemo(() => {
+    const list = filterPapers(catalog.papers, { school, subject, year });
+    return practiceOnly && hasMixedPracticePapers
+      ? list.filter(p => isPracticeCapablePaper(p))
+      : list;
+  }, [catalog.papers, school, subject, year, practiceOnly, hasMixedPracticePapers]);
 
   const schoolOptions = useMemo(
     () => catalog.schools.map(s => ({ value: s.id, label: s.name })),
@@ -255,7 +358,9 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
         paper={activePaper}
         subjectLabels={catalog.subjects}
         schoolName={getSchoolById(catalog.schools, activePaper.school)?.name}
+        initialMode={queryMode}
         onBack={() => navigate('#/final-exams')}
+        onNavigate={navigate}
       />
     );
   }
@@ -352,19 +457,35 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
               ))}
             </div>
 
-            <select
-              aria-label="筛选学年"
-              value={year}
-              onChange={e => setYear((e.target as HTMLSelectElement).value)}
-              class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
-            >
-              <option value="">全部学年</option>
-              {years.map(y => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+            <div class="flex flex-wrap items-center gap-2">
+              {hasMixedPracticePapers && (
+                <button
+                  type="button"
+                  aria-pressed={practiceOnly}
+                  onClick={() => setPracticeOnly(v => !v)}
+                  class={`md-press h-9 rounded-full border px-3.5 text-[13px] font-medium cursor-pointer ${
+                    practiceOnly
+                      ? 'border-primary bg-primary-container text-on-primary-container'
+                      : 'border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-container'
+                  }`}
+                >
+                  仅看可在线作答
+                </button>
+              )}
+              <select
+                aria-label="筛选学年"
+                value={year}
+                onChange={e => setYear((e.target as HTMLSelectElement).value)}
+                class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
+              >
+                <option value="">全部学年</option>
+                {years.map(y => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
           </Card>
 
           {filtered.length === 0 ? (
@@ -374,6 +495,8 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
           ) : (
             <div class="grid gap-3 sm:grid-cols-2">
               {filtered.map(paper => {
+                const canPractice = isPracticeCapablePaper(paper);
+                const canRead = hasReadableParts(paper);
                 const badge = paper.parts.combined
                   ? '题答合订'
                   : paper.parts.solutions
@@ -381,6 +504,8 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
                     : paper.parts.answers
                       ? '含参考答案'
                       : '仅试卷';
+                const actionLabel =
+                  canPractice && canRead ? '作答 / 查看' : canPractice ? '在线作答' : '查看';
                 return (
                   <a
                     key={paper.id}
@@ -391,13 +516,18 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
                       <div class="truncate text-[14px] font-semibold text-on-surface">
                         {formatPaperTitle(paper, catalog.subjects)}
                       </div>
-                      <div class="flex items-center gap-2">
-                        <Chip tone={paper.parts.answers || paper.parts.solutions || paper.parts.combined ? 'success' : 'neutral'}>
-                          {badge}
-                        </Chip>
+                      <div class="flex flex-wrap items-center gap-2">
+                        {canPractice && (
+                          <Chip tone="primary">可在线作答 · {paper.questionCount} 题</Chip>
+                        )}
+                        {canRead && (
+                          <Chip tone={paper.parts.answers || paper.parts.solutions || paper.parts.combined ? 'success' : 'neutral'}>
+                            {badge}
+                          </Chip>
+                        )}
                       </div>
                     </div>
-                    <span class="shrink-0 text-[13px] font-medium text-primary">查看</span>
+                    <span class="shrink-0 text-[13px] font-medium text-primary">{actionLabel}</span>
                   </a>
                 );
               })}

@@ -15,9 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ROOT / 'experiments/pdf-documents'
 sys.path.insert(0, str(ROOT / 'scripts'))
 sys.path.insert(0, str(DOCUMENTS))
-from final_exam_sources import check_transcriptions, load_exam_schools, load_exam_sources
+from final_exam_sources import (
+    PRACTICE_PAPER_FORMAT,
+    check_transcriptions,
+    load_exam_schools,
+    load_exam_sources,
+    validate_practice_questions,
+)
 import publish_final_exams
-from publish_final_exams import read_columns, read_formulas, read_pdf
+from publish_final_exams import load_practice_papers, read_columns, read_formulas, read_pdf
 
 
 class FinalExamTests(unittest.TestCase):
@@ -235,3 +241,99 @@ class FinalExamTests(unittest.TestCase):
                 }],
             }))
             self.assertEqual(check_transcriptions(root, site), {'papers': 1, 'sources': 1, 'pages': 1})
+
+    def test_validate_practice_questions_and_hybrid_or_standalone_papers(self):
+        sample_questions = [
+            {
+                'id': 'q1',
+                'type': 'single',
+                'stem': '1+1=?',
+                'options': ['1', '2'],
+                'answer': 'B',
+                'score': 4,
+            },
+            {
+                'id': 'q2',
+                'type': 'fill',
+                'stem': '2*3=?',
+                'answer': '6',
+                'acceptedAnswers': ['6.0'],
+            },
+            {
+                'id': 'q3',
+                'type': 'solution',
+                'stem': '简述过程',
+                'analysis': '展开求解',
+            },
+        ]
+        self.assertEqual(validate_practice_questions(sample_questions, 'demo'), 3)
+        with self.assertRaises(ValueError):
+            validate_practice_questions([], 'demo')
+        with self.assertRaises(ValueError):
+            validate_practice_questions([
+                {'id': 'q1', 'type': 'single', 'stem': 'x', 'options': ['a', 'b'], 'answer': 'Z'}
+            ], 'demo')
+        with self.assertRaises(ValueError):
+            validate_practice_questions([
+                {'id': 'q1', 'type': 'solution', 'stem': 'x', 'answer': '', 'analysis': ''}
+            ], 'demo')
+
+        schools_cfg = load_exam_schools(ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = root / 'dist'
+            papers_dir = root / 'data/final-exam-papers'
+            papers_dir.mkdir(parents=True)
+            (site / 'data').mkdir(parents=True)
+            (site / 'final-exams').mkdir(parents=True)
+            (root / 'data/final-exam-schools.json').write_text(
+                (ROOT / 'data/final-exam-schools.json').read_text()
+            )
+
+            # Standalone practice paper (no PDF source)
+            paper_id = 'jnu-calculus-2025-2026-fall'
+            (papers_dir / f'{paper_id}.json').write_text(json.dumps({
+                'format': PRACTICE_PAPER_FORMAT,
+                'id': paper_id,
+                'school': 'jnu',
+                'subject': 'calculus',
+                'year': '2025-2026',
+                'term': 'fall',
+                'version': '',
+                'title': '暨南大学高数真题练习卷',
+                'questions': sample_questions,
+            }, ensure_ascii=False))
+            loaded = load_practice_papers(schools_cfg, papers_dir)
+            self.assertIn(paper_id, loaded)
+            self.assertEqual(len(loaded[paper_id]['questions']), 3)
+
+            body = {'id': paper_id, 'parts': {}, 'questions': sample_questions}
+            payload = (json.dumps(body, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+            rev = sha256(payload).hexdigest()[:16]
+            (site / 'final-exams' / f'{paper_id}.{rev}.json').write_bytes(payload)
+            (site / 'data/final-exams.json').write_text(json.dumps({
+                'format': 'zhixing.final-exams.v1',
+                'defaultSchool': 'neu',
+                'schools': [{'id': s['id'], 'name': s['name']} for s in schools_cfg['schools']],
+                'subjects': {k: v['name'] for k, v in schools_cfg['subjects'].items()},
+                'papers': [{
+                    'id': paper_id,
+                    'school': 'jnu',
+                    'subject': 'calculus',
+                    'year': '2025-2026',
+                    'term': 'fall',
+                    'version': '',
+                    'title': '暨南大学高数真题练习卷',
+                    'parts': {},
+                    'questionCount': 3,
+                    'revision': rev,
+                }],
+            }))
+            self.assertEqual(check_transcriptions(root, site), {'papers': 1, 'sources': 0, 'pages': 0})
+
+            # Reject mismatched questionCount
+            bad_catalog = json.loads((site / 'data/final-exams.json').read_text())
+            bad_catalog['papers'][0]['questionCount'] = 2
+            (site / 'data/final-exams.json').write_text(json.dumps(bad_catalog))
+            with self.assertRaises(ValueError):
+                check_transcriptions(root, site)

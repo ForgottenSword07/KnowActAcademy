@@ -273,6 +273,14 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 2. 将原卷 PDF 放入 `question-bank/期末考试/<school-id>/`（或根目录带学校前缀），编写逐页校对稿并运行 `publish_final_exams.py`；新版前端 [FinalExamsPage.tsx](../src/features/final-exams/FinalExamsPage.tsx) 会自动读取 `dist/data/final-exams.json` 生成学校切换器与科目筛选按钮。
 3. 如需在旧版 R2 索引未同步前也显示预留学校空态入口，可同步更新 [src/domain/final-exams.ts](../src/domain/final-exams.ts) 中的 `RESERVED_FINAL_EXAM_SCHOOLS`。
 
+### 3.3 预留：符合刷题格式的真题互动答题区（`data/final-exam-papers/`）
+
+当某套历年真题已整理为符合刷题练习题型格式（`single` / `multiple` / `boolean` / `fill` / `solution`）的结构化 JSON 时，可放入 `data/final-exam-papers/<paper-id>.json`：
+
+- 文件顶层格式：`format: "zhixing.final-exam-paper.v1"`、`id`（与文件名一致）、`school`、`subject`、`year`、`term`、`version`、可选 `title`，以及非空 `questions` 数组（每题字段与课程包/刷题格式一致，支持可选 `section`、`number`、`score`、`acceptedAnswers`、`answerOrigin`、`answerVerified`）。
+- 支持两种形态：**混合卷**（`paper-id` 与既有 PDF 原卷相同，合并写入 `questions` 与目录 `questionCount`，前端顶部提供「互动答题 / 原卷阅读」切换）与**纯结构化卷**（无原卷 PDF，`parts: {}`，仅提供互动答题区）。
+- 作答进度独立保存在浏览器 `localStorage['zhixing.final-exams.progress.v1']`，不写入主题库统计、错题本、收藏与云端进度同步；手写草稿复用独立 `zhixing-ink` 存储并按规范化 ID（`fe:<paper>:<question>`）隔离。
+
 ---
 
 ## 4. 扩充英语四六级资料库（`#/cet`）

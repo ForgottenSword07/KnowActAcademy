@@ -17,10 +17,163 @@ SLUG_RE = re.compile(r'[a-z][a-z0-9-]*')
 YEAR_RE = re.compile(r'\d{4}-\d{4}')
 SOURCE_ID = re.compile(r'[a-f0-9]{16}')
 PARTS = {'paper', 'answers', 'combined', 'solutions'}
+PRACTICE_PAPER_FORMAT = 'zhixing.final-exam-paper.v1'
+PRACTICE_TYPE_ALIASES = {
+    'single': 'single',
+    'single_choice': 'single',
+    '单选题': 'single',
+    '单选': 'single',
+    'multiple': 'multiple',
+    'multiple_choice': 'multiple',
+    '多选题': 'multiple',
+    '多选': 'multiple',
+    'boolean': 'boolean',
+    'true_false': 'boolean',
+    'judge': 'boolean',
+    '判断题': 'boolean',
+    'fill': 'fill',
+    'fill_blank': 'fill',
+    '填空题': 'fill',
+    'solution': 'solution',
+    'essay': 'solution',
+    'solve': 'solution',
+    'proof': 'solution',
+    '解答题': 'solution',
+    '计算题': 'solution',
+}
+RESERVED_QUESTION_IDS = {'__proto__', 'constructor', 'prototype'}
 
 
 def _non_empty_str(value):
     return isinstance(value, str) and bool(value.strip())
+
+
+def _is_positive_int(value):
+    return type(value) is int and value > 0
+
+
+def validate_practice_questions(questions, identity):
+    if not isinstance(questions, list) or not questions:
+        raise ValueError(f'期末真题练习题目列表无效：{identity}')
+    seen_ids = set()
+    for index, raw_item in enumerate(questions, 1):
+        at = f'{identity} 第 {index} 题'
+        if not isinstance(raw_item, dict):
+            raise ValueError(f'{at}格式无效')
+        q = raw_item['question'] if isinstance(raw_item.get('question'), dict) else raw_item
+        raw_id = q.get('id', q.get('question_id'))
+        if not _non_empty_str(raw_id):
+            raise ValueError(f'{at}缺少 ID')
+        qid = raw_id.strip()
+        if qid in RESERVED_QUESTION_IDS or qid in seen_ids:
+            raise ValueError(f'{at} ID 无效或重复：{qid}')
+        seen_ids.add(qid)
+
+        raw_type = q.get('type', q.get('question_type'))
+        qtype = PRACTICE_TYPE_ALIASES.get(raw_type.strip()) if isinstance(raw_type, str) else None
+        if not qtype:
+            raise ValueError(f'{at}题型不支持：{raw_type}')
+
+        stem = q.get('stem', q.get('title', q.get('content')))
+        if not _non_empty_str(stem):
+            raise ValueError(f'{at}缺少题干')
+
+        analysis = q.get('analysis', q.get('explanation', q.get('solution', '')))
+        if analysis is None:
+            analysis = ''
+        if not isinstance(analysis, str):
+            raise ValueError(f'{at}解析格式无效')
+
+        raw_options = q.get('options', q.get('choices', []))
+        if isinstance(raw_options, dict):
+            raw_options = [{'id': k, 'text': v} for k, v in raw_options.items()]
+        if not isinstance(raw_options, list):
+            raise ValueError(f'{at}选项格式无效')
+        options = []
+        for j, opt in enumerate(raw_options):
+            if isinstance(opt, str):
+                options.append({'id': chr(65 + j), 'text': opt})
+            elif isinstance(opt, dict):
+                oid = opt.get('id', opt.get('key', chr(65 + j)))
+                otext = opt.get('text', opt.get('content', opt.get('label', '')))
+                if not isinstance(oid, str) or not isinstance(otext, str):
+                    raise ValueError(f'{at}选项条目无效')
+                options.append({'id': oid.strip(), 'text': otext})
+            else:
+                raise ValueError(f'{at}选项条目无效')
+        if qtype == 'boolean' and not options:
+            options = [{'id': 'true', 'text': '正确'}, {'id': 'false', 'text': '错误'}]
+        if qtype in {'single', 'multiple', 'boolean'}:
+            if len(options) < 2:
+                raise ValueError(f'{at}至少需要两个选项')
+            opt_ids = set()
+            for opt in options:
+                if not opt['id'] or opt['id'] in opt_ids or not opt['text'].strip():
+                    raise ValueError(f'{at}选项 ID 重复或内容为空')
+                opt_ids.add(opt['id'])
+
+        answer_verified = q.get('answerVerified')
+        if answer_verified is not None and not isinstance(answer_verified, bool):
+            raise ValueError(f'{at} answerVerified 必须为布尔值')
+
+        raw_answer = q.get('answer', q.get('correct_answer'))
+        if qtype == 'boolean' and isinstance(raw_answer, bool):
+            raw_answer = 'true' if raw_answer else 'false'
+
+        if qtype == 'multiple':
+            if raw_answer is None or raw_answer == '':
+                raise ValueError(f'{at}缺少答案')
+            if isinstance(raw_answer, list):
+                values = [str(v).strip() for v in raw_answer]
+            else:
+                text = str(raw_answer).strip()
+                try:
+                    parsed = json.loads(text)
+                    values = [str(v).strip() for v in parsed] if isinstance(parsed, list) else [
+                        s for s in re.split(r'[,，;；\s]+', text) if s
+                    ]
+                except Exception:
+                    values = [s for s in re.split(r'[,，;；\s]+', text) if s]
+            opt_set = {opt['id'] for opt in options}
+            if not values or len(set(values)) != len(values) or any(v not in opt_set for v in values):
+                raise ValueError(f'{at}答案与选项 ID 不匹配')
+        elif qtype in {'single', 'boolean'}:
+            if raw_answer is None or raw_answer == '':
+                raise ValueError(f'{at}缺少答案')
+            values = [str(v).strip() for v in raw_answer] if isinstance(raw_answer, list) else [str(raw_answer).strip()]
+            opt_set = {opt['id'] for opt in options}
+            if len(values) != 1 or values[0] not in opt_set:
+                raise ValueError(f'{at}答案与选项 ID 不匹配')
+        elif qtype == 'fill':
+            if isinstance(raw_answer, list):
+                if not raw_answer or not all(_non_empty_str(str(v)) for v in raw_answer):
+                    raise ValueError(f'{at}缺少有效答案')
+            elif raw_answer is None or not _non_empty_str(str(raw_answer)):
+                raise ValueError(f'{at}缺少有效答案')
+        else:
+            # solution
+            ans_text = '\n'.join(str(v) for v in raw_answer) if isinstance(raw_answer, list) else str(raw_answer or '')
+            if not ans_text.strip() and not analysis.strip() and answer_verified is not False:
+                raise ValueError(f'{at}解答题缺少参考答案或解析')
+
+        if 'acceptedAnswers' in q and (
+            not isinstance(q['acceptedAnswers'], list)
+            or not all(isinstance(v, str) for v in q['acceptedAnswers'])
+        ):
+            raise ValueError(f'{at} acceptedAnswers 必须为字符串数组')
+        if 'difficulty' in q and q['difficulty'] not in {'easy', 'medium', 'hard'}:
+            raise ValueError(f'{at} difficulty 无效')
+        if 'section' in q and not isinstance(q['section'], str):
+            raise ValueError(f'{at} section 必须为字符串')
+        if 'number' in q and (isinstance(q['number'], bool) or not isinstance(q['number'], (str, int, float))):
+            raise ValueError(f'{at} number 格式无效')
+        if 'score' in q and (
+            isinstance(q['score'], bool) or not isinstance(q['score'], (int, float)) or q['score'] <= 0
+        ):
+            raise ValueError(f'{at} score 必须为正数')
+        if 'answerOrigin' in q and not isinstance(q['answerOrigin'], str):
+            raise ValueError(f'{at} answerOrigin 必须为字符串')
+    return len(questions)
 
 
 def load_exam_schools(root):
@@ -103,11 +256,14 @@ def check_transcriptions(root, site):
     root = Path(root)
     site = Path(site)
     sources = load_exam_sources(root)
-    if not sources:
+    catalog_path = site / 'data/final-exams.json'
+    if not sources and not catalog_path.exists():
         return {'papers': 0, 'sources': 0, 'pages': 0}
     schools_cfg = load_exam_schools(root)
     schools_by_id = schools_cfg['schoolsById']
-    catalog = json.loads((site / 'data/final-exams.json').read_text())
+    catalog = json.loads(catalog_path.read_text())
+    if not sources and not catalog.get('papers'):
+        return {'papers': 0, 'sources': 0, 'pages': 0}
     if catalog.get('format') != 'zhixing.final-exams.v1':
         raise ValueError('期末真题目录格式不支持')
     if 'defaultSchool' in catalog and catalog['defaultSchool'] not in schools_by_id:
@@ -157,27 +313,43 @@ def check_transcriptions(root, site):
         else:
             raise ValueError(f'期末真题目录缺少学校前缀：{identity}')
         body_re = re.compile(rf'{re.escape(subject_id)}-\d{{4}}-\d{{4}}(?:-(?:spring|fall))?(?:-[ab])?')
+        parts_meta = paper.get('parts')
+        if not isinstance(parts_meta, dict):
+            raise ValueError(f'期末真题目录 parts 无效：{identity}')
+        has_question_count = 'questionCount' in paper
+        if has_question_count and not _is_positive_int(paper['questionCount']):
+            raise ValueError(f'期末真题目录题量无效：{identity}')
+        if 'title' in paper and not _non_empty_str(paper['title']):
+            raise ValueError(f'期末真题目录标题无效：{identity}')
         if (not body_re.fullmatch(body_id) or identity in seen_papers
                 or not SOURCE_ID.fullmatch(paper['revision'])
                 or not body_id.startswith(f'{subject_id}-{year}')
                 or paper['term'] not in {'', 'spring', 'fall'} or paper['version'] not in {'', 'A', 'B'}
-                or not paper['parts'] or not paper['parts'].keys() <= PARTS
-                or not {'paper', 'combined'}.intersection(paper['parts'])):
+                or not parts_meta.keys() <= PARTS
+                or (not has_question_count and (not parts_meta or not {'paper', 'combined'}.intersection(parts_meta)))):
             raise ValueError(f'期末真题目录有重复或无效条目：{identity}')
         seen_papers.add(identity)
         payload = (site / 'final-exams' / f"{identity}.{paper['revision']}.json").read_bytes()
         if sha256(payload).hexdigest()[:16] != paper['revision']:
             raise ValueError(f'期末真题转写摘要不符：{identity}')
         body = json.loads(payload)
-        if body['id'] != identity or body['parts'].keys() != paper['parts'].keys():
+        body_parts = body.get('parts', {})
+        if not isinstance(body_parts, dict) or body['id'] != identity or body_parts.keys() != parts_meta.keys():
             raise ValueError(f'目录与转写稿不匹配：{identity}')
-        if 'solutions' in body['parts']:
-            original_pages = [(page['source'], page['number']) for page in body['parts'].get('paper', [])]
-            solution_pages = [(page['source'], page['number']) for page in body['parts']['solutions']]
-            if 'answers' in body['parts'] or not original_pages or solution_pages != original_pages:
+        has_questions = 'questions' in body
+        if has_question_count != has_questions:
+            raise ValueError(f'目录题量与正文 questions 不匹配：{identity}')
+        if has_questions:
+            actual_count = validate_practice_questions(body['questions'], identity)
+            if actual_count != paper['questionCount']:
+                raise ValueError(f'目录题量与实际题数不匹配：{identity}')
+        if 'solutions' in body_parts:
+            original_pages = [(page['source'], page['number']) for page in body_parts.get('paper', [])]
+            solution_pages = [(page['source'], page['number']) for page in body_parts['solutions']]
+            if 'answers' in body_parts or not original_pages or solution_pages != original_pages:
                 raise ValueError(f'自编答案与题面不匹配：{identity}')
-        for kind, pages in body['parts'].items():
-            if len(pages) != paper['parts'][kind] or not pages:
+        for kind, pages in body_parts.items():
+            if len(pages) != parts_meta[kind] or not pages:
                 raise ValueError(f'目录与转写页数不匹配：{identity}/{kind}')
             for page in pages:
                 key = (page['source'], page['number'])

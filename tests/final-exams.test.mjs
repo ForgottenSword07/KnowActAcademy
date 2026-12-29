@@ -6,15 +6,25 @@ import { fileURLToPath } from 'node:url';
 
 import {
   DEFAULT_FINAL_EXAM_SCHOOL,
+  FINAL_EXAM_PROGRESS_STORAGE_KEY,
   RESERVED_FINAL_EXAM_SCHOOLS,
+  clearFinalExamProgress,
   filterPapers,
+  finalExamInkId,
   formatPaperTitle,
   formatSchoolSubtitle,
   getAvailableSubjects,
   getAvailableYears,
+  hasReadableParts,
+  isPracticeCapablePaper,
+  loadFinalExamProgress,
   normalizeFinalExamCatalog,
+  normalizeFinalExamQuestions,
   resolveInitialSchool,
+  saveFinalExamProgress,
+  summarizeFinalExamProgress,
 } from '../src/domain/final-exams.ts';
+import { isScorable, judge } from '../dist/core.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -122,4 +132,262 @@ test('subject/year extraction, filtering, title and subtitle formatting', () => 
     formatSchoolSubtitle(catalog.schools[1], [], 0),
     '暨南大学 · 期末试卷（暂未收录）',
   );
+});
+
+test('normalizeFinalExamCatalog handles practice-capable and hybrid paper metadata', () => {
+  const catalog = normalizeFinalExamCatalog({
+    format: 'zhixing.final-exams.v1',
+    defaultSchool: 'neu',
+    schools: [{ id: 'neu', name: '东北大学' }],
+    papers: [
+      {
+        id: 'calculus-2025-2026-fall-a',
+        school: 'neu',
+        subject: 'calculus',
+        year: '2025-2026',
+        term: 'fall',
+        version: 'A',
+        parts: { paper: 2 },
+        questionCount: 12,
+        title: '高等数学（上）· 2025-2026 秋 A 卷（精选）',
+        revision: '1111111111111111',
+      },
+      {
+        id: 'linear-2025-2026-fall',
+        school: 'neu',
+        subject: 'linear',
+        year: '2025-2026',
+        term: 'fall',
+        version: '',
+        questionCount: 5,
+        revision: '2222222222222222',
+      },
+      {
+        id: 'linear-2024-2025-fall',
+        school: 'neu',
+        subject: 'linear',
+        year: '2024-2025',
+        term: 'fall',
+        version: 'B',
+        parts: { paper: 2, answers: 4 },
+        questionCount: 0,
+        revision: '3333333333333333',
+      },
+    ],
+  });
+
+  const [hybrid, standalone, readerOnly] = catalog.papers;
+  assert.equal(isPracticeCapablePaper(hybrid), true);
+  assert.equal(hasReadableParts(hybrid), true);
+  assert.equal(formatPaperTitle(hybrid, catalog.subjects), '高等数学（上）· 2025-2026 秋 A 卷（精选）');
+
+  assert.equal(isPracticeCapablePaper(standalone), true);
+  assert.equal(hasReadableParts(standalone), false);
+  assert.deepEqual(standalone.parts, {});
+
+  assert.equal(isPracticeCapablePaper(readerOnly), false);
+  assert.equal(hasReadableParts(readerOnly), true);
+  assert.equal(readerOnly.questionCount, undefined);
+});
+
+test('normalizeFinalExamQuestions supports all 5 types and integrates with core judge/isScorable', () => {
+  const parsed = normalizeFinalExamQuestions({
+    id: 'neu-calculus-2025-2026-fall',
+    questions: [
+      {
+        id: 'q1',
+        type: '单选题',
+        section: '一、选择题',
+        number: 1,
+        score: 4,
+        stem: '1 + 1 = ?',
+        options: ['1', '2', '3', '4'],
+        answer: 'B',
+        analysis: '基础加法',
+      },
+      {
+        id: 'q2',
+        type: 'multiple',
+        section: '一、选择题',
+        number: '2',
+        score: 4,
+        stem: '选出偶数',
+        options: [
+          { id: 'A', text: '1' },
+          { id: 'B', text: '2' },
+          { id: 'C', text: '4' },
+        ],
+        answer: 'B, C',
+      },
+      {
+        id: 'q3',
+        type: 'judge',
+        stem: '0 是偶数',
+        answer: true,
+        analysis: '正确',
+      },
+      {
+        id: 'q4',
+        type: 'fill',
+        score: 5,
+        stem: '求 $2^3$',
+        answer: '8',
+        acceptedAnswers: ['8.0'],
+      },
+      {
+        id: 'q5',
+        type: 'solve',
+        score: 10,
+        stem: '计算极限',
+        analysis: '用等价无穷小得到 1',
+        answerOrigin: 'ai',
+      },
+    ],
+  });
+
+  assert.equal(parsed.invalidReason, undefined);
+  assert.equal(parsed.questions.length, 5);
+
+  const [single, multiple, boolQ, fill, solution] = parsed.questions;
+  assert.equal(single.type, 'single');
+  assert.equal(single.number, '1');
+  assert.equal(single.score, 4);
+  assert.deepEqual(single.acceptedAnswers, []);
+  assert.equal(judge(single, 'B'), true);
+  assert.equal(judge(single, 'A'), false);
+
+  assert.equal(multiple.type, 'multiple');
+  assert.equal(judge(multiple, ['C', 'B']), true);
+  assert.equal(judge(multiple, ['B']), false);
+
+  assert.equal(boolQ.type, 'boolean');
+  assert.deepEqual(boolQ.options, [
+    { id: 'true', text: '正确' },
+    { id: 'false', text: '错误' },
+  ]);
+  assert.equal(judge(boolQ, 'true'), true);
+  assert.equal(judge(boolQ, 'false'), false);
+
+  assert.equal(fill.type, 'fill');
+  assert.equal(judge(fill, '8'), true);
+  assert.equal(judge(fill, '8.0'), true);
+  assert.equal(judge(fill, '9'), false);
+
+  assert.equal(solution.type, 'solution');
+  assert.equal(isScorable(solution), true);
+  assert.equal(judge(solution, '1'), null);
+  assert.equal(solution.answerOrigin, 'ai');
+});
+
+test('normalizeFinalExamQuestions fails closed on invalid payloads', () => {
+  assert.deepEqual(normalizeFinalExamQuestions({ id: 'p', parts: { paper: [] } }), { questions: [] });
+
+  const cases = [
+    { questions: [] },
+    { questions: [{ id: '__proto__', type: 'fill', stem: 'x', answer: '1' }] },
+    {
+      questions: [
+        { id: 'dup', type: 'fill', stem: 'x', answer: '1' },
+        { id: 'dup', type: 'fill', stem: 'y', answer: '2' },
+      ],
+    },
+    { questions: [{ id: 'q1', type: 'single', stem: '', options: ['a', 'b'], answer: 'A' }] },
+    { questions: [{ id: 'q1', type: 'single', stem: 'x', options: ['a', 'b'], answer: 'Z' }] },
+    { questions: [{ id: 'q1', type: 'multiple', stem: 'x', options: ['a', 'b'], answer: ['A', 'A'] }] },
+    { questions: [{ id: 'q1', type: 'fill', stem: 'x', answer: '   ' }] },
+    { questions: [{ id: 'q1', type: 'solution', stem: 'x', answer: '', analysis: '' }] },
+  ];
+
+  for (const payload of cases) {
+    const res = normalizeFinalExamQuestions(payload);
+    assert.deepEqual(res.questions, []);
+    assert.ok(res.invalidReason, `expected invalidReason for ${JSON.stringify(payload)}`);
+  }
+});
+
+test('finalExamInkId always satisfies backend worker INK_ID_RE', () => {
+  const INK_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
+  const samples = [
+    ['calculus-2025-2026-fall', 'q1'],
+    ['jnu-高数..2025', '第三题/../1'],
+    ['p'.repeat(90), 'q'.repeat(90)],
+  ];
+  for (const [paperId, qid] of samples) {
+    const id = finalExamInkId(paperId, qid);
+    assert.match(id, INK_ID_RE);
+    assert.equal(id.includes('..'), false);
+    assert.equal(id, finalExamInkId(paperId, qid));
+  }
+  assert.notEqual(
+    finalExamInkId('p'.repeat(90), 'a'.repeat(90)),
+    finalExamInkId('p'.repeat(90), 'b'.repeat(90)),
+  );
+});
+
+test('isolated final-exam progress store and summary calculation work with revision invalidation', () => {
+  const store = new Map();
+  const prevStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: key => (store.has(key) ? store.get(key) : null),
+    setItem: (key, val) => store.set(key, String(val)),
+    removeItem: key => store.delete(key),
+    clear: () => store.clear(),
+    key: i => [...store.keys()][i] ?? null,
+    get length() {
+      return store.size;
+    },
+  };
+
+  try {
+    const questions = normalizeFinalExamQuestions({
+      questions: [
+        { id: 'q1', type: 'fill', stem: '1', answer: '1', score: 4 },
+        { id: 'q2', type: 'fill', stem: '2', answer: '2', score: 6 },
+        { id: 'q3', type: 'fill', stem: '3', answer: '3', score: 10 },
+      ],
+    }).questions;
+
+    const responses = {
+      q1: { answer: '1', graded: true, correct: true },
+      q2: { answer: '0', graded: true, correct: false },
+    };
+
+    const summary = summarizeFinalExamProgress(questions, responses);
+    assert.equal(summary.total, 3);
+    assert.equal(summary.answered, 2);
+    assert.equal(summary.correct, 1);
+    assert.equal(summary.wrong, 1);
+    assert.equal(summary.unanswered, 1);
+    assert.equal(summary.accuracy, 50);
+    assert.deepEqual(summary.wrongIndices, [1]);
+    assert.deepEqual(summary.unansweredIndices, [2]);
+    assert.equal(summary.hasScores, true);
+    assert.equal(summary.earnedScore, 4);
+    assert.equal(summary.totalScore, 20);
+
+    assert.equal(
+      saveFinalExamProgress('paper-a', {
+        revision: 'rev1',
+        index: 5,
+        responses: { ...responses, stale: { answer: 'x', graded: true, correct: true } },
+        updatedAt: 100,
+      }),
+      true,
+    );
+    assert.ok(store.has(FINAL_EXAM_PROGRESS_STORAGE_KEY));
+
+    const loaded = loadFinalExamProgress('paper-a', 'rev1', ['q1', 'q2', 'q3']);
+    assert.equal(loaded?.index, 2);
+    assert.deepEqual(Object.keys(loaded?.responses ?? {}), ['q1', 'q2']);
+
+    // Stale revision is ignored
+    assert.equal(loadFinalExamProgress('paper-a', 'rev2', ['q1', 'q2', 'q3']), null);
+
+    // Clear removes paper entry
+    assert.equal(clearFinalExamProgress('paper-a'), true);
+    assert.equal(loadFinalExamProgress('paper-a', 'rev1', ['q1', 'q2', 'q3']), null);
+  } finally {
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
 });
