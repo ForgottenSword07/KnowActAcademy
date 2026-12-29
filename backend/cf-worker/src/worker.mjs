@@ -328,10 +328,27 @@ function scheduleBackground(ctx, promise) {
 
 async function deleteR2Keys(bucket, keys) {
   const list = keys.filter(Boolean);
-  if (!list.length) return;
-  if (typeof bucket.delete === 'function') {
-    await bucket.delete(list.length === 1 ? list[0] : list);
+  if (!list.length || typeof bucket.delete !== 'function') return;
+  for (let i = 0; i < list.length; i += 1000) {
+    const batch = list.slice(i, i + 1000);
+    await bucket.delete(batch.length === 1 ? batch[0] : batch);
   }
+}
+
+async function deleteR2Prefix(bucket, prefix) {
+  if (typeof bucket.list !== 'function') return 0;
+  let totalDeleted = 0;
+  let cursor;
+  do {
+    const listed = await bucket.list({ prefix, limit: 1000, cursor });
+    const keys = (listed.objects ?? []).map(obj => obj.key).filter(Boolean);
+    if (keys.length > 0) {
+      await deleteR2Keys(bucket, keys);
+      totalDeleted += keys.length;
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+  return totalDeleted;
 }
 
 export function createProgressHandler() {
@@ -422,6 +439,10 @@ export function createProgressHandler() {
       if (isInkRoute) {
         const inkPrefix = `ink/${tokenHash}/`;
         if (isInkList) {
+          if (method === 'DELETE') {
+            const deleted = await deleteR2Prefix(bucket, inkPrefix);
+            return jsonResponse(200, { ok: true, deleted }, headers);
+          }
           if (method !== 'GET') {
             return jsonResponse(405, { error: '方法不支持' }, headers);
           }
@@ -554,6 +575,7 @@ export function createProgressHandler() {
           return jsonResponse(428, { error: '缺少同步版本，请重新连接' }, headers);
         }
         const expected = Number(expectedHeader);
+        const inkPrefix = `ink/${tokenHash}/`;
         if (expected === 0) {
           const existing = await db
             .prepare('SELECT version FROM snapshots WHERE token_hash = ?')
@@ -569,7 +591,8 @@ export function createProgressHandler() {
               headers,
             );
           }
-          return jsonResponse(200, { version: 0, cleared: true, updatedAt: null }, headers);
+          const clearedInk = await deleteR2Prefix(bucket, inkPrefix);
+          return jsonResponse(200, { version: 0, cleared: true, clearedInk, updatedAt: null }, headers);
         }
 
         const batchRes = await db.batch([
@@ -608,7 +631,8 @@ export function createProgressHandler() {
         if (allDeletedKeys.length > 0) {
           scheduleBackground(ctx, deleteR2Keys(bucket, allDeletedKeys));
         }
-        return jsonResponse(200, { version: 0, cleared: true, updatedAt: null }, headers);
+        const clearedInk = await deleteR2Prefix(bucket, inkPrefix);
+        return jsonResponse(200, { version: 0, cleared: true, clearedInk, updatedAt: null }, headers);
       }
 
       if (method !== 'PUT') {

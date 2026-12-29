@@ -16,6 +16,7 @@ export interface SyncSessionState {
   remoteBankRevision: string | null;
   remoteAttempts: number | null;
   remoteExams: number | null;
+  remoteInkCount: number | null;
   hasRemotePayload: boolean;
   clearSupported: boolean;
   inkSyncSupported: boolean;
@@ -48,6 +49,7 @@ let state: SyncSessionState = {
   remoteBankRevision: null,
   remoteAttempts: null,
   remoteExams: null,
+  remoteInkCount: null,
   hasRemotePayload: false,
   clearSupported: false,
   inkSyncSupported: false,
@@ -115,6 +117,57 @@ export function useSyncState(): SyncSessionState {
   return snap;
 }
 
+async function probeRemoteInkCount(session: InkSyncSession | null): Promise<number | null> {
+  if (!session) return null;
+  try {
+    const res = await fetch(`${session.base}/v1/ink`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${session.secret}` },
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data?.items) ? data.items.length : null;
+  } catch {
+    return null;
+  }
+}
+
+async function clearRemoteInkDirect(session: InkSyncSession | null): Promise<void> {
+  if (!session) return;
+  const headers = { Authorization: `Bearer ${session.secret}` };
+  const common: RequestInit = {
+    headers,
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+  };
+  const bulkRes = await fetch(`${session.base}/v1/ink`, { ...common, method: 'DELETE' });
+  if (bulkRes.ok) return;
+  if (bulkRes.status === 405 || bulkRes.status === 404) {
+    const listRes = await fetch(`${session.base}/v1/ink`, { ...common, method: 'GET' });
+    if (!listRes.ok) return;
+    const data = await listRes.json().catch(() => ({}));
+    const items = Array.isArray(data?.items) ? data.items : [];
+    for (const item of items) {
+      if (typeof item?.questionId === 'string' && item.questionId) {
+        await fetch(`${session.base}/v1/ink/${encodeURIComponent(item.questionId)}`, {
+          ...common,
+          method: 'DELETE',
+        });
+      }
+    }
+  }
+}
+
+export function setRemoteInkCount(count: number | null): void {
+  setState({ remoteInkCount: count });
+}
+
 export async function connectSync(endpoint: string, secret: string): Promise<SyncSessionState> {
   setState({ busy: true, error: '' });
   try {
@@ -124,6 +177,8 @@ export async function connectSync(endpoint: string, secret: string): Promise<Syn
     activeInkSession =
       remote?.capabilities?.inkSync === true ? { base: client.base, secret: trimmedSecret } : null;
     applyRemoteSnapshot(remote, client.base);
+    const inkCount = await probeRemoteInkCount(activeInkSession);
+    setState({ remoteInkCount: inkCount });
     return state;
   } catch (err: any) {
     const message = err?.message || '连接同步服务器失败';
@@ -139,6 +194,8 @@ export async function refreshSync(): Promise<SyncSessionState> {
   try {
     const remote = await client.read();
     applyRemoteSnapshot(remote);
+    const inkCount = await probeRemoteInkCount(activeInkSession);
+    setState({ remoteInkCount: inkCount });
     return state;
   } catch (err: any) {
     const message = err?.message || '刷新云端状态失败';
@@ -253,13 +310,17 @@ export async function clearCloudProgress(expectedBase: string): Promise<{ mode: 
     }
 
     if (client.clearSupported) {
-      await client.clear();
+      const clearRes = await client.clear();
+      if (activeInkSession && typeof clearRes?.clearedInk !== 'number') {
+        await clearRemoteInkDirect(activeInkSession);
+      }
       setState({
         version: 0,
         remoteUpdatedAt: null,
         remoteBankRevision: null,
         remoteAttempts: null,
         remoteExams: null,
+        remoteInkCount: activeInkSession ? 0 : null,
         hasRemotePayload: false,
         error: '',
       });
@@ -280,12 +341,16 @@ export async function clearCloudProgress(expectedBase: string): Promise<{ mode: 
       bankRevision: bank.revision,
       state: blankState,
     });
+    if (activeInkSession) {
+      await clearRemoteInkDirect(activeInkSession);
+    }
     setState({
       version: result.version,
       remoteUpdatedAt: typeof result.updatedAt === 'number' ? result.updatedAt : Date.now(),
       remoteBankRevision: bank.revision,
       remoteAttempts: 0,
       remoteExams: 0,
+      remoteInkCount: activeInkSession ? 0 : null,
       hasRemotePayload: true,
       error: '',
     });
@@ -313,6 +378,7 @@ export function disconnectSync(): void {
     remoteBankRevision: null,
     remoteAttempts: null,
     remoteExams: null,
+    remoteInkCount: null,
     hasRemotePayload: false,
     clearSupported: false,
     inkSyncSupported: false,

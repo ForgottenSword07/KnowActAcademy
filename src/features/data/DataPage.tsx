@@ -7,7 +7,7 @@ import {
 } from '@/domain/bank';
 import { storageName, storageVersion } from '@/infra/storage';
 import { getApiBase } from '@/infra/app-base';
-import { countLocalInk } from '@/infra/ink-store';
+import { clearAllInk, countLocalInk } from '@/infra/ink-store';
 import { syncAllInk } from '@/infra/ink-sync';
 import { materializeBank } from '@/infra/question-content';
 import {
@@ -19,6 +19,7 @@ import {
   matchesSyncEndpointConfirmation,
   refreshSync,
   restoreProgressFromSync,
+  setRemoteInkCount,
   uploadProgressToSync,
   useSyncState,
 } from '@/infra/sync';
@@ -68,7 +69,14 @@ export default function DataPage() {
   const mistakeCount = Object.keys(state.mistakes ?? {}).length;
   const favoriteCount = (state.favorites?.length ?? 0) + (state.knowledgeFavorites?.length ?? 0);
   const readCount = state.knowledgeRead?.length ?? 0;
-  const hasRecords = attemptCount > 0 || examCount > 0 || mistakeCount > 0 || favoriteCount > 0 || readCount > 0;
+  const hasRecords =
+    attemptCount > 0 ||
+    examCount > 0 ||
+    mistakeCount > 0 ||
+    favoriteCount > 0 ||
+    readCount > 0 ||
+    localInkCount > 0;
+  const hasCloudData = sync.hasRemotePayload || (sync.remoteInkCount ?? 0) > 0;
 
   const handleClearRecords = async () => {
     setBusy(true);
@@ -82,8 +90,10 @@ export default function DataPage() {
         dailyGoal: state.dailyGoal ?? fresh.dailyGoal,
       };
       replaceBankAndState(bank, nextState);
+      await clearAllInk();
+      setLocalInkCount(0);
       setClearStep(0);
-      showToast('已清除本地学习记录');
+      showToast('已清除本地学习记录与手写笔记');
     } catch (err: any) {
       showToast(`清除失败：${err?.message || '未知错误'}`);
     } finally {
@@ -100,8 +110,8 @@ export default function DataPage() {
       setConfirmRestore(false);
       showToast(
         res.mode === 'delete'
-          ? '已彻底清除云端学习记录与历史快照（本地记录未受影响）'
-          : `已用空白快照覆盖云端最新记录（版本 v${res.version}，旧版自建后端历史需在服务端清理）`,
+          ? '已彻底清除云端学习记录、历史快照与手写笔记（本地记录未受影响）'
+          : `已覆盖云端最新记录并清除云端手写笔记（版本 v${res.version}，旧版自建后端历史需在服务端清理）`,
       );
     } catch (err: any) {
       showToast(err?.message || '清除云端记录失败');
@@ -156,6 +166,7 @@ export default function DataPage() {
       const report = await syncAllInk();
       const nextCount = await countLocalInk();
       setLocalInkCount(nextCount);
+      setRemoteInkCount(report.total);
       if (report.uploaded === 0 && report.downloaded === 0) {
         showToast(report.total ? `手写笔迹已与云端一致（共 ${report.total} 题）` : '本地与云端均暂无手写笔迹');
       } else {
@@ -405,7 +416,7 @@ export default function DataPage() {
         <div class="space-y-3">
           <div class="text-[14px] font-medium text-on-surface">1. 清除本地记录</div>
           <p class="text-[13px] text-on-surface-variant">
-            清空本机浏览器中的作答记录、模拟考试、错题本、收藏、笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照，建议操作前先导出备份。
+            清空本机浏览器中的作答记录、模拟考试、错题本、收藏、手写笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照或笔迹，建议操作前先导出备份。
           </p>
           <div>
             <Button
@@ -426,14 +437,14 @@ export default function DataPage() {
             {isCustomBackend && <Chip tone="warning">自定义 / 自建后端</Chip>}
           </div>
           <p class="text-[13px] text-on-surface-variant">
-            单独清空当前已连接同步服务器上的云端学习进度（不影响本机浏览器记录，也不会撤销个人同步密钥）。若使用自建后端，请务必核对实际连接的目标地址。
+            单独清空当前已连接同步服务器上的云端学习进度与云端手写笔记（不影响本机浏览器记录，也不会撤销个人同步密钥）。若使用自建后端，请务必核对实际连接的目标地址。
           </p>
           {sync.connected && (
             <div class="rounded-[var(--radius-sm)] bg-surface-container-low px-3 py-2 text-[12px] text-on-surface-variant">
               当前目标后端：<span class="font-mono text-on-surface break-all">{sync.base}</span>
-              {sync.hasRemotePayload && (
+              {hasCloudData && (
                 <span class="ml-2">
-                  （{sync.clearSupported ? '支持彻底清除含历史快照' : '旧版后端：将覆盖为空白快照'}）
+                  （{sync.clearSupported ? '支持彻底清除含历史快照与云端笔迹' : '旧版后端：将覆盖为空白快照并清理云端笔迹'}）
                 </span>
               )}
             </div>
@@ -443,7 +454,7 @@ export default function DataPage() {
               variant="tonal"
               tone="danger"
               icon="trash"
-              disabled={busy || sync.busy || !sync.connected || !sync.hasRemotePayload}
+              disabled={busy || sync.busy || !sync.connected || !hasCloudData}
               onClick={() => {
                 setCloudConfirmInput('');
                 setCloudClearStep(1);
@@ -451,7 +462,7 @@ export default function DataPage() {
             >
               {!sync.connected
                 ? '请先连接同步服务器'
-                : sync.hasRemotePayload
+                : hasCloudData
                   ? '清除云端学习记录'
                   : '云端暂无可清除记录'}
             </Button>
@@ -474,6 +485,7 @@ export default function DataPage() {
             <div>模拟考试：<strong class="text-on-surface">{examCount}</strong> 场</div>
             <div>错题记录：<strong class="text-on-surface">{mistakeCount}</strong> 道</div>
             <div>收藏 / 已读：<strong class="text-on-surface">{favoriteCount}</strong> / <strong class="text-on-surface">{readCount}</strong></div>
+            <div class="col-span-2">手写笔记：<strong class="text-on-surface">{localInkCount}</strong> 题</div>
           </div>
           <p class="text-[12px] text-on-surface-variant">
             主题、字号、每日目标等偏好设置会保留；如果尚未备份，请先关闭此弹窗并导出进度备份。
@@ -533,12 +545,17 @@ export default function DataPage() {
               云端状态：<strong class="text-on-surface">v{sync.version ?? 0}</strong> · 作答{' '}
               <strong class="text-on-surface">{sync.remoteAttempts ?? 0}</strong> 题 / 考试{' '}
               <strong class="text-on-surface">{sync.remoteExams ?? 0}</strong> 场
+              {sync.inkSyncSupported && (
+                <>
+                  {' '}· 手写笔记 <strong class="text-on-surface">{sync.remoteInkCount ?? 0}</strong> 题
+                </>
+              )}
             </div>
             <div class="text-[12px] text-on-surface-variant">
               清除方式：
               {sync.clearSupported
-                ? '调用 DELETE /v1/progress，彻底删除云端当前快照与历史快照并归零至 v0。'
-                : '当前后端为旧版本（不支持原生 DELETE 接口），将上传一份空白进度覆盖云端最新快照。'}
+                ? '调用 DELETE /v1/progress，彻底删除云端当前快照、历史快照与全部云端手写笔记并归零至 v0。'
+                : '当前后端为旧版本（不支持原生 DELETE 接口），将上传空白进度覆盖云端最新快照，并清理云端手写笔记。'}
             </div>
           </div>
           <p class="text-[12px] text-on-surface-variant">

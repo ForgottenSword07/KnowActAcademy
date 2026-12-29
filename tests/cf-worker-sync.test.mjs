@@ -689,11 +689,66 @@ test('CF Worker & dist/sync.mjs: DELETE /v1/progress clears snapshot, history, a
   );
   assert.equal(missingMatchDel.status, 428);
 
-  // Valid clear via sync client resets version to 0, removes A's snapshot + history + R2 objects, preserves B
+  // Valid clear via sync client resets version to 0, removes A's snapshot + history + R2 objects + ink, preserves B
+  const inkDocA = {
+    format: 'zhixing.ink.v1',
+    questionId: 'q-ink-a',
+    width: 720,
+    height: 300,
+    updatedAt: 1700000001000,
+    strokes: [{ points: [[1, 2, 0.5]], size: 2.5, hasPressure: false }],
+  };
+  const inkDocB = { ...inkDocA, questionId: 'q-ink-b' };
+  const putInkA = await handler(
+    new Request('https://sync.example.com/v1/ink/q-ink-a', {
+      method: 'PUT',
+      headers: { Origin: 'https://study.example.com', Authorization: `Bearer ${tokenA}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(inkDocA),
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(putInkA.status, 200);
+  const putInkB = await handler(
+    new Request('https://sync.example.com/v1/ink/q-ink-b', {
+      method: 'PUT',
+      headers: { Origin: 'https://study.example.com', Authorization: `Bearer ${tokenB}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(inkDocB),
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(putInkB.status, 200);
+  assert.equal(env.PROGRESS_BUCKET.objects.size, 5);
+
   const cleared = await clientA.clear();
   await ctx.flush();
   assert.equal(cleared.version, 0);
+  assert.equal(cleared.clearedInk, 1);
   assert.equal(clientA.version, 0);
+  // Only User B's 1 snapshot + 1 ink remain
+  assert.equal(env.PROGRESS_BUCKET.objects.size, 2);
+
+  const inkListA = await handler(
+    new Request('https://sync.example.com/v1/ink', {
+      headers: { Origin: 'https://study.example.com', Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal((await inkListA.json()).items.length, 0);
+
+  // Bulk DELETE /v1/ink clears B's ink without touching B's progress snapshot
+  const bulkDelB = await handler(
+    new Request('https://sync.example.com/v1/ink', {
+      method: 'DELETE',
+      headers: { Origin: 'https://study.example.com', Authorization: `Bearer ${tokenB}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(bulkDelB.status, 200);
+  assert.equal((await bulkDelB.json()).deleted, 1);
   assert.equal(env.PROGRESS_BUCKET.objects.size, 1);
 
   const afterRead = await clientA.read();

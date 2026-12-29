@@ -124,3 +124,17 @@ export async function deleteInk(questionId: string): Promise<void> {
     // ignore
   }
 }
+
+export async function clearAllInk(): Promise<void> {
+  try {
+    const db = await openInkDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
+  }
+}

@@ -106,6 +106,24 @@ export async function listCloudInk(): Promise<CloudInkSummary[]> {
   return Array.isArray(data?.items) ? (data.items as CloudInkSummary[]) : [];
 }
 
+export async function clearAllCloudInk(): Promise<number> {
+  if (!getInkSyncSession()) return 0;
+  const res = await inkFetch('/v1/ink', { method: 'DELETE' });
+  if (res.ok) {
+    const data = await res.json().catch(() => ({}));
+    return Number(data?.deleted ?? 0);
+  }
+  if (res.status === 405 || res.status === 404) {
+    const items = await listCloudInk();
+    for (const item of items) {
+      await deleteCloudInk(item.questionId);
+    }
+    return items.length;
+  }
+  const data = await res.json().catch(() => ({}));
+  throw new Error(data?.error || `清除云端手写笔迹失败（${res.status}）`);
+}
+
 /**
  * Bidirectional incremental sync between local IndexedDB and cloud R2 `/v1/ink`.
  * Conflict policy: newer `updatedAt` wins per questionId.

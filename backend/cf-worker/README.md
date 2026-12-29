@@ -20,6 +20,7 @@
 - **能力探测与向后兼容**：`GET /v1/progress` 在 `capabilities` 中返回 `inkSync: true` 与 `maxInkBytes: 2097152`；连接不支持该能力的旧后端时，前端自动降级为仅本地保存。
 - **接口清单**（单题上限 `2 MiB`，支持 `Content-Encoding: gzip`，严格校验 `questionId` 禁止路径穿越）：
   - `GET /v1/ink`：列举当前用户的云端笔迹索引（`{ format: "zhixing.ink.v1", items: [{ questionId, updatedAt, sizeBytes, strokeCount }] }`）
+  - `DELETE /v1/ink`：批量删除当前用户的全部云端手写笔迹（`DELETE /v1/progress` 清除云端记录时也会一并清理该前缀下的笔迹对象）
   - `GET /v1/ink/:questionId`：读取单题笔迹 JSON（无记录返回 `404`）
   - `PUT /v1/ink/:questionId`：上传单题 `zhixing.ink.v1` 笔迹（`Content-Type: application/json`）
   - `DELETE /v1/ink/:questionId`：删除单题云端笔迹
