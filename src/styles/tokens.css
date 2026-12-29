@@ -445,3 +445,22 @@ dialog.md-dialog {
 dialog.md-dialog::backdrop {
   background: var(--md-scrim);
 }
+
+/* Subtle scrollbar for desktop sidebar navigation */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-outline-variant) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--md-outline-variant);
+  border-radius: 9999px;
+}

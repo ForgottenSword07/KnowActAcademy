@@ -107,7 +107,9 @@ export function AppShell({
         <nav
           id="desktop-sidebar-nav"
           aria-label="主导航"
-          class={`flex-1 overflow-y-auto ${sidebarCollapsed ? 'space-y-3' : 'space-y-5'}`}
+          class={`flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll ${
+            sidebarCollapsed ? 'space-y-3' : 'space-y-5'
+          }`}
         >
           {groups.map((group, groupIdx) => {
             const items = navFeaturesByGroup(group);
@@ -137,7 +139,7 @@ export function AppShell({
                           title={sidebarCollapsed ? feature.title : undefined}
                           class={`md-nav-indicator ${
                             sidebarCollapsed
-                              ? 'relative mx-auto flex h-10 w-12 items-center justify-center rounded-full'
+                              ? 'relative mx-auto flex h-10 w-10 items-center justify-center rounded-full'
                               : 'flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[14px] font-medium'
                           } ${
                             selected
