@@ -3,6 +3,7 @@ import { emptyBank, emptyState, stats } from '@/domain/bank';
 import { openStorage, saveStorage, onStorageConflict, storageConflicted, StorageConflictError } from '@/infra/storage';
 import { applyPreferences } from '@/infra/preferences';
 import { createOfflineManager, type OfflineState } from '@/infra/offline-client';
+import { loadAppConfig } from '@/infra/app-base';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
 
@@ -198,6 +199,7 @@ export async function bootstrapApp(): Promise<void> {
   }
 
   try {
+    await loadAppConfig();
     const loaded = await openStorage();
     const resolvedTheme = applyPreferences(loaded.state);
     const activeSubjectId = loaded.bank?.subjects?.some((s: any) => s.id === current.activeSubjectId)

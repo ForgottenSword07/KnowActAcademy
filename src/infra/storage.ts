@@ -1,4 +1,4 @@
-import { storageName } from './app-base';
+import { storageName, resolveAssetURL } from './app-base';
 export { storageName };
 import { fetchJSON } from './resources';
 import { emptyBank, emptyState, upgradeBundledBank } from '@legacy/core.mjs';
@@ -117,7 +117,7 @@ async function readSnapshot(connection: IDBDatabase, includeBank = true): Promis
 }
 
 async function fetchCatalog(catalog: any) {
-  if (!catalog) return fetchJSON('./data/bank.json', { timeout: 45000 });
+  if (!catalog) return fetchJSON(resolveAssetURL('./data/bank.json'), { timeout: 45000 });
   const url = './' + catalog.path;
   if (catalog.gzip && typeof DecompressionStream === 'function') {
     try {

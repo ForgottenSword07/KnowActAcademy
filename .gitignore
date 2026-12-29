@@ -2,6 +2,7 @@ node_modules/
 _site/
 .build/
 .vite-dist/
+/assets/
 .cache/
 .venv/
 artifacts/

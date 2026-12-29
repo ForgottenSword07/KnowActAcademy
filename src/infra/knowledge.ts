@@ -1,5 +1,5 @@
 import { fetchJSON } from './resources';
-import { appBaseURL } from './app-base';
+import { resolveAssetURL } from './app-base';
 
 export interface KnowledgeSource {
   id: string;
@@ -68,7 +68,6 @@ export function buildKnowledgeGroups(bundle: KnowledgeBundle): KnowledgeGroup[] 
 }
 
 export function knowledgeSourceHref(source: KnowledgeSource, page?: number): string {
-  const base = appBaseURL();
   const rel = `./knowledge-source/${encodeURIComponent(source.id)}.${source.type}${source.type === 'pdf' ? `#page=${page || 1}` : ''}`;
-  return new URL(rel, base).href;
+  return resolveAssetURL(rel);
 }

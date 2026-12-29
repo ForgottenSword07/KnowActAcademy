@@ -1,5 +1,6 @@
 import { normalizeBank, getBankIndex } from '@legacy/core.mjs';
 import { fetchJSON } from './resources';
+import { resolveAssetURL } from './app-base';
 import { loadNativeFigure, nativeFigureID, nativeFigureChunk, questionImageURL } from './assets';
 
 const caches = new WeakMap<object, { chunks: Map<string, Promise<Map<string, any>>>; questions: Map<string, any> }>();
@@ -97,7 +98,7 @@ export async function materializeBank(bank: any): Promise<any> {
     fullLoads.set(
       bank,
       (async () => {
-        const raw = await fetchJSON('./data/bank.json', { timeout: 45000 });
+        const raw = await fetchJSON(resolveAssetURL('./data/bank.json'), { timeout: 45000 });
         if (raw.revision !== bank.revision || raw.questions?.length !== bank.questions.length) {
           throw new Error('完整题库版本已变化，请刷新网站后重新导出');
         }

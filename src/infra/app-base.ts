@@ -21,3 +21,55 @@ export function resolveAppURL(relativePath: string): string {
 
 export const storageName = 'zhixing-study:' + appBaseURL().pathname;
 export const uiPrefsStorageKey = 'zhixing-ui:' + appBaseURL().pathname;
+
+let assetsBase = normalizeAssetsBase(
+  typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_ASSETS_BASE as string | undefined) : '',
+);
+
+function normalizeAssetsBase(raw?: string): string {
+  if (!raw || typeof raw !== 'string') return '';
+  return raw.trim().replace(/\/+$/, '');
+}
+
+/**
+ * Configure the external object-storage base URL (e.g. Cloudflare R2 custom domain).
+ * When empty, asset URLs resolve relative to `appBaseURL()` for local/same-origin use.
+ */
+export function setAssetsBase(raw?: string): void {
+  assetsBase = normalizeAssetsBase(raw);
+}
+
+export function getAssetsBase(): string {
+  return assetsBase;
+}
+
+/**
+ * Resolve a decoupled heavy asset path (`cet-content/`, `cet-papers/`,
+ * `final-exam-source/`, `knowledge-source/`, `data/bank.json`).
+ */
+export function resolveAssetURL(relativePath: string): string {
+  if (/^https?:\/\//i.test(relativePath)) return relativePath;
+  const clean = relativePath.replace(/^\.\//, '').replace(/^\/+/, '');
+  return assetsBase ? `${assetsBase}/${clean}` : resolveAppURL('./' + clean);
+}
+
+let configPromise: Promise<{ apiBase?: string; assetsBase?: string }> | null = null;
+
+/**
+ * Load runtime `./config.json` once and apply `assetsBase` when present.
+ * An explicit build-time `VITE_ASSETS_BASE` stays authoritative only if config omits it.
+ */
+export function loadAppConfig(): Promise<{ apiBase?: string; assetsBase?: string }> {
+  if (!configPromise) {
+    configPromise = fetch(resolveAppURL('./config.json'), { cache: 'no-cache' })
+      .then(res => (res.ok ? res.json() : {}))
+      .then((cfg: any) => {
+        if (cfg && typeof cfg.assetsBase === 'string' && cfg.assetsBase.trim()) {
+          setAssetsBase(cfg.assetsBase);
+        }
+        return cfg ?? {};
+      })
+      .catch(() => ({}));
+  }
+  return configPromise;
+}

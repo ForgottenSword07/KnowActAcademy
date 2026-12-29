@@ -133,13 +133,14 @@ def publish_exam_sources(root, site, workers):
     return statistics
 
 
-def verify_exam_sources(root, site):
+def verify_exam_sources(root, site, source_root=None):
     statistics = check_transcriptions(root, site)
+    asset_site = source_root if source_root is not None else site
     for identity, source in load_exam_sources(root).items():
-        content = (site / 'final-exam-source' / f'{identity}.pdf').read_bytes()
+        content = (asset_site / 'final-exam-source' / f'{identity}.pdf').read_bytes()
         if sha256(content).hexdigest() != source['sha256']:
             raise ValueError('发布的期末真题 PDF 与原件不符：' + source['path'])
         for number in range(1, source['pages'] + 1):
-            with Image.open(site / 'final-exam-source' / identity / f'{number}.webp') as image:
+            with Image.open(asset_site / 'final-exam-source' / identity / f'{number}.webp') as image:
                 image.verify()
     return statistics

@@ -1,4 +1,5 @@
 """Verify the complete static output, including every image reference and original."""
+import argparse
 import gzip
 import hashlib
 import base64
@@ -17,15 +18,39 @@ from course_packs import compose_bank, verify_pack_assets
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def verify():
+EXTERNAL_ASSETS = (
+    'cet-content',
+    'final-exam-source',
+    'cet-papers',
+    'knowledge-source',
+    'data/bank.json',
+)
+CF_PAGES_MAX_FILE_BYTES = 25 * 1024 * 1024
+
+
+def is_external(rel: Path | str) -> bool:
+    posix = Path(rel).as_posix()
+    return any(posix == item or posix.startswith(item + '/') for item in EXTERNAL_ASSETS)
+
+
+def verify(assets_root: Path | None = None):
     verify_sources(ROOT)
     site = ROOT / '_site'
+    ext_root = Path(assets_root).resolve() if assets_root is not None else None
+    def locate(rel: Path | str) -> Path:
+        return (ext_root / rel) if (ext_root is not None and is_external(rel)) else (site / rel)
     bank = json.loads((ROOT / 'dist/data/bank.json').read_text())
     merged_bank, packs_summary = compose_bank(bank, ROOT)
     index = json.loads((ROOT / 'data/render-index.json').read_text())
     knowledge = json.loads((ROOT / 'data/knowledge-sources.json').read_text())
     report = json.loads((site / 'build-manifest.json').read_text())
-    published = (site / 'data/bank.json').read_bytes()
+    if ext_root is not None:
+        for item in EXTERNAL_ASSETS:
+            assert not (site / item).exists(), f'拆分模式下主站不应包含外迁资产：{item}'
+        oversized = [p.relative_to(site).as_posix() for p in site.rglob('*')
+                     if p.is_file() and p.stat().st_size > CF_PAGES_MAX_FILE_BYTES]
+        assert not oversized, f'主站存在超过 25 MiB 的单文件：{oversized}'
+    published = locate('data/bank.json').read_bytes()
     assert json.loads(published) == merged_bank, '完整导出题库与合并题库不一致'
     assert report['bankSha256'] == hashlib.sha256(published).hexdigest()
     generated = {ROOT / 'dist/data/manifest.json', ROOT / 'dist/data/bank.json'}
@@ -38,7 +63,7 @@ def verify():
         if vite_mode and len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name != 'sw.js':
             continue
         if source.is_file() and source.name not in {'.DS_Store', 'Thumbs.db'} and not (source.parent.name == 'question-figures' and source.suffix == '.json') and source not in generated:
-            assert source.read_bytes() == (site / rel).read_bytes(), source
+            assert source.read_bytes() == locate(rel).read_bytes(), source
     if vite_mode:
         assert report.get('webFiles'), 'Vite 构建产物列表为空'
         for name in report['webFiles']:
@@ -46,13 +71,13 @@ def verify():
             assert target.is_file() and target.stat().st_size > 0, f'Vite 前端文件缺失：{name}'
         for forbidden in legacy_excluded:
             assert not (site / forbidden).exists(), f'Vite 站点不应包含旧前端文件：{forbidden}'
-    cet = json.loads((site / 'cet-content/catalog.json').read_text())
+    cet = json.loads(locate('cet-content/catalog.json').read_text())
     assert cet and len({entry['source'] for entry in cet}) == len(cet)
     for directory in ('cet-content', 'cet-papers'):
         assert all(path.suffix in {'.json', '.mp3', '.m4a'}
-                   for path in (site / directory).rglob('*') if path.is_file())
+                   for path in locate(directory).rglob('*') if path.is_file())
     for entry in cet:
-        asset = site / (entry.get('text') or entry['audio'])
+        asset = locate(Path(entry.get('text') or entry['audio']))
         assert asset.is_file() and asset.stat().st_size, entry['name']
         if 'text' in entry:
             assert re.fullmatch(r'\./cet-content/[a-f0-9]{20}\.json', entry['text']), entry['name']
@@ -166,10 +191,10 @@ def verify():
         with Image.open(io.BytesIO(base64.b64decode(source.split(',', 1)[1], validate=True))) as bitmap:bitmap.verify()
     assert report.get('figures', 0) == len(figures) + len(chunk_figures)
     for source in knowledge['sources']:
-        assert hashlib.sha256((site / 'knowledge-source' / f"{source['id']}.{source['type']}").read_bytes()).hexdigest() == source['sha256']
+        assert hashlib.sha256(locate(f"knowledge-source/{source['id']}.{source['type']}").read_bytes()).hexdigest() == source['sha256']
     pack_asset_count = verify_pack_assets(ROOT, site)
     assert report.get('coursePackAssets', 0) == pack_asset_count
-    assert report['finalExams'] == verify_exam_sources(ROOT, site)
+    assert report['finalExams'] == verify_exam_sources(ROOT, site, source_root=ext_root)
     assert report['images'] == len(actual)
     assert report['questions'] == len(merged_bank['questions'])
     assert not (site / 'backend').exists()
@@ -192,4 +217,7 @@ def verify():
 
 
 if __name__ == '__main__':
-    verify()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--assets-root', type=Path, default=None, help='Directory containing decoupled external assets (e.g. .r2-dist)')
+    args = parser.parse_args()
+    verify(args.assets_root)

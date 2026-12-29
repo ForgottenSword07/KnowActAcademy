@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { formatCetPage } from '@legacy/cet-format.mjs';
-import { resolveAppURL } from '@/infra/app-base';
+import { resolveAssetURL } from '@/infra/app-base';
 import { fetchJSON } from '@/infra/resources';
 import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
 import './cet-reader.css';
@@ -50,7 +50,7 @@ export default function CetPage() {
   const hasFormatted = useMemo(() => formattedPages.some(Boolean), [formattedPages]);
 
   useEffect(() => {
-    fetchJSON<CetEntry[]>('./cet-content/catalog.json', { timeout: 20000 })
+    fetchJSON<CetEntry[]>(resolveAssetURL('./cet-content/catalog.json'), { timeout: 20000 })
       .then(data => setCatalog(Array.isArray(data) ? data : []))
       .catch((err: any) => setError(err?.message || '无法加载四六级资源目录'))
       .finally(() => setLoading(false));
@@ -78,7 +78,7 @@ export default function CetPage() {
     if (entry.text) {
       setReadingLoading(true);
       try {
-        const res = await fetchJSON<CetPageData[]>(entry.text, { timeout: 20000 });
+        const res = await fetchJSON<CetPageData[]>(resolveAssetURL(entry.text), { timeout: 20000 });
         setPages(Array.isArray(res) ? res : []);
       } catch {
         setPages([{ text: '无法加载正文内容，请重试或查看来源链接。' }]);
@@ -118,7 +118,7 @@ export default function CetPage() {
             <audio
               controls
               preload="metadata"
-              src={resolveAppURL(activeEntry.audio)}
+              src={resolveAssetURL(activeEntry.audio)}
               class="w-full"
             >
               当前浏览器不支持音频播放。

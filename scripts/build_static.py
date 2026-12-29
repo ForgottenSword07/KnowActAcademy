@@ -71,7 +71,50 @@ def is_legacy_root_frontend(path: Path, dist_root: Path) -> bool:
     return len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name != 'sw.js'
 
 
-def build(workers=4, web_dist=None):
+EXTERNAL_ASSETS = (
+    'cet-content',
+    'final-exam-source',
+    'cet-papers',
+    'knowledge-source',
+    'data/bank.json',
+)
+CF_PAGES_MAX_FILE_BYTES = 25 * 1024 * 1024
+
+
+def move_external_assets(staging: Path, assets_dir: Path) -> dict:
+    if assets_dir.exists():
+        shutil.rmtree(assets_dir)
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    moved_files = 0
+    moved_bytes = 0
+    for rel in EXTERNAL_ASSETS:
+        src = staging / rel
+        if not src.exists():
+            continue
+        dst = assets_dir / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            for f in src.rglob('*'):
+                if f.is_file():
+                    moved_files += 1
+                    moved_bytes += f.stat().st_size
+            shutil.move(str(src), str(dst))
+        else:
+            moved_files += 1
+            moved_bytes += src.stat().st_size
+            shutil.move(str(src), str(dst))
+    oversized = [
+        (p.relative_to(staging).as_posix(), p.stat().st_size)
+        for p in staging.rglob('*')
+        if p.is_file() and p.stat().st_size > CF_PAGES_MAX_FILE_BYTES
+    ]
+    if oversized:
+        details = ', '.join(f'{name} ({size} B)' for name, size in oversized)
+        raise ValueError(f'主站仍存在超过 25 MiB 的单文件：{details}')
+    return {'files': moved_files, 'bytes': moved_bytes, 'paths': list(EXTERNAL_ASSETS)}
+
+
+def build(workers=4, web_dist=None, split_assets=None):
     verify_audit_snapshot()
     verify_transcription_audit(check=True)
     verify_independent_recompute(check=True)
@@ -199,6 +242,10 @@ def build(workers=4, web_dist=None):
     final_exams = publish_exam_sources(ROOT, staging, workers)
     (staging / '.nojekyll').touch()
     write_offline_manifest(staging, merged_bank, catalog)
+    bank_sha256 = sha256(staging / 'data/bank.json')
+    external_report = None
+    if split_assets is not None:
+        external_report = move_external_assets(staging, Path(split_assets).resolve())
     total = sum(p.stat().st_size for p in staging.rglob('*') if p.is_file())
     if total > 900 * 1024 * 1024:
         raise ValueError('静态网站超过 900 MiB，请拆分原始资料托管后再部署')
@@ -214,9 +261,10 @@ def build(workers=4, web_dist=None):
               **packed,
               'figures': packed['figures'] + len(list((staging / 'question-figures').glob('*.webp'))),
               'knowledgeSources': len(registry['sources']), 'finalExams': final_exams, 'bytes': total,
-              'bankSha256': sha256(staging / 'data/bank.json'),
+              'bankSha256': bank_sha256,
               'knowledgeSha256': sha256(ROOT / 'dist/data/knowledge.json'),
-              **({'frontend': 'vite', 'webFiles': web_files} if web_dist is not None else {})}
+              **({'frontend': 'vite', 'webFiles': web_files} if web_dist is not None else {}),
+              **({'externalAssets': external_report} if external_report is not None else {})}
     (staging / 'build-manifest.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
     if destination.exists():
         destination.replace(previous)
@@ -235,7 +283,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument('--web-dist', type=Path, default=None, help='Overlay a Vite build directory onto the static site')
+    parser.add_argument('--split-assets', type=Path, default=None, help='Move decoupled heavy assets into a separate directory for object storage (e.g. R2)')
     args = parser.parse_args()
     if not 1 <= args.workers <= 16:
         parser.error('--workers must be between 1 and 16')
-    build(args.workers, args.web_dist)
+    build(args.workers, args.web_dist, args.split_assets)
