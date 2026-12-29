@@ -102,6 +102,6 @@ Full details: [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
 
 - Keep [README.md](README.md) and [README.en.md](README.en.md) in sync whenever user-facing features, counts, or links change.
 - Preserve acknowledgments to original author **PilotMiku** (`PilotMiku/KnowActAcademy`), `neumath`, `neu 小站`, and `la-dsl` MIT license.
-- Append a dated entry at the top of [docs/REVIEW.md](docs/REVIEW.md) after each completed round of feature or data work.
+- Append a dated entry at the top of [docs/REVIEW.md](docs/REVIEW.md) **only for milestone changes** (cross-module features, architecture/storage/sync changes, course-pack imports, or data-metric/policy shifts with verification baselines); leave routine fixes, copy tweaks, and single-commit UI adjustments to Git commit history.
 - Regenerate generated reports (e.g. `docs/QUESTION_COUNTS.md`) via scripts instead of editing by hand.
 - See [docs/README.md](docs/README.md) for the full documentation index.

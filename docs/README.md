@@ -9,7 +9,7 @@
 | 题库与资料扩充 | [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md) | 扩充新学科题库（课程包）、学习资料、历年期末真题、四六级资料、数学编辑层、R2 发布与 [AI Agent Skills 配置](CONTENT_EXPANSION.md#7-ai-agent-skills-配置与维护说明) |
 | 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、了解 Vite 新版前端与 Cloudflare 拆分部署 |
 | 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 普通化学课程包现状与课程包构建细节 |
-| 开发记录 | [REVIEW.md](REVIEW.md) | 按日期倒序的功能、修复与验证记录；每轮改动后在顶部追加 |
+| 开发记录 | [REVIEW.md](REVIEW.md) | 里程碑/架构级变更与验证基线（常规小改动看 `git log`）；旧版前端历史见 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md) |
 | 题库来源 | [题库转写说明.md](题库转写说明.md) | 了解 137 份 PDF 与 182 份 HTML 如何合并为 8,425 题 |
 | 题量 | [QUESTION_COUNTS.md](QUESTION_COUNTS.md) | 由 `scripts/count_questions.py` 生成，只统计数学主库 |
 | 难度 | [QUESTION_DIFFICULTY.md](QUESTION_DIFFICULTY.md) | 五星标准与 `scripts/question_difficulty.py` |
@@ -57,7 +57,7 @@ npm run test:browser       # 仅覆盖旧版前端
 
 ## 文档维护约定
 
-1. 每轮功能或数据改动在 [REVIEW.md](REVIEW.md) 顶部追加一节：日期、做了什么、口径变化、验证结果。
+1. 仅在**里程碑级改动**（跨模块新特性、架构/存储/同步变更、课程包或数据口径变动）时在 [REVIEW.md](REVIEW.md) 顶部追加一节：日期、核心决策/口径变化与验证基线；日常小修、文案与单 commit UI 微调直接以 Git 提交记录为准。
 2. 题量、可评分数等数字变化时，同步更新 README.md、README.en.md 与对应生成报告；生成报告应通过脚本重新生成，不要手改。
 3. 交接文档可先放在 `tmp/`，交接完成后把长期有效的内容并入 `docs/`，再删除临时文件。
 4. 中英文 README 内容需保持一致；README 面向学习者，实现细节放在 `docs/`。
