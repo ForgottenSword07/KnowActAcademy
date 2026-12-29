@@ -671,7 +671,7 @@ export async function callAi(
       }
       const geminiTip =
         target.provider.apiType === 'gemini' && !target.provider.geminiKeyInQuery
-          ? ' 若使用 Gemini 中转遇到预检拦截，可在 AI 助教配置中开启「通过查询参数传递 Key」。'
+          ? ' 若使用 Gemini 中转遇到预检拦截，可在 AI设置 中开启「通过查询参数传递 Key」。'
           : '';
       throw new AiClientError(
         'cors_or_network',

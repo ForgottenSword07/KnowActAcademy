@@ -10,7 +10,7 @@
   - **四档视觉路由与硬门禁**：纯文本直走主模型；含题干/选项/解析插图或手写笔迹时，优先主模型 `vision` 多模态直通，其次走独立 `ocrModel` 两段式转写（内存缓存 + 折叠核对），两者皆无时硬拦截并引导前往偏好设置，严禁静默丢图；所有图片与手写草稿均经离屏 Canvas 铺白底裁边压缩（长边 ≤ 1280px、单次上限 6 张）。
   - **四大模式 + 统一多轮追问**：`hint`（L1/L2/L3 渐进提示，硬边界禁传答案/解析）、`grade`（`solution` 批改与 `fill` 等价复判 JSON 容错解析、联动原有自评落库）、`explain`（错题深度解析）、`deepen`（答对后严谨性核查 / 速解 / 变式与「拿不准」复盘），动态注入 `answerOrigin === 'ai'`（化学包）与 `analysisMissing` 补丁，追问保留首轮锚点 + 滑动窗口裁剪且默认不重发历史图片。
 - **界面接入与 XSS 防护**（`src/features/ai-settings/`、`HandwritingPad.tsx`、`AiAssistantPanel.tsx`、`PracticePage.tsx`、`ReviewPage.tsx`）：
-  - AI 配置独立为侧栏「系统」分组下的 `#/ai-settings`（`AiSettingsPage.tsx`，偏好设置页保持纯粹），提供 Chatbox 风格供应商注册表（预置 OpenAI / Google Gemini + 自定义供应商与快捷模板）、模型能力标记、拉取模型列表、连接测试与 7 档思考强度配置（`default` / `off` / `minimal` / `low` / `medium` / `high` / `xhigh`，自动区分 Gemini 3/4 `thinkingLevel`、Gemini 2.5 `thinkingBudget` 与 OpenAI `reasoning_effort`，并支持 400 自动降级与思考 token 预算扩展）。
+  - AI 配置独立为侧栏「系统」分组下的 `#/ai-settings`（「AI设置」，`AiSettingsPage.tsx`，偏好设置页保持纯粹），提供 Chatbox 风格供应商注册表（预置 OpenAI / Google Gemini + 自定义供应商与快捷模板）、模型能力标记、拉取模型列表、连接测试与 7 档思考强度配置（`default` / `off` / `minimal` / `low` / `medium` / `high` / `xhigh`，自动区分 Gemini 3/4 `thinkingLevel`、Gemini 2.5 `thinkingBudget` 与 OpenAI `reasoning_effort`，并支持 400 自动降级与思考 token 预算扩展）。
   - 刷题页按状态提供「给点提示」「AI 批改 / 等价复判」「AI 错题解析」「AI 详解 / 追问」入口，并在刷题页与 `AiAssistantPanel` 内均可实时切换模型与思考强度；错题页（`#/review`）支持点击「AI 解析」直接弹窗打开懒加载的 `AiAssistantPanel`；手写板抽离 `renderInkToDataUrl` 白底裁边导出。
   - AI 文本严禁写入 `innerHTML`，纯文本走 Preact 节点，公式片段仅经 `katex.renderToString(..., { trust: false })` 渲染。
 

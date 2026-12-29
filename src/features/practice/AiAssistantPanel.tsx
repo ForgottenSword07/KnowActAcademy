@@ -1011,7 +1011,7 @@ export default function AiAssistantPanel({
                 >
                   重新生成
                 </Button>
-                <Button variant="text" size="sm" onClick={handleClearThread}>
+                <Button variant="text" size="sm" icon="delete" onClick={handleClearThread}>
                   清空对话
                 </Button>
               </>
@@ -1095,7 +1095,7 @@ export default function AiAssistantPanel({
           </div>
           <div>
             <Button variant="filled" size="sm" icon="tune" onClick={onNavigateSettings}>
-              前往 AI 助教配置
+              前往 AI设置
             </Button>
           </div>
         </div>

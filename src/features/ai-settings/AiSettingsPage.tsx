@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
 import {
   AI_REASONING_EFFORT_OPTIONS,
   clearAiSettings,
@@ -265,7 +265,7 @@ export default function AiSettingsPage() {
   return (
     <div class="space-y-6 md-enter">
       <PageHeader
-        title="AI 助教配置"
+        title="AI设置"
         subtitle="纯前端自带 Key（BYOK），配置与密钥仅存本机浏览器，不写入学习备份与云端同步"
       />
 
@@ -327,7 +327,7 @@ export default function AiSettingsPage() {
               ]}
             />
             {!confirmClear ? (
-              <Button variant="outlined" tone="danger" size="sm" icon="trash" onClick={() => setConfirmClear(true)}>
+              <Button variant="outlined" tone="danger" size="sm" icon="delete" onClick={() => setConfirmClear(true)}>
                 清除全部 Key
               </Button>
             ) : (
@@ -823,14 +823,13 @@ export default function AiSettingsPage() {
                           >
                             {isOcr ? 'OCR 槽位 ✓' : '设为 OCR'}
                           </button>
-                          <button
-                            type="button"
-                            aria-label={`移除模型 ${m.id}`}
+                          <IconButton
+                            icon="delete"
+                            label={`移除模型 ${m.id}`}
+                            size={18}
                             onClick={() => handleRemoveModel(activeProvider, m.id)}
-                            class="text-[12px] text-on-surface-variant hover:text-error cursor-pointer px-1"
-                          >
-                            移除
-                          </button>
+                            class="!h-7 !w-7 shrink-0 text-on-surface-variant hover:!bg-error-container/50 hover:!text-error"
+                          />
                         </div>
                       </li>
                     );

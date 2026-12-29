@@ -153,7 +153,7 @@ export function planAiMediaRoute(settings: AiSettings, needsVisualCapability: bo
     return {
       kind: 'blocked',
       reason: 'not_configured',
-      message: '尚未启用或配置可用的默认 AI 模型，请前往「AI 助教配置」完成配置。',
+      message: '尚未启用或配置可用的默认 AI 模型，请前往「AI设置」完成配置。',
     };
   }
 
@@ -174,7 +174,7 @@ export function planAiMediaRoute(settings: AiSettings, needsVisualCapability: bo
     kind: 'blocked',
     reason: 'missing_vision_or_ocr',
     message:
-      '本题包含公式插图或手写草稿，但当前主模型未勾选「视觉（vision）」能力且未配置独立 OCR 模型。为防止漏看题干或公式，已拦截本次发送；请前往「AI 助教配置」为支持视觉的模型勾选视觉能力，或配置独立视觉/OCR 槽位。',
+      '本题包含公式插图或手写草稿，但当前主模型未勾选「视觉（vision）」能力且未配置独立 OCR 模型。为防止漏看题干或公式，已拦截本次发送；请前往「AI设置」为支持视觉的模型勾选视觉能力，或配置独立视觉/OCR 槽位。',
   };
 }
 
