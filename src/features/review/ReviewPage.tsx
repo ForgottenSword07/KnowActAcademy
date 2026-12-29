@@ -351,9 +351,9 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                       trigger={aiTrigger}
                       wrongCount={aiModalRow.wrongCount}
                       hasHandwriting={aiHasInk}
-                      onNavigatePreferences={() => {
+                      onNavigateSettings={() => {
                         setAiModalRow(null);
-                        navigate('#/preferences');
+                        navigate('#/ai-settings');
                       }}
                     />
                   </Suspense>

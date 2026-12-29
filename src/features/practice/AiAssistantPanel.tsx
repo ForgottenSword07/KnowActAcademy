@@ -2,7 +2,17 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button, Chip } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import { getAiSettings } from '@/infra/ai-config';
+import {
+  AI_REASONING_EFFORT_OPTIONS,
+  decodeModelRef,
+  encodeModelRef,
+  getAiSettings,
+  listUsableModelGroups,
+  resolveModelTarget,
+  saveAiSettings,
+  useAiStatus,
+  type AiReasoningEffort,
+} from '@/infra/ai-config';
 import { AiClientError, callAi, type AiContentPart, type AiMessage } from '@/infra/ai-client';
 import {
   collectQuestionImages,
@@ -81,7 +91,7 @@ export interface AiAssistantPanelProps {
   isSolutionHandwritingMode?: boolean;
   canSelfGrade?: boolean;
   onApplySelfGrade?: (correct: boolean) => void;
-  onNavigatePreferences: () => void;
+  onNavigateSettings: () => void;
   onClose?: () => void;
 }
 
@@ -373,9 +383,15 @@ export default function AiAssistantPanel({
   isSolutionHandwritingMode = false,
   canSelfGrade = false,
   onApplySelfGrade,
-  onNavigatePreferences,
+  onNavigateSettings,
   onClose,
 }: AiAssistantPanelProps) {
+  const aiStatus = useAiStatus();
+  const settings = aiStatus.settings;
+  const usableModelGroups = useMemo(() => listUsableModelGroups(settings), [settings]);
+  const activeMainTarget = useMemo(() => resolveModelTarget(settings, 'default'), [settings]);
+  const activeHasReasoning = Boolean(activeMainTarget?.model.capabilities.includes('reasoning'));
+
   const [thread, setThread] = useState<AiThread | null>(() => threadStore.get(question?.id) ?? null);
   const [running, setRunning] = useState(false);
   const [phaseLabel, setPhaseLabel] = useState('');
@@ -545,6 +561,7 @@ export default function AiAssistantPanel({
             messages: [{ role: 'user', content: ocrParts }],
             temperature: AI_MODE_PARAMS.ocr.temperature,
             maxOutputTokens: AI_MODE_PARAMS.ocr.maxOutputTokens,
+            reasoningEffort: 'off',
             stream: false,
             signal: controller.signal,
           });
@@ -643,6 +660,7 @@ export default function AiAssistantPanel({
         messages: [{ role: 'user', content: userContent }],
         temperature: AI_MODE_PARAMS[mode].temperature,
         maxOutputTokens: AI_MODE_PARAMS[mode].maxOutputTokens,
+        reasoningEffort: settings.reasoningEffort,
         jsonMode: mode === 'grade',
         stream: useStream,
         signal: controller.signal,
@@ -807,6 +825,7 @@ export default function AiAssistantPanel({
                   ],
                   temperature: AI_MODE_PARAMS.ocr.temperature,
                   maxOutputTokens: AI_MODE_PARAMS.ocr.maxOutputTokens,
+                  reasoningEffort: 'off',
                   stream: false,
                   signal: controller.signal,
                 });
@@ -882,6 +901,7 @@ export default function AiAssistantPanel({
         messages: preparedMessages,
         temperature: AI_MODE_PARAMS.followup.temperature,
         maxOutputTokens: AI_MODE_PARAMS.followup.maxOutputTokens,
+        reasoningEffort: settings.reasoningEffort,
         stream: true,
         signal: controller.signal,
         onDelta: (_delta, accumulated) => {
@@ -963,45 +983,102 @@ export default function AiAssistantPanel({
   return (
     <div class="rounded-2xl border border-primary/30 bg-surface-low/80 p-4 space-y-3.5 md-enter">
       {/* Header */}
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/50 pb-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
-            <Icon name="sparkle" size={16} />
-          </span>
-          <span class="text-[14px] font-semibold text-on-surface">
-            AI 助教{thread ? ` · ${MODE_LABELS[thread.mode]}` : ''}
-          </span>
-          {thread?.mode === 'hint' && <Chip tone="primary">{thread.hintLevel}</Chip>}
-          {thread?.modelLabel && (
-            <span class="text-[11px] font-mono text-on-surface-variant">{thread.modelLabel}</span>
-          )}
+      <div class="space-y-2 border-b border-outline-variant/50 pb-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+              <Icon name="sparkle" size={16} />
+            </span>
+            <span class="text-[14px] font-semibold text-on-surface">
+              AI 助教{thread ? ` · ${MODE_LABELS[thread.mode]}` : ''}
+            </span>
+            {thread?.mode === 'hint' && <Chip tone="primary">{thread.hintLevel}</Chip>}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            {running && (
+              <Button variant="tonal" tone="danger" size="sm" onClick={stopGeneration}>
+                停止生成
+              </Button>
+            )}
+            {thread && !running && (
+              <>
+                <Button
+                  variant="text"
+                  size="sm"
+                  icon="refresh"
+                  onClick={() => void executeAction(thread.mode, { hintLevel: thread.hintLevel })}
+                >
+                  重新生成
+                </Button>
+                <Button variant="text" size="sm" onClick={handleClearThread}>
+                  清空对话
+                </Button>
+              </>
+            )}
+            {onClose && (
+              <Button variant="text" size="sm" icon="close" onClick={onClose}>
+                收起
+              </Button>
+            )}
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          {running && (
-            <Button variant="tonal" tone="danger" size="sm" onClick={stopGeneration}>
-              停止生成
-            </Button>
-          )}
-          {thread && !running && (
-            <>
-              <Button
-                variant="text"
-                size="sm"
-                icon="refresh"
-                onClick={() => void executeAction(thread.mode, { hintLevel: thread.hintLevel })}
+        {/* Live Model & Reasoning Effort Switcher */}
+        <div class="flex flex-wrap items-center gap-2 text-[12px]">
+          <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
+            <span class="shrink-0">模型</span>
+            <select
+              aria-label="切换 AI 模型"
+              disabled={running}
+              value={encodeModelRef(settings.defaultModel)}
+              onChange={e => {
+                const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+                if (nextRef) saveAiSettings({ ...settings, defaultModel: nextRef });
+              }}
+              class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary disabled:opacity-50"
+            >
+              {usableModelGroups.map(group => (
+                <optgroup key={group.provider.id} label={group.provider.name}>
+                  {group.models.map(m => (
+                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
+                      {m.id}
+                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
+                      {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+
+          {activeHasReasoning ? (
+            <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
+              <span class="shrink-0">思考强度</span>
+              <select
+                aria-label="切换思考强度"
+                disabled={running}
+                value={settings.reasoningEffort}
+                onChange={e =>
+                  saveAiSettings({
+                    ...settings,
+                    reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                  })
+                }
+                class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary disabled:opacity-50"
               >
-                重新生成
-              </Button>
-              <Button variant="text" size="sm" onClick={handleClearThread}>
-                清空对话
-              </Button>
-            </>
-          )}
-          {onClose && (
-            <Button variant="text" size="sm" icon="close" onClick={onClose}>
-              收起
-            </Button>
+                {AI_REASONING_EFFORT_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.shortLabel}
+                    {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span class="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant">
+              非推理模型
+            </span>
           )}
         </div>
       </div>
@@ -1017,8 +1094,8 @@ export default function AiAssistantPanel({
             </div>
           </div>
           <div>
-            <Button variant="filled" size="sm" icon="tune" onClick={onNavigatePreferences}>
-              前往偏好设置配置
+            <Button variant="filled" size="sm" icon="tune" onClick={onNavigateSettings}>
+              前往 AI 助教配置
             </Button>
           </div>
         </div>

@@ -4,7 +4,16 @@ import { getBankIndex, judge, recordAttempt, topLevelChapters } from '@/domain/b
 import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichHtml } from '@/infra/question-content';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { loadInk } from '@/infra/ink-store';
-import { useAiStatus } from '@/infra/ai-config';
+import {
+  AI_REASONING_EFFORT_OPTIONS,
+  decodeModelRef,
+  encodeModelRef,
+  listUsableModelGroups,
+  resolveModelTarget,
+  saveAiSettings,
+  useAiStatus,
+  type AiReasoningEffort,
+} from '@/infra/ai-config';
 import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast, updateStudyState, useAppState } from '@/state/store';
@@ -97,6 +106,15 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
 
   const aiStatus = useAiStatus();
   const showAi = aiStatus.ready;
+  const aiModelGroups = useMemo(
+    () => (showAi ? listUsableModelGroups(aiStatus.settings) : []),
+    [showAi, aiStatus.settings],
+  );
+  const activeAiTarget = useMemo(
+    () => (showAi ? resolveModelTarget(aiStatus.settings, 'default') : null),
+    [showAi, aiStatus.settings],
+  );
+  const activeAiHasReasoning = Boolean(activeAiTarget?.model.capabilities.includes('reasoning'));
 
   const triggerAi = useCallback(
     (mode: AiMode) => {
@@ -651,6 +669,78 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
             </div>
           </div>
 
+          {/* Inline AI Model & Reasoning Effort Quick Switcher (strictly hidden when AI is not ready) */}
+          {showAi && (
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-low/60 px-3.5 py-2 text-[12px]">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="inline-flex items-center gap-1 font-medium text-on-surface-variant">
+                  <Icon name="sparkle" size={14} class="text-primary" />
+                  AI 参数
+                </span>
+                <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
+                  <span>模型</span>
+                  <select
+                    aria-label="刷题页切换 AI 模型"
+                    value={encodeModelRef(aiStatus.settings.defaultModel)}
+                    onChange={e => {
+                      const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+                      if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
+                    }}
+                    class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
+                  >
+                    {aiModelGroups.map(group => (
+                      <optgroup key={group.provider.id} label={group.provider.name}>
+                        {group.models.map(m => (
+                          <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
+                            {m.id}
+                            {m.capabilities.includes('vision') ? ' [视觉]' : ''}
+                            {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+
+                {activeAiHasReasoning ? (
+                  <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
+                    <span>思考强度</span>
+                    <select
+                      aria-label="刷题页切换思考强度"
+                      value={aiStatus.settings.reasoningEffort}
+                      onChange={e =>
+                        saveAiSettings({
+                          ...aiStatus.settings,
+                          reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                        })
+                      }
+                      class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
+                    >
+                      {AI_REASONING_EFFORT_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.shortLabel}
+                          {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <span class="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant">
+                    当前模型无思考强度参数
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => navigate('#/ai-settings')}
+                class="text-[11.5px] font-medium text-primary hover:underline cursor-pointer"
+              >
+                配置
+              </button>
+            </div>
+          )}
+
           {/* Feedback & Analysis */}
           {feedback && (
             <div
@@ -776,7 +866,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
                 isSolutionHandwritingMode={question.type === 'solution' && solutionMode === 'handwriting'}
                 canSelfGrade={question.type === 'solution' && (!feedback || feedback.correct === null)}
                 onApplySelfGrade={selfGrade}
-                onNavigatePreferences={() => navigate('#/preferences')}
+                onNavigateSettings={() => navigate('#/ai-settings')}
                 onClose={() => setAiPanelOpen(false)}
               />
             </Suspense>
