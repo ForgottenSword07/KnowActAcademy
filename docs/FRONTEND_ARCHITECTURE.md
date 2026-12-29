@@ -144,3 +144,19 @@ npm run build:web    # 只构建 .vite-dist/
 | Vite 构建 | `npm run build:web` | 入口 CSS 44.92 kB（gzip 8.56 kB），15 个功能页均为独立 chunk（3–17.5 kB） |
 | 静态校验 | `npm run build:next && npm run verify` | 8,727 题（含课程包 302 题）、40,879 张共享插图、38 份知识资料、454 份四六级资料、20 个 Vite 前端文件 |
 | 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
+
+---
+
+## 手写板与笔迹拆分架构
+
+刷题页（`src/features/practice/PracticePage.tsx`）通过 `lazy()` 按需加载压感手写板组件 `src/features/practice/HandwritingPad.tsx`（基于 `perfect-freehand`）：
+
+- **双层存储拆分**：
+  - 本地笔迹存入独立 IndexedDB `zhixing-ink:<rootPath>`（`src/infra/ink-store.ts`），不改动 `zhixing-study:<rootPath>` 主库结构，也不写入 `zhixing.progress.v1` 快照或三种历史备份格式。
+  - 云端同步由 `src/infra/ink-sync.ts` 复用当前内存同步会话（`src/infra/sync.ts` 的 `getInkSyncSession()`），仅在服务器声明 `capabilities.inkSync === true` 时启用，按题增量调用 `/v1/ink/:questionId`（`GET` / `PUT` / `DELETE`）及全量索引 `/v1/ink`；同步策略为本地优先 + 按每题 `updatedAt` 较新者胜出。
+- **工具栏响应式拆分**：
+  - 宽屏（画布容器宽度 `>= 660px`）：底部居中单条 MD3 悬浮胶囊工具栏（Floating Toolbar），采用内置 Material Symbols SVG 图标与 `IconButton`。
+  - 窄屏/移动端（`< 660px`）：自动拆分为画布左右两侧对称竖向悬浮胶囊（左侧为画笔/橡皮/移动/笔宽循环/仅触控笔/全屏；右侧为放大/缩放复位/缩小/撤销/重做/清空/导出 PNG），内联画布自动保底高度 `296px` 避免裁切。
+- **全屏与桌面端交互**：
+  - 全屏通过 `createPortal(..., document.body)` 脱离页面 `.md-enter` 等层叠上下文，顶部固定保留可滚动题干区（`max-h-[26vh]`），下方铺满视口并锁定背景滚动。
+  - 桌面端在 `<canvas>` 注册非 passive `wheel` 监听：滚轮/双指直接平移画布，`Shift + 滚轮` 横向滑动，`Ctrl/⌘ + 滚轮` 以光标为中心缩放，并支持鼠标中键拖拽平移。

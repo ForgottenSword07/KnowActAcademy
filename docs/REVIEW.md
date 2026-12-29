@@ -1,5 +1,19 @@
 # 知行学习迁移复审
 
+## 2026-12-29 压感手写板与手写笔迹增量上云（`/v1/ink`）
+
+为刷题页接入基于 `perfect-freehand` 的压感手写板，并将手写笔迹与主进度快照彻底解耦实现增量上云：
+
+- **压感手写板与 MD3 交互**（`src/features/practice/HandwritingPad.tsx`、`PracticePage.tsx`、`Icon.tsx`、`types.ts`、`tokens.css`）：
+  - 支持主观题「文字作答 / 手写板」切换及客观题可折叠「草稿纸」，独立懒加载分包；基于 `PointerEvent` + `getCoalescedEvents()` 支持触控笔真实压感与「仅触控笔」防误触、2× PNG 导出。
+  - 工具栏采用内置 Material Symbols 图标与 MD3 悬浮胶囊（Floating Toolbar）：画布宽度 `>= 660px` 底部单条悬浮，`< 660px` 自动拆分为左右两侧竖向悬浮胶囊；全屏模式经 `createPortal` 挂载至 `document.body` 并顶部固定保留题干区；支持滚轮/双指平移、中键拖拽与 `Ctrl/⌘ + 滚轮` 缩放。
+- **独立本地存储与云端增量同步**（`src/infra/ink-store.ts`、`src/infra/ink-sync.ts`、`src/infra/sync.ts`、`DataPage.tsx`、`backend/cf-worker/src/worker.mjs`）：
+  - 本地使用独立 IndexedDB `zhixing-ink:<rootPath>`，不触碰主进度库与备份兼容格式。
+  - Cloudflare Worker 新增 `/v1/ink` 与 `/v1/ink/:questionId`（GET/PUT/DELETE/OPTIONS，单题 `2 MiB` 上限），按 `ink/<token_hash>/<questionId>.json` 独立存入现有私有 R2 桶，零 D1 迁移；`GET /v1/progress` 通过 `capabilities.inkSync: true` 协商能力。
+  - 手写板切题后台拉取较新云端笔迹、书写后防抖增量推送；数据与备份页新增「同步手写笔迹」一键双向合并（按 `updatedAt` 较新者胜出）。
+
+验证：`npm test` **199 / 199**（含新增 `/v1/ink` 单测）、`npm run typecheck`、`npm run build:pages`（`_site/` 103 文件、10.04 MiB）与 Chrome DevTools MCP 桌面/移动端实测全部通过。
+
 ## 2026-12-29 云端进度同步后端（Cloudflare Workers + D1 + 私有 R2）与新版前端接入
 
 基于方案 A（D1 存元数据与乐观锁 + 私有 R2 存快照正文）实现无服务器云端同步后端，并打通新版前端：
