@@ -34,6 +34,26 @@
       data-light-src="./apple-touch-icon.png"
       data-dark-src="./apple-touch-icon-dark.png"
     />
+    <style>
+      .skip-link {
+        position: fixed;
+        top: -96px;
+        left: 16px;
+        z-index: 1000;
+        padding: 10px 16px;
+        border-radius: 9999px;
+        text-decoration: none;
+      }
+      .skip-link:focus {
+        top: 12px;
+      }
+      html[data-theme='dark'] {
+        background: #111318;
+      }
+      html[data-theme='light'] {
+        background: #f8f9ff;
+      }
+    </style>
     <script>
       try {
         const key = 'zhixing-ui:' + new URL('./', location.href).pathname;

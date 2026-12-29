@@ -9,6 +9,7 @@ Master guide for AI agents working on **KnowAct Academy** (`ForgottenSword07/Kno
 
 - Group cohesive edits belonging to the current stage (e.g. a feature module, a doc sync, a refactor round, or a fix + its tests) and verify them first.
 - Right **before moving on to the next distinct phase** (not immediately on every single completed change), create a clean commit covering the finished phase.
+- **Do not push (`git push`) unless the user explicitly asks to push.**
 - Never commit untracked scratch/build outputs (`tmp/`, `_site/`, `.vite-dist/`, `.build/`, `.cache/`, `artifacts/`).
 - Never revert or overwrite unrelated user changes already in the working tree.
 
