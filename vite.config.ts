@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const siteDir = path.join(rootDir, '_site');
+const assetsDir = path.join(rootDir, 'assets');
 const distDir = path.join(rootDir, 'dist');
 
 const STATIC_PREFIXES = [
@@ -21,6 +22,7 @@ const STATIC_PREFIXES = [
   '/cet-papers/',
   '/cet-notes/',
   '/final-exams/',
+  '/final-exam-source/',
   '/linear-engine/',
   '/vendor/',
   '/assets/',
@@ -66,7 +68,7 @@ function serveExistingStaticData(): Plugin {
       return null;
     }
     const rel = clean.slice(1);
-    for (const base of [siteDir, distDir]) {
+    for (const base of [siteDir, assetsDir, distDir]) {
       const candidate = path.resolve(base, rel);
       if (candidate.startsWith(base + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         return candidate;
