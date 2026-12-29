@@ -16,6 +16,8 @@ const distDir = path.join(root, 'dist');
 const outDir = path.join(root, '_site');
 
 const SHELL_FILES = [
+  '404.html',
+  '_headers',
   'config.json',
   'sw.js',
   'favicon.ico',

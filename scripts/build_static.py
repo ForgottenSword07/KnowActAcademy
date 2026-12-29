@@ -68,7 +68,7 @@ def render_document(job):
 
 def is_legacy_root_frontend(path: Path, dist_root: Path) -> bool:
     rel = path.relative_to(dist_root)
-    return len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name != 'sw.js'
+    return len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name not in {'sw.js', '404.html'}
 
 
 EXTERNAL_ASSETS = (

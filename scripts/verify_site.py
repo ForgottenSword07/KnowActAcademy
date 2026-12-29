@@ -69,7 +69,7 @@ def verify(assets_root: Path | None = None):
                        'paper-flight.mjs', 'app.mjs', 'styles.css'}
     for source in (ROOT / 'dist').rglob('*'):
         rel = source.relative_to(ROOT / 'dist')
-        if vite_mode and len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name != 'sw.js':
+        if vite_mode and len(rel.parts) == 1 and rel.suffix in {'.html', '.css', '.mjs', '.js'} and rel.name not in {'sw.js', '404.html'}:
             continue
         if source.is_file() and source.name not in {'.DS_Store', 'Thumbs.db'} and not (source.parent.name == 'question-figures' and source.suffix == '.json') and source not in generated:
             assert source.read_bytes() == locate(rel).read_bytes(), source

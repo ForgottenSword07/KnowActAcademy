@@ -64,6 +64,145 @@
         }
       } catch {}
     </script>
+    <script>
+      (function () {
+        var BOOT_KEY = 'zhixing:boot-reload';
+        var COOLDOWN_MS = 30000;
+        var recovering = false;
+        window.__zhixingMounted = false;
+
+        function sameOrigin(url) {
+          try {
+            return new URL(url, location.href).origin === location.origin;
+          } catch {
+            return false;
+          }
+        }
+
+        function collectUrls(extra) {
+          var set = new Set();
+          set.add(location.href.split('#')[0]);
+          var nodes = document.querySelectorAll('script[type="module"][src], link[rel="stylesheet"][href]');
+          for (var i = 0; i < nodes.length; i++) {
+            var u = nodes[i].src || nodes[i].href;
+            if (u && sameOrigin(u)) set.add(u);
+          }
+          if (Array.isArray(extra)) {
+            for (var j = 0; j < extra.length; j++) {
+              if (extra[j] && sameOrigin(extra[j])) set.add(extra[j]);
+            }
+          }
+          return Array.from(set);
+        }
+
+        window.__zhixingRecoverAssets = function (extraUrls) {
+          if (recovering) return Promise.resolve();
+          recovering = true;
+          var urls = collectUrls(extraUrls);
+          var fetches = Promise.allSettled(
+            urls.map(function (u) {
+              return fetch(u, { cache: 'reload', credentials: 'same-origin' });
+            }),
+          );
+          var timeout = new Promise(function (resolve) {
+            setTimeout(resolve, 4000);
+          });
+          return Promise.race([fetches, timeout]).finally(function () {
+            location.reload();
+          });
+        };
+
+        function showRecoveryUI(failedUrls) {
+          if (window.__zhixingMounted) return;
+          var mount = document.getElementById('app');
+          if (!mount) {
+            document.addEventListener(
+              'DOMContentLoaded',
+              function () {
+                showRecoveryUI(failedUrls);
+              },
+              { once: true },
+            );
+            return;
+          }
+          if (mount.dataset.recoveryShown) return;
+          mount.dataset.recoveryShown = '1';
+          var dark = document.documentElement.dataset.theme === 'dark';
+          var bg = dark ? '#111318' : '#f8f9ff';
+          var card = dark ? '#1d2026' : '#ffffff';
+          var fg = dark ? '#e2e2e9' : '#191c20';
+          var muted = dark ? '#9aa0ae' : '#5c6370';
+          var border = dark ? '#2f333d' : '#dfe2eb';
+          var primary = dark ? '#a5c8ff' : '#3b6091';
+          var onPrimary = dark ? '#00315c' : '#ffffff';
+          mount.innerHTML =
+            '<div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:' +
+            bg +
+            ';color:' +
+            fg +
+            ';font-family:system-ui,-apple-system,PingFang SC,Microsoft YaHei,sans-serif">' +
+            '<div style="width:100%;max-width:380px;padding:28px 24px;border-radius:20px;background:' +
+            card +
+            ';border:1px solid ' +
+            border +
+            ';text-align:center">' +
+            '<div style="font-size:18px;font-weight:600;margin-bottom:10px">页面资源加载失败</div>' +
+            '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:' +
+            muted +
+            '">可能是站点刚刚更新或网络波动。点击下方按钮重载最新资源，本地学习进度不会丢失。</p>' +
+            '<button id="zhixing-recover-btn" type="button" style="min-height:44px;padding:0 22px;border:none;border-radius:999px;background:' +
+            primary +
+            ';color:' +
+            onPrimary +
+            ';font-size:14px;font-weight:600;cursor:pointer">刷新并重载资源</button>' +
+            '</div></div>';
+          var btn = document.getElementById('zhixing-recover-btn');
+          if (btn) {
+            btn.addEventListener('click', function () {
+              btn.disabled = true;
+              btn.textContent = '正在重载…';
+              try {
+                sessionStorage.removeItem(BOOT_KEY);
+              } catch {}
+              window.__zhixingRecoverAssets(failedUrls);
+            });
+          }
+        }
+
+        function handleAssetFailure(url) {
+          if (window.__zhixingMounted) return;
+          var now = Date.now();
+          var last = 0;
+          try {
+            last = Number(sessionStorage.getItem(BOOT_KEY) || '0');
+          } catch {}
+          if (navigator.onLine !== false && (!last || now - last > COOLDOWN_MS)) {
+            try {
+              sessionStorage.setItem(BOOT_KEY, String(now));
+            } catch {}
+            window.__zhixingRecoverAssets(url ? [url] : []);
+          } else {
+            showRecoveryUI(url ? [url] : []);
+          }
+        }
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (window.__zhixingMounted) return;
+            var el = event.target;
+            if (!el || el === window) return;
+            var isEntryScript = el.tagName === 'SCRIPT' && el.type === 'module' && el.src;
+            var isStylesheet = el.tagName === 'LINK' && el.rel === 'stylesheet' && el.href;
+            if (!isEntryScript && !isStylesheet) return;
+            var url = el.src || el.href;
+            if (!sameOrigin(url)) return;
+            handleAssetFailure(url);
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

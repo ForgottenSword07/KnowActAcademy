@@ -7,7 +7,64 @@ import { matchFeature } from './registry';
 import type { FeaturePageProps } from './registry/types';
 import { AppShell } from './shell/AppShell';
 import { navigateTo, useHashRoute } from './shell/router';
-import { Card } from './design-system/components';
+import { Button, Card } from './design-system/components';
+
+declare global {
+  interface Window {
+    __zhixingMounted?: boolean;
+    __zhixingRecoverAssets?: (extraUrls?: string[]) => Promise<void>;
+  }
+}
+
+const CHUNK_RELOAD_KEY = 'zhixing:chunk-reload';
+const CHUNK_RELOAD_COOLDOWN_MS = 30_000;
+
+function isChunkLoadError(err: unknown): boolean {
+  const msg = String((err as { message?: unknown } | null)?.message ?? err ?? '');
+  return (
+    /Failed to fetch dynamically imported module/i.test(msg) ||
+    /Importing a module script failed/i.test(msg) ||
+    /error loading dynamically imported module/i.test(msg) ||
+    /ChunkLoadError/i.test(msg) ||
+    /MIME type/i.test(msg)
+  );
+}
+
+function reloadFreshPage(): void {
+  if (typeof window.__zhixingRecoverAssets === 'function') {
+    void window.__zhixingRecoverAssets();
+    return;
+  }
+  const entry = location.href.split('#')[0];
+  void fetch(entry, { cache: 'reload', credentials: 'same-origin' })
+    .catch(() => {})
+    .finally(() => location.reload());
+}
+
+function tryAutoRecoverChunk(): boolean {
+  if (navigator.onLine === false) return false;
+  const now = Date.now();
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+  } catch {
+    // ignore storage errors
+  }
+  if (last && now - last <= CHUNK_RELOAD_COOLDOWN_MS) return false;
+  try {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
+  } catch {
+    // ignore storage errors
+  }
+  reloadFreshPage();
+  return true;
+}
+
+window.addEventListener('vite:preloadError', event => {
+  if (tryAutoRecoverChunk()) {
+    event.preventDefault();
+  }
+});
 
 const componentCache = new Map<string, ComponentType<FeaturePageProps>>();
 
@@ -38,7 +95,13 @@ function App() {
         if (!cancelled) setPage(() => mod.default);
       })
       .catch(err => {
-        if (!cancelled) setLoadErr(err?.message || '页面加载失败');
+        if (cancelled) return;
+        if (isChunkLoadError(err) && tryAutoRecoverChunk()) return;
+        setLoadErr(
+          isChunkLoadError(err)
+            ? '站点可能刚刚更新，当前页面模块加载失败，请点击下方按钮重新加载。'
+            : err?.message || '页面加载失败',
+        );
       });
     return () => {
       cancelled = true;
@@ -62,12 +125,22 @@ function App() {
       <Card>
         <h2 class="text-[16px] font-semibold text-error">题库加载失败</h2>
         <p class="mt-2 text-[14px] text-on-surface-variant">{appState.bankError.message}</p>
+        <div class="mt-4">
+          <Button variant="filled" onClick={reloadFreshPage}>
+            重新加载页面
+          </Button>
+        </div>
       </Card>
     );
   } else if (loadErr) {
     content = (
       <Card>
         <p class="text-[14px] text-error">{loadErr}</p>
+        <div class="mt-4">
+          <Button variant="filled" onClick={reloadFreshPage}>
+            重新加载页面
+          </Button>
+        </div>
       </Card>
     );
   } else if (!Page) {
@@ -86,4 +159,7 @@ function App() {
 }
 
 const mount = document.getElementById('app');
-if (mount) render(<App />, mount);
+if (mount) {
+  window.__zhixingMounted = true;
+  render(<App />, mount);
+}
