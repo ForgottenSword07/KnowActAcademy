@@ -1,61 +1,90 @@
 <div align="center">
 
-<img src="dist/assets/brand/icon-light.png" width="80" alt="KnowAct Academy icon">
+<img src="dist/assets/brand/icon-light.png" width="76" alt="KnowAct Academy icon">
 
 # KnowAct Academy
 
-[简体中文](README.md) · **English**
-
 **Doing is the beginning of knowing. Knowing completes doing.**
 
-Chapter practice · Adaptive exam prep · Spaced review · Study materials
+Calculus · Linear Algebra · General Chemistry · CET-4 & CET-6
 
-[Open the website](https://pilotmiku.github.io/KnowActAcademy/)
+[Getting Started](#getting-started) · [Run Locally](#run-locally) · [Upstream Live Site](https://pilotmiku.github.io/KnowActAcademy/#/) · [简体中文](README.md)
 
 </div>
 
-KnowAct Academy is a browser-based study app inspired by neumath. Most questions come from the neu 小站 edition. Start without an account. Progress is saved in your browser.
+KnowAct Academy is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding a **General Chemistry** course pack, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
 
-## Choose a study activity
+You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default, so you can pick up where you left off.
 
-| Activity | What you can do |
+[![KnowAct Academy overview showing daily practice goals and entries for Calculus, Linear Algebra, and CET-4/6](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
+
+## Getting Started
+
+| What you want to do | Where to go |
 | --- | --- |
-| [Question bank](https://pilotmiku.github.io/KnowActAcademy/#/practice) | Practice calculus and linear algebra across 17 chapters and 182 sections. Filter by topic or difficulty and resume unfinished sets. |
-| [Linear algebra fill-in questions](https://pilotmiku.github.io/KnowActAcademy/#/linear-practice) | Generate questions from 70 templates across seven chapters, get per-blank feedback and view worked solutions. |
-| [Past finals](https://pilotmiku.github.io/KnowActAcademy/#/final-exams) | Browse 41 Northeastern University papers by subject and year. Compare typeset formulas with scans and reference answers. |
-| [Exam prep](https://pilotmiku.github.io/KnowActAcademy/#/prepare) | Choose chapters, diagnose weak areas and revisit earlier mistakes. |
-| [Review calendar](https://pilotmiku.github.io/KnowActAcademy/#/calendar) | Set an exam date and daily study budget to schedule new questions and spaced review. |
-| [General chemistry](https://pilotmiku.github.io/KnowActAcademy/#/practice?subject=chemistry) | Work through 302 written-response questions across 13 chapters and check your work against reference derivations. |
-| [CET-4 and CET-6](https://pilotmiku.github.io/KnowActAcademy/#/cet) | Read past papers, practice listening and review notes. |
-| [Study materials](https://pilotmiku.github.io/KnowActAcademy/#/knowledge) | Find section summaries, formulas and examples, or resume reading course notes. |
-| [GPA calculator](https://pilotmiku.github.io/KnowActAcademy/#/gpa) | Enter grades and credits to calculate a weighted GPA. |
+| Keep up with today's class | Open **Question Bank** (`#/practice`), pick a subject and section, and practice in order or filter by type and difficulty. |
+| Practice linear algebra with fresh numbers | Open **Linear Algebra Practice** (`#/linear-practice`) across 7 chapters and 70 templates, with per-blank grading and solutions. |
+| Practice general chemistry | In **Question Bank**, select **General Chemistry** (`#/practice?subject=chemistry`) for 302 written-response questions across 13 chapters. |
+| Find what to review before an exam | Run a chapter diagnostic in **Exam Prep** (`#/prepare`), then set your exam date and daily time budget in **Review Calendar** (`#/calendar`). |
+| Retry mistakes | Filter by chapter or mistake type in **Mistake Book** (`#/review`), or check due items in **Spaced Review** (`#/spaced`). |
+| Take a full paper | Browse Northeastern University past finals in **Past Finals** (`#/final-exams`), or build weighted mock exams in **Mock Exams** (`#/exams`). |
+| Practice listening and past CET papers | Open **CET-4 & CET-6** (`#/cet`) for past papers, audio, and notes. |
+| Look up formulas and examples | Use **Study Materials** (`#/knowledge`) for section knowledge cards and other course notes. |
+| Calculate semester GPA | Open **GPA Calculator** (`#/gpa`) and enter grades and credits. The new interface supports switching between **Northeastern University** and **Jinan University** policies. |
 
-The fixed calculus and linear algebra bank contains **8,425 records**, of which **8,380 are gradable**. Generated exercises and past exam papers are counted separately. [Question counts by chapter](docs/QUESTION_COUNTS.md)
+## First Practice Session
 
-**General chemistry** is included as a separate course pack: 302 questions reviewed from 328 source records. Its reference answers are AI-derived and labeled as such, so check them against your textbook. With chemistry, the site contains **8,727 questions** in total.
+Open Calculus section "1.1 函数" and click sequential practice to begin. On desktop, use <kbd>A</kbd>–<kbd>D</kbd> to choose an option, <kbd>Enter</kbd> to confirm, and arrow keys to move between questions. On mobile, swipe left or right.
 
-![KnowAct Academy website preview](docs/images/preview.png)
+<details>
+<summary>Preview the practice view</summary>
 
-## Linear algebra practice
+![Calculus chapter practice with question stem, options, and notes on the left and navigation on the right](docs/images/practice.png)
 
-1. Select one chapter or all seven. Each round generates one question per template in the selected scope.
-2. Enter one number per blank in the order shown. Integers, fractions such as `-3/2` and decimals such as `0.25` are supported.
-3. Submit a question for grading or reveal its answer and explanation. Regenerating replaces the current set.
+</details>
 
-For the maximal independent subset question in Chapter 3, the grader accepts both interleaved coefficient/index pairs and separate coefficient and index groups. It also accepts a basis followed immediately by the dependent vector index, with no padding between them.
+**What if you guessed right?** In Exam Prep mode, mark a question as "unsure" while answering; if you get it right, it will be prioritized for re-testing. If you realize after reading the solution that you didn't actually know it, click "Didn't actually know" to add it to your Mistake Book. Answer it correctly once on your own to mark it mastered again. [Mastery and re-test rules](docs/PREPARATION_LEARNING.md)
 
-## Study and review
+<details>
+<summary>How to enter linear algebra fill-in answers</summary>
 
-- **Daily practice** starts with ten questions by default when no chapter is selected. Choose a fixed set size or continue through a chapter. Mix related techniques in sets of up to eight questions.
-- **Review** mistakes by chapter or cause, select questions to retry and build mock exams with custom chapter weights. The weekly report links weak sections to targeted practice.
-- **Navigation** remembers sidebar and list positions, filters and selected years within a tab. Use A–D to select, Enter to confirm and arrow keys to navigate, or swipe on mobile.
-- **Offline use** lets you download chapters and sections with their formula images. Export your study data separately before switching devices.
+Pick one chapter or all seven and click generate. One question is generated per template in the selected scope. Enter one number per blank: integers, fractions (e.g. `-3/2`), and decimals (e.g. `0.25`) are supported. Submit for per-blank grading or reveal the solution. Regenerating replaces the current set.
 
-## Run locally
+For the maximal independent subset question in Chapter 3, enter coefficients and indices alternately in prompt order—for example, `α₄ = 2α₁ − α₃` becomes `4, 2, 1, -1, 3`. Grouped coefficients/indices and omitting padding between the basis end and dependent vector index are also accepted.
 
-Python 3.12 and Node.js 22 match the CI environment.
+</details>
+
+## Offline Use and Backups
+
+- **Prepare for offline study**　While online, open **Offline Bank** (`#/offline`) to download question text and formula images by chapter or section.
+- **Switching devices or clearing browser data**　Export a full backup in **Data & Backup** (`#/data`) to keep progress, notes, personal corrections, and exam templates. Lightweight progress backups require the matching built-in question bank version.
+- **Cross-device sync**　To self-host a sync server, see the [backend deployment guide](backend/README.md).
+
+## Question Bank and Auditing
+
+The fixed math bank covers **17 chapters and 182 sections**. Counts below are by question ID; similar questions may be kept separately. Generated linear algebra exercises and **41 Northeastern University past finals** are counted separately.
+
+| Subject | Records | Gradable | Reference only |
+| --- | ---: | ---: | ---: |
+| Calculus | 6,985 | 6,943 | 42 |
+| Linear Algebra | 1,440 | 1,437 | 3 |
+| **Math Total** | **8,425** | **8,380** | **45** |
+
+The 45 reference-only records have missing content or unverified answers and are excluded from grading, mastery, and review plans. The full bank has passed consistency scans; some formula transcriptions still await proofreading and most answers have not been independently recomputed.
+
+**General Chemistry** is bundled separately as a course pack: **302 written-response questions** reviewed from 328 source records (26 quarantined), covering **13 chapters and 41 knowledge nodes**. Reference answers are AI-derived and labeled in the UI—please verify them against your textbook. Including chemistry, the site contains **8,727 questions** in total.
+
+If you spot an issue, check **Question Quality** (`#/quality`). When reporting a problem, include the question ID, specific doubt, and your derivation or screenshot.
+
+[Counts by chapter](docs/QUESTION_COUNTS.md) · [Difficulty ratings](docs/QUESTION_DIFFICULTY.md) · [Question audit](docs/QUESTION_AUDIT.md) · [Independent recompute](docs/INDEPENDENT_RECOMPUTE.md) · [Formula & duplicate review](docs/TRANSCRIPTION_DUPLICATES.md)
+
+## Run Locally
+
+Python 3.12 and Node.js 22 match the CI environment. On macOS or Linux:
 
 ```sh
+git clone https://github.com/ForgottenSword07/KnowActAcademy.git
+cd KnowActAcademy
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -64,22 +93,25 @@ npm run build
 npm run dev
 ```
 
-Open `http://127.0.0.1:4188`. The standard build runs without OCR models or original historical exam files.
+Open [http://127.0.0.1:4188](http://127.0.0.1:4188). The local server serves static files from `_site/`; rebuild with `npm run build` and refresh after editing source files. Standard builds do not require OCR models or historical source PDFs.
 
-### Updating the linear algebra engine
+<details>
+<summary>Preview the new interface (in progress)</summary>
 
-The browser loads the bundled WebAssembly engine on demand. The current build uses [NEUMathe la-dsl at 2024e000c379](https://github.com/neumathe/la-dsl/tree/2024e000c37941aeb08973da42d5629d42865cf6). The site includes its [MIT license](dist/linear-engine/LICENSE-la-dsl.txt).
-
-After updating the dependency in [go.mod](tools/la-dsl-web/go.mod) and its checksums, use Go 1.25.8 to rebuild and check the published templates in Chromium.
+A new interface built with Preact, TypeScript, Tailwind CSS v4, and Vite using Material Design 3 design tokens lives in `src/`. It has migrated 15 feature pages (including the GPA calculator with Northeastern University / Jinan University policy switching). The default `npm run build` still uses the legacy interface.
 
 ```sh
-sh scripts/build_la_dsl.sh
-npm run build
-npx playwright install chromium
-npm run test:browser -- linear-practice-browser
+npm run build        # generate static question bank data first
+npm run dev:web      # Vite dev server with hot reload
+npm run build:next   # build _site/ with the new interface, then run npm run dev / npm run verify
 ```
 
-## Verification
+Exam Prep, Review Calendar, and Question Quality have not been migrated yet. See the [frontend architecture guide](docs/FRONTEND_ARCHITECTURE.md) (Chinese) for structure, compatibility rules, and migration status.
+
+</details>
+
+<details>
+<summary>Run checks and browser tests</summary>
 
 ```sh
 npm run check:bank
@@ -92,44 +124,33 @@ npx playwright install chromium webkit
 npm run test:browser
 ```
 
-Test reports and screenshots are saved in the ignored `artifacts/` directory. Pull requests run the checks. Successful checks on the main branch trigger deployment to GitHub Pages.
+To check mobile navigation, swiping, and viewport changes only, run `npm run test:browser -- mobile-navigation-browser`. Reports and screenshots are saved under `artifacts/`.
 
-### Previewing the new interface
-
-A new interface built with Preact, TypeScript, Tailwind CSS and Vite lives in `src/`. The live site and `npm run build` still use the current interface.
-
-```sh
-npm run build        # generate the static question data first
-npm run dev:web      # Vite dev server with hot reload
-npm run build:next   # build _site/ with the new interface, then npm run dev / npm run verify
-```
-
-Exam prep, the review calendar and the question quality page have not been migrated yet. See the [frontend architecture guide](docs/FRONTEND_ARCHITECTURE.md) (Chinese) for structure, compatibility rules and migration status.
-
-### Course packs
-
-Non-math subjects are imported as course packs with `python3 scripts/import_course_pack.py <source-dir> --id chemistry --symbol C`. See the [course pack guide](docs/COURSE_PACKS.md) (Chinese).
-
-## Data and backups
-
-**Data Backup** supports full backups, lightweight progress backups, and optional synchronization with a self-hosted server. It records when you last started an export. Lightweight backups require the matching built-in question-bank version. Export a backup before switching devices or clearing browser data.
-
-Backups include personal corrections, notes, exam templates and reading history.
-
-<details>
-<summary>Bank quality, ratings and formula transcription</summary>
-
-- **Grading eligibility** depends on the source material. The audit covered every record. The 45 entries with missing content or unverified answers remain available for reference and are excluded from grading, mastery and review plans. [Audit and independent checks](docs/QUESTION_AUDIT.md)
-- **Difficulty** uses a five-star scale. Your rating takes priority over editorial and automatic estimates. Regenerate estimates with `python3 scripts/question_difficulty.py`. [Rating rules](docs/QUESTION_DIFFICULTY.md)
-- **Formula transcription** covers 369 verified formulas and symbols used 1,255 times across 685 questions. After editing `data/readable-formulas.json`, run `python3 scripts/readable_formulas.py`.
-- **Question formats** include single-choice questions in the fixed bank. Imported banks can also contain multiple-choice, true/false, fill-in and written-response questions.
+[GitHub Actions](.github/workflows/pages.yml) checks pull requests targeting `main` and deploys to GitHub Pages after checks pass.
 
 </details>
 
-## Project documentation
+<details>
+<summary>Maintain the question bank and linear algebra engine</summary>
 
-- [Documentation index](docs/README.md) · [Development and implementation notes](docs/REVIEW.md)
-- [Frontend architecture](docs/FRONTEND_ARCHITECTURE.md) · [Course packs](docs/COURSE_PACKS.md)
-- [Deploying the sync backend](backend/README.md)
-- [Question transcription and source recovery](docs/题库转写说明.md) · [Source archive registry](data/archived-math-sources.json)
-- [Markdown question bank](question-bank-markdown/) · [Download individual questions in Markdown](question-bank-markdown/逐题Markdown.zip)
+- Run `python3 scripts/count_questions.py --check` to verify counts and `python3 scripts/question_difficulty.py` to refresh automatic difficulty estimates.
+- After editing `data/readable-formulas.json`, run `python3 scripts/readable_formulas.py`. See [question transcription](docs/题库转写说明.md) and the [source archive registry](data/archived-math-sources.json).
+- Import or update a course pack: `python3 scripts/import_course_pack.py <source-dir> --id chemistry --symbol C`. See the [course pack guide](docs/COURSE_PACKS.md) (Chinese).
+- Linear algebra practice lazy-loads bundled WebAssembly. When upgrading [NEUMathe la-dsl](https://github.com/neumathe/la-dsl/tree/2024e000c37941aeb08973da42d5629d42865cf6), update [go.mod](tools/la-dsl-web/go.mod) and checksums first, then rebuild with Go 1.25.8 and verify:
+
+```sh
+sh scripts/build_la_dsl.sh
+npm run build
+npx playwright install chromium
+npm run test:browser -- linear-practice-browser
+```
+
+[Documentation index](docs/README.md) · [Development log](docs/REVIEW.md) · [Markdown question bank](question-bank-markdown/) · [Download individual Markdown files](question-bank-markdown/逐题Markdown.zip)
+
+</details>
+
+## Acknowledgments and License
+
+- This project is forked from [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy). Special thanks to the original author **PilotMiku** for designing, building, and open-sourcing the core architecture, question bank pipeline, and study experience.
+- The original project was inspired by `neumath`, and the math question bank mainly comes from the `neu 小站` edition.
+- This project continues under the [MIT License](LICENSE) (Copyright (c) 2026 PilotMiku). The linear algebra generator retains the [la-dsl MIT license](dist/linear-engine/LICENSE-la-dsl.txt).

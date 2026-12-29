@@ -1,5 +1,16 @@
 # 知行学习迁移复审
 
+## 2026-12-29 R2 资产解耦、迁移出 GitHub Pages 与旧前端清理
+
+将重资产与主站彻底解耦，并完成 Cloudflare Pages + R2 部署准备：
+
+- **外部资产域名支持**：在 `src/infra/app-base.ts` 新增 `setAssetsBase` / `getAssetsBase` / `resolveAssetURL` / `loadAppConfig`，支持 `config.json`（已配置 `https://assets-study.forgottensword.top`）与构建期 `VITE_ASSETS_BASE`，留空时自动回退同源 `./`。`src/state/store.ts`、`src/infra/knowledge.ts`、`src/infra/storage.ts`、`src/infra/question-content.ts`、`src/features/cet/CetPage.tsx` 均已切换为 `resolveAssetURL`。
+- **拆包构建与校验**：`scripts/build_static.py` 新增 `--split-assets <dir>`，将 `cet-content/`、`final-exam-source/`、`cet-papers/`、`knowledge-source/`、`data/bank.json` 拆出并强制检查主站无超过 `25 MiB` 单文件；`scripts/verify_site.py` 新增 `--assets-root <dir>`（配合 `scripts/final_exam_sources.py` 的 `source_root`），拆分模式下仍执行全量 SHA-256 校验。`package.json` 新增 `build:split` / `verify:split`，根目录 `assets/` 已加入 `.gitignore` 并在 `scripts/catalog.py` 中忽略。
+- **R2 上传与实测**：804 个文件（`640.086 MiB` / `671,179,132` 字节）已上传至 `r2:assets-study/`，`rclone size` 精确一致；主站 `_site/` 降至约 `102.1 MiB`（无超 `25 MiB` 文件）。线上实测 `GET /cet-content/catalog.json` 返回 `HTTP/2 200`，`GET /cet-papers/cet6/listening.mp3` 带 `Range: bytes=0-15` 返回 `HTTP/2 206`。
+- **旧前端与 CI 清理**：移除 `.github/workflows/pages.yml`（迁移出 GitHub Pages）及 `dist/` 下 56 个纯旧版前端文件（3 个 HTML、11 个 CSS、42 个 `.mjs`），保留 `src/` 传递依赖的 24 个 `@legacy/*.mjs`、单测引用的 33 个 `.mjs`、3 个 Python 生成模块及 `dist/sw.js`。
+
+验证：`npm run typecheck`、Node 单元测试、57 项 Python 测试、`build_static.py --web-dist .vite-dist --split-assets assets` 与 `verify_site.py --assets-root assets` 全部通过。提交：`a98ca97`、`0551771`。
+
 ## 2026-12-28 前端模块化重构（预览）
 
 新增 Preact + TypeScript + Tailwind CSS v4 + Vite 前端（`src/`），以 MD3 设计令牌替代旧版补丁 CSS 和 WebGL 液态玻璃，不做 UA 嗅探。15 个功能页以懒加载 `FeatureModule` 注册在 `src/registry/index.ts`：学习概览、刷题练习、间隔复习、模拟考试、学习资料、错题回顾、我的收藏、历年真题、线代随机练习、英语四六级、学习统计、GPA 计算器、离线题库、数据与备份、偏好设置。存储库名、IndexedDB 结构、离线协议与三种备份格式均与旧版兼容，判分和复习算法通过 `@legacy/*.mjs` 直接复用。

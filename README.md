@@ -8,11 +8,13 @@
 
 高等数学 · 线性代数 · 普通化学 · 英语四六级
 
-[进入学习](https://pilotmiku.github.io/KnowActAcademy/#/) · [开始练题](https://pilotmiku.github.io/KnowActAcademy/#/practice) · [查找期末真题](https://pilotmiku.github.io/KnowActAcademy/#/final-exams) · [English](README.en.md)
+[开始使用](#从哪里开始) · [本地运行](#本地运行) · [原项目线上版](https://pilotmiku.github.io/KnowActAcademy/#/) · [English](README.en.md)
 
 </div>
 
-知行学习是一个打开浏览器就能用的学习网站。平时可以跟着课程按小节练题，考前可以先做测评，再集中练习薄弱题型。学习记录默认保存在当前浏览器，离开后可以继续上次的题组。
+知行学习是一个打开浏览器就能用的学习网站。本仓库基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 二次开发，在保留原有题库与学习功能的基础上，新增了**普通化学**课程包、**多校 GPA 规则切换**（东北大学 / 暨南大学），并提供基于 Preact + TypeScript + Tailwind CSS + Vite 的新版界面预览。
+
+平时可以跟着课程按小节练题，考前可以先做测评，再集中练习薄弱题型。学习记录默认保存在当前浏览器，离开后可以继续上次的题组。
 
 [![知行学习概览，包含今日练习目标、高等数学、线性代数和英语四六级入口](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
 
@@ -20,19 +22,19 @@
 
 | 我想做什么 | 入口与用法 |
 | --- | --- |
-| 跟上今天的课 | 在[题库练习](https://pilotmiku.github.io/KnowActAcademy/#/practice)选择科目和小节，按顺序练习，或按题型、难度筛选。 |
-| 换一组数字再练线代 | 打开[线代随机练习](https://pilotmiku.github.io/KnowActAcademy/#/linear-practice)，从 7 章、70 种题型中选取练习范围，逐空查看判分和解析。 |
-| 找出考试前最需要补的内容 | 在[备考模式](https://pilotmiku.github.io/KnowActAcademy/#/prepare)选章测评，再到[复习日历](https://pilotmiku.github.io/KnowActAcademy/#/calendar)设置考试日期和每天可用的时间。 |
-| 重练做错的题 | 到[错题本](https://pilotmiku.github.io/KnowActAcademy/#/review)按章节或错因筛选，也可以打开[间隔复习](https://pilotmiku.github.io/KnowActAcademy/#/spaced)查看到期题目。 |
-| 考前练一套卷 | 在[历年期末真题](https://pilotmiku.github.io/KnowActAcademy/#/final-exams)按学年查找东北大学试卷，或用[模拟考试](https://pilotmiku.github.io/KnowActAcademy/#/exams)按章节配比组卷。 |
-| 练普通化学 | 在[题库练习](https://pilotmiku.github.io/KnowActAcademy/#/practice?subject=chemistry)选择「普通化学」，按章节练习 302 道解答题，对照参考推导自评。 |
-| 练听力、读真题 | 到[英语四六级](https://pilotmiku.github.io/KnowActAcademy/#/cet)选择四级或六级，查看历年真题、听力和笔记。 |
-| 查公式、看例题 | 在[学习资料](https://pilotmiku.github.io/KnowActAcademy/#/knowledge)查找小节知识卡，或阅读习概、编程等课程资料。 |
-| 计算学期绩点 | 在[GPA 计算器](https://pilotmiku.github.io/KnowActAcademy/#/gpa)输入成绩与学分，计算加权平均绩点。 |
+| 跟上今天的课 | 在**题库练习**（`#/practice`）选择科目和小节，按顺序练习，或按题型、难度筛选。 |
+| 换一组数字再练线代 | 打开**线代随机练习**（`#/linear-practice`），从 7 章、70 种题型中选取练习范围，逐空查看判分和解析。 |
+| 练普通化学 | 在**题库练习**选择「普通化学」（`#/practice?subject=chemistry`），按章节练习 302 道解答题，对照参考推导自评。 |
+| 找出考试前最需要补的内容 | 在**备考模式**（`#/prepare`）选章测评，再到**复习日历**（`#/calendar`）设置考试日期和每天可用的时间。 |
+| 重练做错的题 | 到**错题本**（`#/review`）按章节或错因筛选，也可以打开**间隔复习**（`#/spaced`）查看到期题目。 |
+| 考前练一套卷 | 在**历年期末真题**（`#/final-exams`）按学年查找东北大学试卷，或用**模拟考试**（`#/exams`）按章节配比组卷。 |
+| 练听力、读真题 | 到**英语四六级**（`#/cet`）选择四级或六级，查看历年真题、听力和笔记。 |
+| 查公式、看例题 | 在**学习资料**（`#/knowledge`）查找小节知识卡，或阅读习概、编程等课程资料。 |
+| 计算学期绩点 | 在**GPA 计算器**（`#/gpa`）输入成绩与学分计算加权平均绩点。新版界面支持切换**东北大学**与**暨南大学**绩点规则。 |
 
 ## 第一次练题
 
-打开[高等数学「1.1 函数」](https://pilotmiku.github.io/KnowActAcademy/#/practice?subject=calculus&chapter=s-6b82188494c1)，点击「顺序练习」即可开始。电脑上用 <kbd>A</kbd> 到 <kbd>D</kbd> 选答案，按 <kbd>Enter</kbd> 确认，用左右方向键切题。手机上可以左右滑动切题。
+打开高等数学「1.1 函数」，点击「顺序练习」即可开始。电脑上用 <kbd>A</kbd> 到 <kbd>D</kbd> 选答案，按 <kbd>Enter</kbd> 确认，用左右方向键切题。手机上可以左右滑动切题。
 
 <details>
 <summary>查看答题界面</summary>
@@ -54,25 +56,25 @@
 
 ## 离线使用与备份
 
-- **准备离线练习**　联网时打开[离线题库](https://pilotmiku.github.io/KnowActAcademy/#/offline)，按章或小节下载题目正文和公式图片。
-- **换设备或清理浏览器**　请先到[数据与备份](https://pilotmiku.github.io/KnowActAcademy/#/data)导出完整备份，保留进度、笔记、个人纠错和组卷模板。轻量进度备份需要配合同版本内置题库使用。
+- **准备离线练习**　联网时打开**离线题库**（`#/offline`），按章或小节下载题目正文和公式图片。
+- **换设备或清理浏览器**　请先到**数据与备份**（`#/data`）导出完整备份，保留进度、笔记、个人纠错和组卷模板。轻量进度备份需要配合同版本内置题库使用。
 - **跨设备同步**　如需自行托管同步服务，请参阅[后端部署说明](backend/README.md)。
 
 ## 题库与校对
 
-固定题库覆盖 **17 章、182 个小节**。下表按题号统计，内容相似的题目可能分别保留。线代随机生成题和 **41 套东北大学期末真题**单独统计。
+数学固定题库覆盖 **17 章、182 个小节**。下表按题号统计，内容相似的题目可能分别保留。线代随机生成题和 **41 套东北大学期末真题**单独统计。
 
 | 科目 | 题目记录 | 可评分 | 仅供查阅 |
 | --- | ---: | ---: | ---: |
 | 高等数学 | 6,985 | 6,943 | 42 |
 | 线性代数 | 1,440 | 1,437 | 3 |
-| **合计** | **8,425** | **8,380** | **45** |
+| **数学合计** | **8,425** | **8,380** | **45** |
 
 仅供查阅的 45 条记录存在内容缺损或答案待核实的情况，不计入评分、掌握度和复习计划。全库已做一致性扫描，仍有部分公式转写待校对，多数答案尚未独立复算。
 
-**普通化学**以课程包形式单独收录：从 328 条原始记录中复核出 302 道解答题，覆盖 13 章。参考答案为 AI 推导，页面会明确标注，请对照教材核实。加上普通化学后，网站共收录 8,727 道题。
+**普通化学**以课程包形式单独收录：从 328 条源记录中复核整理出 **302 道解答题**（隔离 26 条），覆盖 **13 章、41 个知识节点**。参考答案为 AI 推导，页面会明确标注，请对照教材核实。加上普通化学后，站点共收录 **8,727 道题**。
 
-发现问题时，可以在[题目质量与纠错](https://pilotmiku.github.io/KnowActAcademy/#/quality)查看核对情况。向项目反馈时，请附上题号、具体疑点和推导或原卷截图，方便复核。
+发现问题时，可以在**题目质量与纠错**（`#/quality`）查看核对情况。向项目反馈时，请附上题号、具体疑点和推导或原卷截图，方便复核。
 
 [分章题量](docs/QUESTION_COUNTS.md) · [难度评级](docs/QUESTION_DIFFICULTY.md) · [逐题扫描报告](docs/QUESTION_AUDIT.md) · [独立复算报告](docs/INDEPENDENT_RECOMPUTE.md) · [公式与重复题复核](docs/TRANSCRIPTION_DUPLICATES.md)
 
@@ -81,7 +83,7 @@
 推荐使用与 CI 一致的 Python 3.12 和 Node.js 22。在 macOS 或 Linux 终端中运行以下命令。
 
 ```sh
-git clone https://github.com/PilotMiku/KnowActAcademy.git
+git clone https://github.com/ForgottenSword07/KnowActAcademy.git
 cd KnowActAcademy
 python3 -m venv .venv
 source .venv/bin/activate
@@ -92,6 +94,21 @@ npm run dev
 ```
 
 打开 [http://127.0.0.1:4188](http://127.0.0.1:4188)。本地服务器读取 `_site/` 中的静态文件，修改源码后请重新运行 `npm run build` 并刷新页面。常规构建无需 OCR 模型或历史数学原件。
+
+<details>
+<summary>预览新版界面（开发中）</summary>
+
+新版界面基于 Preact、TypeScript、Tailwind CSS v4 和 Vite，采用 Material Design 3 设计令牌重构，源码位于 `src/`，已迁移 15 个功能页（含支持东北大学 / 暨南大学切换的 GPA 计算器）。默认构建 `npm run build` 仍使用旧版界面。
+
+```sh
+npm run build        # 先生成题库等静态数据
+npm run dev:web      # 启动 Vite 开发服务器（支持热更新）
+npm run build:next   # 用新版界面构建 _site/，随后可运行 npm run dev 与 npm run verify
+```
+
+备考模式、复习日历、题目质量等页面尚未迁移到新版界面。架构、兼容约束和迁移进度见[前端架构与维护指南](docs/FRONTEND_ARCHITECTURE.md)。
+
+</details>
 
 <details>
 <summary>运行检查与浏览器测试</summary>
@@ -110,21 +127,6 @@ npm run test:browser
 单独检查移动端切题、滑动和视口变化时，可运行 `npm run test:browser -- mobile-navigation-browser`。测试报告和截图保存在 `artifacts/`。
 
 [GitHub Actions](.github/workflows/pages.yml) 会检查提交到主分支的拉取请求。主分支通过检查后自动部署到 GitHub Pages。
-
-</details>
-
-<details>
-<summary>预览新版界面（开发中）</summary>
-
-新版界面基于 Preact、TypeScript、Tailwind CSS 和 Vite，源码位于 `src/`。线上网站和 `npm run build` 仍使用当前界面。
-
-```sh
-npm run build        # 先生成题库等静态数据
-npm run dev:web      # Vite 开发服务器，支持热更新
-npm run build:next   # 用新版界面构建 _site/，随后可运行 npm run dev 与 npm run verify
-```
-
-备考模式、复习日历和题目质量页尚未迁移到新版界面。架构、兼容约束和迁移进度见[前端架构与维护指南](docs/FRONTEND_ARCHITECTURE.md)。
 
 </details>
 
@@ -149,4 +151,6 @@ npm run test:browser -- linear-practice-browser
 
 ## 致谢与许可
 
-知行学习受 neumath 启发，题库主要来自 neu 小站版。项目采用 [MIT 许可](LICENSE)，线代出题引擎保留 [la-dsl 的 MIT 许可](dist/linear-engine/LICENSE-la-dsl.txt)。
+- 本项目基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 开发，由衷感谢原作者 **PilotMiku** 构建并开源了知行学习的核心架构、题库整理管线与完整学习体验。
+- 原项目受 `neumath` 启发，数学题库主要来自 `neu 小站版`。
+- 本项目沿用原项目的 [MIT 许可](LICENSE)（Copyright (c) 2026 PilotMiku），线代出题引擎保留 [la-dsl 的 MIT 许可](dist/linear-engine/LICENSE-la-dsl.txt)。
