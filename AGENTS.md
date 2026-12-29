@@ -55,8 +55,11 @@ npm run verify             # validate monolithic _site/
 npm run verify:split       # validate _site/ + assets/ (full SHA-256 + < 25 MiB single-file check)
 npm run dev                # serve _site/ at http://127.0.0.1:4188
 
-# Sync external assets to Cloudflare R2
+# Sync external assets to Cloudflare R2 & unified deploy
 rclone copy assets/ r2:assets-study/ --transfers 16 --checkers 32
+npm run deploy                 # typecheck + build:split + verify:split + R2 incremental sync (add --push or --wrangler <project>)
+npm run deploy:pages -- --push # typecheck + build:pages (~0.5s) + git push (triggers CF Pages auto-deploy)
+npm run deploy:r2              # typecheck + build:split + verify:split + R2 sync only
 
 # Browser tests (legacy suites only)
 npx playwright install chromium webkit
