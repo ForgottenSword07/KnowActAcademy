@@ -1,5 +1,15 @@
 # 知行学习迁移复审
 
+## 2026-12-29 补充《题库与资料库扩充指南》与工作区内容扩充 Skills
+
+梳理仓库全部内容管线与现有文档缺口，新增扩充文档并拆分为可复用的工作区技能组（`.agents/skills/`）：
+
+- **新增 [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md)**：补齐课程包（`meta.json` / `taxonomy.json` / `questions.jsonl` 完整字段与题型示例）、学习资料库（`question-bank/` + `data/study-materials.json` + `index_knowledge.py` 与 `.docx` 限制、习概配对规则、数学小节知识卡）、历年期末真题（命名正则、校对稿与插图坐标语法、扩展新科目所需修改的 3 处代码点）、英语四六级（`import_cet.py`、`cet_waveforms.py`、答案键与双栏 OCR、写译笔记锚点与 `cet6-supplements.mjs`）、数学主库红线与非破坏性编辑层，以及 Git 跟踪边界与 Cloudflare Pages / R2 拆包同步闭环。
+- **新增 10 个工作区 Skills（`.agents/skills/knowact-*`）**：按「总路由 + 5 类源形态（`plaintext` / `ocr` / `adapt` / 补充 `media` 音视频听力 / 补充 `web` 网页与在线仓库）× 4 类目标内容形态（`materials` 资料 / `questions` 固定试题 / `exams` 整卷套题 / 补充 `overlays` 非破坏性增强层）」正交拆分，附课程包 Schema 参考文件 `knowact-ingest-questions/references/course-pack-schema.md`。
+- **同步文档索引与课程包文档**：更新 [README.md](README.md) 文档地图与目录速览，并将 [COURSE_PACKS.md](COURSE_PACKS.md) 的构建与发布步骤更新为现行 `build:split` / `verify:split` / `npm run deploy`（R2 同步）流程。
+
+验证：文档与技能校验通过（10 个 `SKILL.md` 的 YAML frontmatter 与相对链接全部有效），运行 `scripts/check_bank.py` 确认资料登记基线无异常。
+
 ## 2026-12-29 压感手写板与手写笔迹增量上云（`/v1/ink`）
 
 为刷题页接入基于 `perfect-freehand` 的压感手写板，并将手写笔迹与主进度快照彻底解耦实现增量上云：

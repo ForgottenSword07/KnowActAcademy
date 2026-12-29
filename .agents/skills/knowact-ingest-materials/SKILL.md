@@ -1,0 +1,64 @@
+---
+name: knowact-ingest-materials
+description: >-
+  Ingest and index standalone study materials and notes into KnowAct Academy:
+  general study guides and handouts under question-bank/ via
+  data/study-materials.json and scripts/index_knowledge.py, paired Xigai notes,
+  and CET writing/translation study notes. Use when adding readable documents,
+  PDFs, or notes rather than scorable question banks, full exam papers, or
+  math subsection overlay cards.
+---
+
+# 资料入库（通用学习资料 / 习概配对笔记 / 四六级写译笔记）
+
+负责把已清洗或适配好的静态学习资料正式登记、索引并接入 KnowAct Academy。若原始资料尚未清洗、需要 OCR、来自音视频/网页或 `.docx` 含图片/自动编号，先运行对应的 `knowact-source-*` Skill；若要编辑与数学主库小节 1:1 绑定的速查知识卡（`data/section-knowledge.json`），请改用 [knowact-ingest-overlays](../knowact-ingest-overlays/SKILL.md)。
+
+## 1. 选择对应的资料子路径
+
+| 资料类型 | 放置位置 | 登记 / 配置文件 | 索引脚本 |
+| --- | --- | --- | --- |
+| **A. 通用学习资料**（课程讲义、编程/工具指南、电子书、PDF 汇编） | `question-bank/<分类目录>/`（避开 `习概/` 与 `期末考试/`） | `data/study-materials.json` | `scripts/index_knowledge.py` |
+| **B. 习概章节配对笔记** | `question-bank/习概/<章节子目录>/` | 自动扫描（无需写入 `study-materials.json`） | `scripts/index_knowledge.py` |
+| **C. 四六级写译学习笔记** | `四六级原始资料/翻译与写作（每日更新）/` | `dist/cet-content/catalog.json` + `scripts/build_cet_notes.py` | 构建期自动运行 `build_cet_notes` |
+
+## 2. 路径 A：通用学习资料（`#/knowledge`）
+
+仅支持 `.pdf`、`.md`、`.docx`（纯文字结构）、`.txt`。
+
+1. 将文件放入 `question-bank/<分类目录>/`（文件名不得以 `.` 或 `~$` 开头）。
+2. 编辑 `data/study-materials.json`，在 `materials` 数组追加条目：
+   ```json
+   {
+     "path": "question-bank/其他/示例讲义.md",
+     "category": "课程讲义",
+     "title": "可选展示标题（不填则取去扩展名的文件名）"
+   }
+   ```
+   - `category` 自动成为 `#/knowledge` 的新分组，**无需修改前端代码**。
+   - 已有条目**严禁修改 `id`**（格式 `ks-<12位hex>`），否则用户已读/收藏记录失效。
+3. 运行索引脚本并检查：
+   ```sh
+   source .venv/bin/activate
+   python3 scripts/index_knowledge.py
+   npm run check:bank
+   ```
+4. **固化 `id`（推荐）**：从生成的 `data/knowledge-sources.json` 中抄回新条目的 `ks-*` ID 写入 `data/study-materials.json`，再跑一次 `python3 scripts/index_knowledge.py && npm run check:bank` 确保 `materialsSha256` 同步。
+
+> 若 `.docx` 触发 `Word 文档包含尚未支持的图片、对象或自动编号` 报错，回退至 [knowact-source-adapt](../knowact-source-adapt/SKILL.md) 转为 `.pdf` 或 `.md` 后再登记。
+
+## 3. 路径 B：习概配对笔记（`question-bank/习概/`）
+
+- 章节子目录中必须满足 **1 个 `.md` 严格配对 1 个 `.pdf`**（同目录下不得多出或缺少 PDF）。
+- `.md` 按一级标题 `# 标题` 自动拆分多篇文章，第一个 `#` 之前**不能有未分类正文**。
+- 未与 `.md` 同目录的独立 `.pdf` 自动归为「汇编资料」。
+- 运行 `python3 scripts/index_knowledge.py && npm run check:bank`。
+
+## 4. 路径 C：四六级写译学习笔记（`#/cet` 笔记视图）
+
+- 笔记 Markdown 使用 `<a id="cet4-writing-NNN"></a>` 或 `<a id="material-NNN"></a>` 后紧跟 `##`/`### 标题` 分节（标题支持 `编号｜场次｜主题` 或 `001主题`）。
+- 若新增笔记书名，在 `scripts/build_cet_notes.py` 的 `BOOKS` 字典中登记 `(level, title)`。
+- 通过 `scripts/import_cet.py`（或更新 `dist/cet-content/<20hex>.json` 与 `catalog.json` 中 `category: "学习笔记"` 条目）导入后，`build_static.py` 会自动生成 `cet-notes/`。
+
+## 5. 校验与收口
+
+完成入库后，运行 `python3 -m unittest discover -s tests -p "test_knowledge.py"`（路径 A/B），再回到 [knowact-content-router](../knowact-content-router/SKILL.md) 第 3 节执行全量单测、`build:split`、`verify:split` 与 R2 同步。

@@ -1,6 +1,7 @@
 # 课程包导入与维护
 
-> 更新：2026-12-28 · 相关提交 `a19eb5f`、`f064e63`、`5375ea6`、`c916d8c`、`b1736fc`
+> 更新：2026-12-29 · 相关提交 `a19eb5f`、`f064e63`、`5375ea6`、`c916d8c`、`b1736fc`
+> 如需完整的 JSON Schema 示例（覆盖单选/多选/判断/填空/解答题）以及学习资料、期末真题、四六级与 R2 发布的完整扩充指南，请一并参阅 [题库与资料库扩充指南](CONTENT_EXPANSION.md)。
 
 课程包用来在**不改动数学主库**（`dist/data/bank.json`）的前提下增加新科目。构建时由 `scripts/course_packs.py` 把 `data/packs/*/pack.json` 合并进站点题库。目前只有一个课程包：
 
@@ -75,13 +76,17 @@ python scripts/import_course_pack.py <source> --id chemistry --symbol C
 ```sh
 npm run test:python
 npm test
-npm run build && npm run verify
+npm run typecheck
+npm run build:split && npm run verify:split
 ```
+
+本地单体预览可使用 `npm run build:next && npm run dev`。
 
 ## 6. 新增一门课程的步骤
 
-1. 准备源目录（第 1 节格式），确认图片都在 `assets/`。
+1. 准备源目录（第 1 节格式，完整 JSON 示例见 [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md#1-新增学科题库课程包管线推荐主力路径)），确认图片都在 `assets/`。
 2. 运行导入命令，检查输出统计与 `data/packs/<id>/pack.json`。
-3. 构建并校验；在浏览器中确认科目卡片、章节树、插图、深色模式公式。
-4. 更新 README（中英文）中的科目列表与题量说明，以及本文件开头的课程包表格。
+3. 运行全量测试与拆包校验（`npm run build:split && npm run verify:split`），并在本地浏览器（`npm run build:next && npm run dev`）确认科目卡片、章节树、插图、深色模式公式。
+4. 同步更新 README（中英文）中的科目列表与题量说明，以及本文件开头的课程包表格。
 5. 在 [REVIEW.md](REVIEW.md) 顶部追加一条记录。
+6. 提交 `data/packs/<id>/` 与文档改动后，执行 `npm run deploy -- --with-tests --push`（或 `npm run deploy:r2`）将更新后的题库与插图增量同步至 Cloudflare R2。

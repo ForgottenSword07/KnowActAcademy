@@ -6,8 +6,9 @@
 
 | 主题 | 文档 | 何时阅读 |
 | --- | --- | --- |
+| 题库与资料扩充 | [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md) | 扩充新学科题库（课程包）、学习资料、历年期末真题、四六级资料、数学编辑层与 R2 发布 |
 | 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、了解 Vite 新版前端与 Cloudflare 拆分部署 |
-| 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 导入或更新普通化学等非数学科目 |
+| 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 普通化学课程包现状与课程包构建细节 |
 | 开发记录 | [REVIEW.md](REVIEW.md) | 按日期倒序的功能、修复与验证记录；每轮改动后在顶部追加 |
 | 题库来源 | [题库转写说明.md](题库转写说明.md) | 了解 137 份 PDF 与 182 份 HTML 如何合并为 8,425 题 |
 | 题量 | [QUESTION_COUNTS.md](QUESTION_COUNTS.md) | 由 `scripts/count_questions.py` 生成，只统计数学主库 |
@@ -33,6 +34,7 @@
 | `src/`、`index.html`、`vite.config.ts`、`tsconfig.json` | Vite 新版前端 | 是 |
 | `data/` | 题库索引、审计、复核记录；`data/packs/` 为课程包 | 是 |
 | `scripts/` | 构建、校验、题库处理脚本 | 是 |
+| `.agents/skills/` | 工作区 AI Agent 技能（`knowact-content-router` + 5 源形态 + 4 内容入库 Skill） | 是 |
 | `tests/` | `*.test.mjs`（Node）、`test_*.py`（Python）、`*-browser.mjs`（Playwright） | 是 |
 | `tools/la-dsl-web/` | 线代出题引擎 Go → WASM 源 | 是 |
 | `backend/` | 可选同步服务 | 是 |
