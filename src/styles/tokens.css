@@ -446,3 +446,10 @@ dialog.md-dialog::backdrop {
   background-color: var(--md-outline-variant);
   border-radius: 9999px;
 }
+
+/* Visually mask API keys / sync tokens without <input type="password">,
+   preventing browser & third-party password managers from prompting to save on navigation. */
+.secret-mask {
+  -webkit-text-security: disc;
+  text-security: disc;
+}

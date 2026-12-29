@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { Button, Card, Chip, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, IconButton, PageHeader, SecretInput, SegmentedButton } from '@/design-system/components';
 import {
   AI_REASONING_EFFORT_OPTIONS,
   clearAiSettings,
@@ -649,7 +649,7 @@ export default function AiSettingsPage() {
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
-                <label for="ai-provider-key" class="text-[12px] font-medium text-on-surface-variant">
+                <label for="ai-provider-field" class="text-[12px] font-medium text-on-surface-variant">
                   API Key
                   {activeProvider.apiKey.trim() && (
                     <span class="ml-2 font-mono text-[11px] text-primary">
@@ -665,14 +665,12 @@ export default function AiSettingsPage() {
                   {showKey ? '隐藏明文' : '显示明文'}
                 </button>
               </div>
-              <input
-                id="ai-provider-key"
-                type={(showKey ? 'text' : 'password') as 'text'}
-                autocomplete="off"
-                spellcheck={false}
+              <SecretInput
+                id="ai-provider-field"
+                masked={!showKey}
                 value={activeProvider.apiKey}
                 placeholder="输入你的 API Key（本地 Ollama 可留空）"
-                onInput={e => updateProvider(activeProvider.id, { apiKey: (e.target as HTMLInputElement).value })}
+                onInput={val => updateProvider(activeProvider.id, { apiKey: val })}
                 class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 font-mono text-[13px] text-on-surface outline-none focus:border-primary"
               />
               {activeProvider.apiType === 'gemini' && (

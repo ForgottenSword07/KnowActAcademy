@@ -272,3 +272,62 @@ export function Dialog({
     </dialog>
   );
 }
+
+const SUPPORTS_TEXT_SECURITY =
+  typeof CSS !== 'undefined' &&
+  typeof CSS.supports === 'function' &&
+  (CSS.supports('-webkit-text-security', 'disc') || CSS.supports('text-security', 'disc'));
+
+interface SecretInputProps {
+  id?: string;
+  value: string;
+  placeholder?: string;
+  masked?: boolean;
+  class?: string;
+  onInput: (value: string) => void;
+  onEnter?: () => void;
+}
+
+/**
+ * Masked credential input for API keys and sync tokens.
+ * Uses `<input type="text">` + CSS `-webkit-text-security: disc` on Chromium/WebKit
+ * (falling back to `type="password"` with `autocomplete="one-time-code"` on engines without it)
+ * plus password-manager opt-out attributes so leaving the page never triggers "Save password?" prompts.
+ */
+export function SecretInput({
+  id,
+  value,
+  placeholder,
+  masked = true,
+  class: className = '',
+  onInput,
+  onEnter,
+}: SecretInputProps) {
+  const useCssMask = masked && SUPPORTS_TEXT_SECURITY;
+  const inputType = masked && !SUPPORTS_TEXT_SECURITY ? 'password' : 'text';
+
+  return (
+    <input
+      id={id}
+      type={inputType as 'text'}
+      value={value}
+      placeholder={placeholder}
+      autocomplete="one-time-code"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck={false}
+      data-1p-ignore="true"
+      data-lpignore="true"
+      data-bwignore="true"
+      data-form-type="other"
+      onInput={e => onInput((e.target as HTMLInputElement).value)}
+      onKeyDown={e => {
+        if (e.key === 'Enter' && onEnter) {
+          e.preventDefault();
+          onEnter();
+        }
+      }}
+      class={`${useCssMask ? 'secret-mask ' : ''}${className}`}
+    />
+  );
+}

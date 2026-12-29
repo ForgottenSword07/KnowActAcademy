@@ -23,7 +23,7 @@ import {
   uploadProgressToSync,
   useSyncState,
 } from '@/infra/sync';
-import { Button, Card, Chip, Dialog, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, Dialog, PageHeader, SecretInput } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { flushSave, replaceBankAndState, showToast, useAppState } from '@/state/store';
 
@@ -118,8 +118,12 @@ export default function DataPage() {
     }
   };
 
-  const handleSyncConnect = async (e: Event) => {
-    e.preventDefault();
+  const handleSyncConnect = async (e?: Event) => {
+    e?.preventDefault();
+    if (!endpoint.trim() || !secret.trim()) {
+      showToast('请先填写同步服务器地址和个人同步密钥');
+      return;
+    }
     try {
       const result = await connectSync(endpoint, secret);
       setSecret('');
@@ -265,28 +269,36 @@ export default function DataPage() {
         </p>
 
         {!sync.connected ? (
-          <form class="space-y-3" onSubmit={e => void handleSyncConnect(e)}>
+          <div class="space-y-3">
             <div class="grid gap-3 sm:grid-cols-2">
               <label class="block space-y-1">
                 <span class="text-[12px] font-medium text-on-surface-variant">同步服务器地址</span>
                 <input
                   type="url"
-                  required
+                  autocomplete="off"
+                  data-1p-ignore="true"
+                  data-lpignore="true"
+                  data-bwignore="true"
                   placeholder="https://sync.example.com"
                   value={endpoint}
                   onInput={e => setEndpoint((e.target as HTMLInputElement).value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleSyncConnect();
+                    }
+                  }}
                   class="w-full rounded-[var(--radius-sm)] border border-outline-variant bg-surface px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
                 />
               </label>
               <label class="block space-y-1">
                 <span class="text-[12px] font-medium text-on-surface-variant">个人同步密钥（43 位）</span>
-                <input
-                  type="password"
-                  required
-                  autocomplete="off"
+                <SecretInput
+                  masked={true}
                   placeholder="输入管理员签发的个人密钥"
                   value={secret}
-                  onInput={e => setSecret((e.target as HTMLInputElement).value)}
+                  onInput={setSecret}
+                  onEnter={() => void handleSyncConnect()}
                   class="w-full rounded-[var(--radius-sm)] border border-outline-variant bg-surface px-3 py-2 font-mono text-[13px] text-on-surface focus:border-primary focus:outline-none"
                 />
               </label>
@@ -294,10 +306,15 @@ export default function DataPage() {
             {sync.error && (
               <p class="text-[12px] text-error">{sync.error}</p>
             )}
-            <Button variant="filled" icon="refresh" disabled={sync.busy} type="submit">
+            <Button
+              variant="filled"
+              icon="refresh"
+              disabled={sync.busy || !endpoint.trim() || !secret.trim()}
+              onClick={() => void handleSyncConnect()}
+            >
               {sync.busy ? '连接中…' : '连接同步服务器'}
             </Button>
-          </form>
+          </div>
         ) : (
           <div class="space-y-4">
             <div class="grid gap-3 rounded-[var(--radius-md)] bg-surface-container-low p-3 text-[12px] sm:grid-cols-3">
