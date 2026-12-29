@@ -208,24 +208,6 @@
     outline: 2px solid var(--md-primary);
     outline-offset: 2px;
   }
-
-  .skip-link {
-    position: fixed;
-    top: -100px;
-    left: 12px;
-    z-index: 100;
-    padding: 8px 14px;
-    border-radius: var(--md-shape-full);
-    background: var(--md-primary);
-    color: var(--md-on-primary);
-    font-size: 14px;
-    font-weight: 500;
-    transition: top var(--md-duration-short) var(--md-motion-standard);
-  }
-
-  .skip-link:focus {
-    top: 12px;
-  }
 }
 
 /* Restrained MD3e micro-interactions (pure CSS, strictly honors reduced motion) */
