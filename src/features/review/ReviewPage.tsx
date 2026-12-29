@@ -277,7 +277,7 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                       variant="outlined"
                       size="sm"
                       icon="sparkle"
-                      onClick={() => navigate(`#/practice?ai-gen=1&from=${encodeURIComponent(row.id)}`)}
+                      onClick={() => navigate(`#/ai-practice?from=${encodeURIComponent(row.id)}`)}
                     >
                       举一反三
                     </Button>

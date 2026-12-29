@@ -11,6 +11,7 @@ import { linearPracticeFeature } from '@/features/linear-practice/manifest';
 import { cetFeature } from '@/features/cet/manifest';
 import { statsFeature } from '@/features/stats/manifest';
 import { gpaFeature } from '@/features/gpa/manifest';
+import { aiPracticeFeature } from '@/features/ai-practice/manifest';
 import { offlineFeature } from '@/features/offline/manifest';
 import { dataFeature } from '@/features/data/manifest';
 import { aiSettingsFeature } from '@/features/ai-settings/manifest';
@@ -35,6 +36,7 @@ export const FEATURES: FeatureModule[] = [
   cetFeature,
   statsFeature,
   gpaFeature,
+  aiPracticeFeature,
   offlineFeature,
   dataFeature,
   aiSettingsFeature,

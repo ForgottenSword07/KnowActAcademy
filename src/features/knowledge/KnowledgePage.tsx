@@ -101,7 +101,7 @@ function ArticleReader({
               variant="tonal"
               size="sm"
               icon="sparkle"
-              onClick={() => onNavigate(`#/practice?ai-gen=1&article=${encodeURIComponent(article.id)}`)}
+              onClick={() => onNavigate(`#/ai-practice?article=${encodeURIComponent(article.id)}`)}
             >
               按本节资料 AI 出题
             </Button>

@@ -49,12 +49,13 @@ import { loadQuestionContent, loadedQuestion } from '@/infra/question-content';
 import { deleteInk, loadInk } from '@/infra/ink-store';
 import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import { showToast } from '@/state/store';
-import type { AiTriggerRequest } from './AiAssistantPanel';
-import { SafeAiText, useKatexReady } from './SafeAiText';
+import { showToast, useAppState } from '@/state/store';
+import type { FeaturePageProps } from '@/registry/types';
+import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
+import { SafeAiText, useKatexReady } from '@/features/practice/SafeAiText';
 
-const HandwritingPad = lazy(() => import('./HandwritingPad'));
-const AiAssistantPanel = lazy(() => import('./AiAssistantPanel'));
+const HandwritingPad = lazy(() => import('@/features/practice/HandwritingPad'));
+const AiAssistantPanel = lazy(() => import('@/features/practice/AiAssistantPanel'));
 
 type PanelTab = 'generate' | 'import';
 type TopicSource = 'chapter' | 'article' | 'variation';
@@ -115,21 +116,11 @@ function downloadJsonFile(data: unknown, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-interface AiPracticeViewProps {
-  bank: any;
-  state: any;
-  query: URLSearchParams;
-  onExitToHub: () => void;
-  onNavigate: (href: string) => void;
-}
-
-export default function AiPracticeView({
-  bank,
-  state,
+export default function AiPracticePage({
   query,
-  onExitToHub,
-  onNavigate,
-}: AiPracticeViewProps) {
+  navigate,
+}: FeaturePageProps) {
+  const { bank, state } = useAppState();
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const aiStatus = useAiStatus();
   const showAi = aiStatus.ready;
@@ -699,17 +690,12 @@ export default function AiPracticeView({
   return (
     <div class="space-y-5 md-enter">
       <PageHeader
-        title="AI 临时出题与单题练习"
-        subtitle="生成的题目与临时导入的单题仅存于本地临时区，不写入主题库、学习统计与云端同步"
+        title="AI 出题"
+        subtitle="生成临时练习题或导入单道题目，仅存于本地临时区，不写入主题库、学习统计与云端同步"
         actions={
-          <div class="flex flex-wrap items-center gap-2">
-            <Button variant="tonal" size="sm" onClick={() => setPanelOpen(v => !v)}>
-              {panelOpen ? '收起出题/导入面板' : '出题 / 导入单题'}
-            </Button>
-            <Button variant="outlined" size="sm" icon="arrowLeft" onClick={onExitToHub}>
-              返回刷题中心
-            </Button>
-          </div>
+          <Button variant="tonal" size="sm" onClick={() => setPanelOpen(v => !v)}>
+            {panelOpen ? '收起出题/导入面板' : '出题 / 导入单题'}
+          </Button>
         }
       />
 
@@ -777,7 +763,7 @@ export default function AiPracticeView({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('#/ai-settings')}
+            onClick={() => navigate('#/ai-settings')}
             class="text-[11.5px] font-medium text-primary hover:underline cursor-pointer"
           >
             AI设置
@@ -809,7 +795,7 @@ export default function AiPracticeView({
             !showAi ? (
               <div class="space-y-3 rounded-2xl border border-warning/40 bg-warning-container/35 p-4 text-[13px] text-on-warning-container">
                 <p>尚未启用或配置可用的 AI 模型（或当前处于离线状态）。配置后即可按章节/知识卡/资料生成练习题，也可先切换至「临时导入单题」离线作答。</p>
-                <Button variant="filled" size="sm" icon="tune" onClick={() => onNavigate('#/ai-settings')}>
+                <Button variant="filled" size="sm" icon="tune" onClick={() => navigate('#/ai-settings')}>
                   前往 AI设置
                 </Button>
               </div>
@@ -1013,7 +999,7 @@ export default function AiPracticeView({
                 {genBlocked && (
                   <div class="space-y-2 rounded-2xl border border-warning/50 bg-warning-container/45 p-3.5 text-[13px] text-on-warning-container">
                     <p>{genBlocked}</p>
-                    <Button variant="filled" size="sm" icon="tune" onClick={() => onNavigate('#/ai-settings')}>
+                    <Button variant="filled" size="sm" icon="tune" onClick={() => navigate('#/ai-settings')}>
                       前往 AI设置
                     </Button>
                   </div>
@@ -1574,7 +1560,7 @@ export default function AiPracticeView({
                 isSolutionHandwritingMode={currentQuestion.type === 'solution' && solutionMode === 'handwriting'}
                 canSelfGrade={currentQuestion.type === 'solution' && (!currentResp.feedback || currentResp.feedback.correct === null)}
                 onApplySelfGrade={handleSelfGradeTemp}
-                onNavigateSettings={() => onNavigate('#/ai-settings')}
+                onNavigateSettings={() => navigate('#/ai-settings')}
                 onClose={() => setAiPanelOpen(false)}
               />
             </Suspense>

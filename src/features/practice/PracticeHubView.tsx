@@ -389,10 +389,11 @@ export default function PracticeHubView({
                 size="sm"
                 icon="sparkle"
                 onClick={() => {
-                  const params = new URLSearchParams({ 'ai-gen': '1' });
+                  const params = new URLSearchParams();
                   if (subject?.id) params.set('subject', subject.id);
                   if (parsedQuery.chapterIds[0]) params.set('chapter', parsedQuery.chapterIds[0]);
-                  navigate(`#/practice?${params.toString()}`);
+                  const qs = params.toString();
+                  navigate(qs ? `#/ai-practice?${qs}` : '#/ai-practice');
                 }}
               >
                 AI 出题
@@ -402,7 +403,7 @@ export default function PracticeHubView({
               variant="outlined"
               size="sm"
               icon="upload"
-              onClick={() => navigate('#/practice?ai-gen=1&mode=import')}
+              onClick={() => navigate('#/ai-practice?mode=import')}
             >
               临时导入单题
             </Button>

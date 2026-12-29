@@ -1045,7 +1045,7 @@ export default function PracticeSessionView({
                       variant="outlined"
                       size="sm"
                       icon="sparkle"
-                      onClick={() => onNavigate(`#/practice?ai-gen=1&from=${encodeURIComponent(question.id)}`)}
+                      onClick={() => onNavigate(`#/ai-practice?from=${encodeURIComponent(question.id)}`)}
                     >
                       举一反三
                     </Button>

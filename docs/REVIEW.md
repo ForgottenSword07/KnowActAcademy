@@ -5,19 +5,19 @@
 
 ## 2026-12-29 AI 跨学科提示词微调、AI 出题与单题临时导入/导出
 
-在现有 BYOK AI 助教基建上，完成跨学科提示词兼容微调与独立懒加载的 AI 出题练习视图（`#/practice?ai-gen=1`）：
+在现有 BYOK AI 助教基建上，完成跨学科提示词兼容微调与独立懒加载的 AI 出题模块（工具分组 `#/ai-practice`）：
 
 - **跨学科提示词与出题 Schema**（`src/domain/ai-prompts.ts`、`src/domain/ai-question-codec.ts`）：
   - 微调 `BASE_SYSTEM_PROMPT`、`OCR_SYSTEM_PROMPT`、`hint`、`grade`、`explain`、`deepen` 去除仅限数学/化学的表述，适配理工、医学、经管、人文社科、语言、计算机等任意大学课程（含外语题干/选项与中文解析规则）。
   - 新增 `generate` 系统提示词与 `topic`（按章节/小节知识卡/学习资料/错题薄弱点）/ `variation`（原题举一反三）子补丁，JSON Schema 强制 `derivation` 位于 `answer` 与 `options` 之前（先验算后出题）。
   - 新增单题临时导入/导出格式 `zhixing.ai-question.v1`（≤ 128 KiB），严格拒绝数组、多题批量包与完整题库/备份文件，导出自动省略内部草稿 `derivation`。
-- **共享安全渲染与独立临时练习区**（`SafeAiText.tsx`、`ai-generated-store.ts`、`AiPracticeView.tsx`）：
+- **共享安全渲染与独立临时练习区**（`SafeAiText.tsx`、`ai-generated-store.ts`、`src/features/ai-practice/`）：
   - 抽离 `SafeAiText` 与 `useKatexReady`，所有 AI 生成与导入内容零 `innerHTML` 渲染（仅 KaTeX `trust: false`）。
   - 新增独立 `localStorage` 隔离存储 `zhixing-ai-generated:<rootPath>`（上限 20 题），**绝不调用 `recordAttempt`、不修改主库/云同步/主备份**。
   - 复用刷题答题区并支持**四类题型未作答直接点击「查看答案与解析」**（展开参考答案、选项高亮、解析与可折叠 `derivation`），内置单题导出、复制 JSON、再出一道变式与嵌入 `AiAssistantPanel`（标注 `answerOrigin: 'ai'`）。
 - **入口接入**：刷题中心新增 `AI 出题`（配置就绪时显示）与 `临时导入单题`；刷题作答反馈区、错题本与学习资料阅读器在 AI 就绪时分别提供「举一反三」与「按本节资料 AI 出题」。
 
-验证：`npm run typecheck` 通过、`npm test` **222 / 222**（含新增 3 组跨学科出题与单题 codec 单测）、`npm run build:pages`（`_site/` 113 文件、10.41 MiB，`AiPracticeView` 独立懒分包）、`npm run build:next && npm run verify`（8,727 题、40,879 张共享插图）及 Playwright 端到端实测全部通过。
+验证：`npm run typecheck` 通过、`npm test` **222 / 222**（含新增 3 组跨学科出题与单题 codec 单测）、`npm run build:pages`（`AiPracticePage` 独立懒分包）、`npm run build:next && npm run verify`（8,727 题、40,879 张共享插图）及 Playwright 端到端实测全部通过。
 
 ## 2026-12-29 纯前端自带 Key（BYOK）AI 评判、错题解析与追问助教
 
