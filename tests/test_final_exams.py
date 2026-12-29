@@ -1,19 +1,23 @@
 """Check that published final exams still match the proofread source pages."""
 from base64 import b64decode
+from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
+import fitz
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ROOT / 'experiments/pdf-documents'
 sys.path.insert(0, str(ROOT / 'scripts'))
 sys.path.insert(0, str(DOCUMENTS))
-from final_exam_sources import check_transcriptions, load_exam_sources
-from publish_final_exams import read_columns, read_formulas
+from final_exam_sources import check_transcriptions, load_exam_schools, load_exam_sources
+import publish_final_exams
+from publish_final_exams import read_columns, read_formulas, read_pdf
 
 
 class FinalExamTests(unittest.TestCase):
@@ -58,3 +62,176 @@ class FinalExamTests(unittest.TestCase):
         self.assertEqual(expected, set(DOCUMENTS.glob('final-exam-reviewed/*.md')) |
                          set(DOCUMENTS.glob('final-exam-solutions/*.md')))
         read_formulas(columns, use_ocr=False)
+
+    def test_load_exam_schools_contains_neu_and_reserved_jnu(self):
+        cfg = load_exam_schools(ROOT)
+        self.assertEqual(cfg['defaultSchool'], 'neu')
+        self.assertIn('neu', cfg['schoolsById'])
+        self.assertIn('jnu', cfg['schoolsById'])
+        self.assertTrue(cfg['schoolsById']['neu'].get('legacyUnprefixedIds'))
+        self.assertFalse(cfg['schoolsById']['jnu'].get('legacyUnprefixedIds', False))
+
+    def _make_blank_pdf(self, path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        doc = fitz.open()
+        doc.new_page()
+        doc.save(path)
+        doc.close()
+
+    def test_read_pdf_supports_multi_school_naming_and_subdirs(self):
+        schools_cfg = load_exam_schools(ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_root = Path(tmp)
+            fake_source = fake_root / 'question-bank/期末考试'
+            orig_root, orig_source = publish_final_exams.ROOT, publish_final_exams.SOURCE
+            try:
+                publish_final_exams.ROOT = fake_root
+                publish_final_exams.SOURCE = fake_source
+
+                neu_pdf = fake_source / '东大高数(上)2024-2025秋期末试卷(A卷).pdf'
+                self._make_blank_pdf(neu_pdf)
+                paper, _, role = read_pdf(neu_pdf, schools_cfg)
+                self.assertEqual(paper['school'], 'neu')
+                self.assertEqual(paper['id'], 'calculus-2024-2025-fall-a')
+                self.assertEqual(role, 'paper')
+
+                jnu_prefixed = fake_source / '暨大线代2024-2025春期末试卷(B卷).pdf'
+                self._make_blank_pdf(jnu_prefixed)
+                paper, _, _ = read_pdf(jnu_prefixed, schools_cfg)
+                self.assertEqual(paper['school'], 'jnu')
+                self.assertEqual(paper['id'], 'jnu-linear-2024-2025-spring-b')
+
+                jnu_dir_plain = fake_source / 'jnu/高数(上)2024-2025秋期末试卷.pdf'
+                self._make_blank_pdf(jnu_dir_plain)
+                paper, source, _ = read_pdf(jnu_dir_plain, schools_cfg)
+                self.assertEqual(paper['school'], 'jnu')
+                self.assertEqual(paper['id'], 'jnu-calculus-2024-2025-fall')
+                self.assertEqual(source['path'], 'question-bank/期末考试/jnu/高数(上)2024-2025秋期末试卷.pdf')
+
+                jnu_dir_prefixed = fake_source / 'jnu/暨南大学高数(上)2023-2024期末试卷.pdf'
+                self._make_blank_pdf(jnu_dir_prefixed)
+                paper, _, _ = read_pdf(jnu_dir_prefixed, schools_cfg)
+                self.assertEqual(paper['school'], 'jnu')
+                self.assertEqual(paper['id'], 'jnu-calculus-2023-2024')
+
+                mismatch = fake_source / 'jnu/东大线代2024-2025春期末试卷.pdf'
+                self._make_blank_pdf(mismatch)
+                with self.assertRaises(ValueError):
+                    read_pdf(mismatch, schools_cfg)
+            finally:
+                publish_final_exams.ROOT = orig_root
+                publish_final_exams.SOURCE = orig_source
+
+    def test_check_transcriptions_validates_legacy_and_multi_school_catalogs(self):
+        schools_cfg = load_exam_schools(ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = root / 'dist'
+            (root / 'data').mkdir(parents=True)
+            (site / 'data').mkdir(parents=True)
+            (site / 'final-exams').mkdir(parents=True)
+            (root / 'data/final-exam-schools.json').write_text(
+                (ROOT / 'data/final-exam-schools.json').read_text()
+            )
+            pdf_path = root / 'question-bank/期末考试/jnu/高数(上)2024-2025秋期末试卷.pdf'
+            self._make_blank_pdf(pdf_path)
+            digest = sha256(pdf_path.read_bytes()).hexdigest()
+            (root / 'data/final-exam-sources.json').write_text(json.dumps({
+                'format': 'zhixing.final-exam-sources.v1',
+                'sources': [{'path': 'question-bank/期末考试/jnu/高数(上)2024-2025秋期末试卷.pdf', 'sha256': digest, 'pages': 1}],
+            }))
+
+            def write_body(paper_id):
+                body = {
+                    'id': paper_id,
+                    'parts': {'paper': [{'source': digest[:16], 'number': 1, 'reviewed': True, 'columns': [[[['t', '题目']]]]}]},
+                }
+                payload = (json.dumps(body, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+                rev = sha256(payload).hexdigest()[:16]
+                (site / 'final-exams' / f'{paper_id}.{rev}.json').write_bytes(payload)
+                return rev
+
+            # Valid multi-school catalog with prefixed jnu id
+            rev = write_body('jnu-calculus-2024-2025-fall')
+            (site / 'data/final-exams.json').write_text(json.dumps({
+                'format': 'zhixing.final-exams.v1',
+                'defaultSchool': 'neu',
+                'schools': [{'id': s['id'], 'name': s['name']} for s in schools_cfg['schools']],
+                'subjects': {k: v['name'] for k, v in schools_cfg['subjects'].items()},
+                'papers': [{
+                    'id': 'jnu-calculus-2024-2025-fall',
+                    'school': 'jnu',
+                    'subject': 'calculus',
+                    'year': '2024-2025',
+                    'term': 'fall',
+                    'version': '',
+                    'parts': {'paper': 1},
+                    'revision': rev,
+                }],
+            }))
+            stats = check_transcriptions(root, site)
+            self.assertEqual(stats, {'papers': 1, 'sources': 1, 'pages': 1})
+
+            # Reject unprefixed id for non-legacy school
+            bad_rev = write_body('calculus-2024-2025-fall')
+            (site / 'data/final-exams.json').write_text(json.dumps({
+                'format': 'zhixing.final-exams.v1',
+                'papers': [{
+                    'id': 'calculus-2024-2025-fall',
+                    'school': 'jnu',
+                    'subject': 'calculus',
+                    'year': '2024-2025',
+                    'term': 'fall',
+                    'version': '',
+                    'parts': {'paper': 1},
+                    'revision': bad_rev,
+                }],
+            }))
+            with self.assertRaises(ValueError):
+                check_transcriptions(root, site)
+
+            # Reject unknown school
+            (site / 'data/final-exams.json').write_text(json.dumps({
+                'format': 'zhixing.final-exams.v1',
+                'papers': [{
+                    'id': 'jnu-calculus-2024-2025-fall',
+                    'school': 'unknown-u',
+                    'subject': 'calculus',
+                    'year': '2024-2025',
+                    'term': 'fall',
+                    'version': '',
+                    'parts': {'paper': 1},
+                    'revision': rev,
+                }],
+            }))
+            with self.assertRaises(ValueError):
+                check_transcriptions(root, site)
+
+            # Legacy catalog without schools/school field still validates for defaultSchool=neu
+            legacy_pdf = root / 'question-bank/期末考试/东大高数(上)2024-2025秋期末试卷.pdf'
+            self._make_blank_pdf(legacy_pdf)
+            legacy_digest = sha256(legacy_pdf.read_bytes()).hexdigest()
+            (root / 'data/final-exam-sources.json').write_text(json.dumps({
+                'format': 'zhixing.final-exam-sources.v1',
+                'sources': [{'path': 'question-bank/期末考试/东大高数(上)2024-2025秋期末试卷.pdf', 'sha256': legacy_digest, 'pages': 1}],
+            }))
+            legacy_body = {
+                'id': 'calculus-2024-2025-fall',
+                'parts': {'paper': [{'source': legacy_digest[:16], 'number': 1, 'reviewed': True, 'columns': [[[['t', '题目']]]]}]},
+            }
+            legacy_payload = (json.dumps(legacy_body, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+            legacy_rev = sha256(legacy_payload).hexdigest()[:16]
+            (site / 'final-exams' / f'calculus-2024-2025-fall.{legacy_rev}.json').write_bytes(legacy_payload)
+            (site / 'data/final-exams.json').write_text(json.dumps({
+                'format': 'zhixing.final-exams.v1',
+                'papers': [{
+                    'id': 'calculus-2024-2025-fall',
+                    'subject': 'calculus',
+                    'year': '2024-2025',
+                    'term': 'fall',
+                    'version': '',
+                    'parts': {'paper': 1},
+                    'revision': legacy_rev,
+                }],
+            }))
+            self.assertEqual(check_transcriptions(root, site), {'papers': 1, 'sources': 1, 'pages': 1})

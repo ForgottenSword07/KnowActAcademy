@@ -227,13 +227,14 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
 ### 3.1 新增高数（上）/ 线代期末试卷的标准流程
 
-1. **放置原件 PDF**：放到 `question-bank/期末考试/`，文件名必须严格符合 `experiments/pdf-documents/publish_final_exams.py` 中的正则：
+1. **放置原件 PDF**：学校与科目配置统一维护在 `data/final-exam-schools.json`（已内置 `neu` 东北大学与预留的 `jnu` 暨南大学）。将 PDF 放到 `question-bank/期末考试/`（或 `question-bank/期末考试/<school-id>/` 子目录），文件名需符合 `experiments/pdf-documents/publish_final_exams.py` 基于该配置编译的规则：
 
    ```text
-   东大(高数(上)|线代)<YYYY-YYYY>[春|秋|秋季]期末试卷[(A卷|B卷)][参考答案|答案|+答案|(含答案)][(A卷|B卷)].pdf
+   [学校前缀](高数(上)|线代)<YYYY-YYYY>[春|秋|秋季]期末试卷[(A卷|B卷)][参考答案|答案|+答案|(含答案)][(A卷|B卷)].pdf
    ```
 
-   例如：`东大高数(上)2025-2026期末试卷(B卷).pdf`、`东大线代2025-2026春期末试卷答案.pdf`。
+   例如：`东大高数(上)2025-2026期末试卷(B卷).pdf`、`question-bank/期末考试/jnu/高数(上)2025-2026秋期末试卷.pdf`。
+   - 放在根目录时必须带学校前缀；放在 `<school-id>/` 子目录时可省略前缀（若同时存在须一致）。新学校自动生成 `<school-id>-` 前缀的 `paper_id`（`neu` 通过 `legacyUnprefixedIds: true` 保留既有 ID）。
    - 若文件名未写明学期/A·B卷但封面有标注，在 `publish_final_exams.py` 的 `COVER_LABELS` 中补充。
    - 若为题答合订卷且答案从第 N 页单独开始，在 `SEPARATE_KEYS` 中登记起始页码。
    - 若原件带水印需要清洁渲染，可在 `data/final-exam-marks/first-page.json` 中按 `sha256[:16]` 配置首页水印区域。
@@ -264,13 +265,13 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
    脚本会自动更新 `data/final-exam-sources.json`（进 Git）、`dist/data/final-exams.json` 与 `dist/final-exams/<id>.<rev>.json`（不进 Git，构建时同步至 R2）；`build_static.py` 构建时还会把原卷 PDF 与去水印页面图发布到 `final-exam-source/`。
 
-### 3.2 如果要把历年期末真题扩展到新科目（如普通化学 / 大学物理）
+### 3.2 扩展到新学校或新科目（如暨南大学 / 普通化学 / 大学物理）
 
-当前期末真题管线仅内置了 `calculus` 和 `linear`，如需支持新科目，需同步扩展 3 处代码：
+当前期末真题管线已通过 [data/final-exam-schools.json](../data/final-exam-schools.json) 解耦学校与科目硬编码（已预留 `jnu` 暨南大学选项）：
 
-1. [scripts/final_exam_sources.py](../scripts/final_exam_sources.py) 的 `PAPER_ID` 正则（增加新科目 ID）。
-2. [experiments/pdf-documents/publish_final_exams.py](../experiments/pdf-documents/publish_final_exams.py) 的 `read_pdf()` 文件名正则与科目映射。
-3. [src/features/final-exams/FinalExamsPage.tsx](../src/features/final-exams/FinalExamsPage.tsx) 的 `SUBJECT_LABELS` 映射表。
+1. 在 `data/final-exam-schools.json` 的 `schools` 或 `subjects` 中补充条目（`id`、`name`、`prefixes`/`aliases`）。
+2. 将原卷 PDF 放入 `question-bank/期末考试/<school-id>/`（或根目录带学校前缀），编写逐页校对稿并运行 `publish_final_exams.py`；新版前端 [FinalExamsPage.tsx](../src/features/final-exams/FinalExamsPage.tsx) 会自动读取 `dist/data/final-exams.json` 生成学校切换器与科目筛选按钮。
+3. 如需在旧版 R2 索引未同步前也显示预留学校空态入口，可同步更新 [src/domain/final-exams.ts](../src/domain/final-exams.ts) 中的 `RESERVED_FINAL_EXAM_SCHOOLS`。
 
 ---
 

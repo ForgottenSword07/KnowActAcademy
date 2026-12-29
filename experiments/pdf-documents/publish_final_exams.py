@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 import fitz
 from PIL import Image
@@ -15,6 +16,9 @@ from PIL import Image
 CACHE = Path(__file__).resolve().parents[2] / '.cache/final-exam-ocr'
 ROOT = CACHE.parents[1]
 SOURCE = ROOT / 'question-bank/期末考试'
+if str(ROOT / 'scripts') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'scripts'))
+from final_exam_sources import load_exam_schools
 # The printed cover sometimes supplies labels omitted by the filename.
 COVER_LABELS = {
     'calculus-2006-2007': {'term': 'fall'},
@@ -53,19 +57,68 @@ def write_json(path, value):
     temporary.replace(path)
 
 
-def read_pdf(path):
-    match = re.fullmatch(
-        r'东大(?P<subject>高数\(上\)|线代)(?P<year>\d{4}-\d{4})(?P<term>春|秋季?)?期末试卷'
+def _compile_filename_parser(schools_cfg):
+    prefix_map = {}
+    for school in schools_cfg['schools']:
+        for prefix in school.get('prefixes', ()):
+            if prefix in prefix_map and prefix_map[prefix] != school['id']:
+                raise ValueError(f'期末真题学校前缀冲突：{prefix}')
+            prefix_map[prefix] = school['id']
+    subject_map = {}
+    for subject_id, meta in schools_cfg['subjects'].items():
+        for alias in meta['aliases']:
+            if alias in subject_map and subject_map[alias] != subject_id:
+                raise ValueError(f'期末真题科目别名冲突：{alias}')
+            subject_map[alias] = subject_id
+    prefix_pattern = '|'.join(re.escape(p) for p in sorted(prefix_map, key=len, reverse=True))
+    subject_pattern = '|'.join(re.escape(a) for a in sorted(subject_map, key=len, reverse=True))
+    school_group = f'(?P<school>{prefix_pattern})?' if prefix_pattern else ''
+    pattern = re.compile(
+        rf'{school_group}(?P<subject>{subject_pattern})(?P<year>\d{{4}}-\d{{4}})'
+        r'(?P<term>春|秋季?)?期末试卷'
         r'(?:\((?P<leading>[AB])卷\))?(?P<role>参考答案|答案|\+答案|\(含答案\))?'
-        r'(?:\((?P<trailing>[AB])卷\))?\.pdf', path.name)
+        r'(?:\((?P<trailing>[AB])卷\))?\.pdf'
+    )
+    return pattern, prefix_map, subject_map
+
+
+def read_pdf(path, schools_cfg=None):
+    if schools_cfg is None:
+        schools_cfg = load_exam_schools(ROOT)
+    relative = path.relative_to(SOURCE)
+    if len(relative.parts) == 1:
+        dir_school = None
+    elif len(relative.parts) == 2:
+        dir_school = relative.parts[0]
+        if dir_school not in schools_cfg['schoolsById']:
+            raise ValueError(f'未登记的期末试卷学校目录：{dir_school}')
+    else:
+        raise ValueError(f'不支持的期末试卷目录层级：{relative.as_posix()}')
+    pattern, prefix_map, subject_map = _compile_filename_parser(schools_cfg)
+    match = pattern.fullmatch(path.name)
     if not match:
         raise ValueError('未登记的期末试卷命名：' + path.name)
     group = match.groupdict()
-    subject = 'calculus' if group['subject'] == '高数(上)' else 'linear'
+    name_school = prefix_map.get(group.get('school')) if group.get('school') else None
+    if dir_school and name_school and dir_school != name_school:
+        raise ValueError(f'期末试卷目录与文件名前缀学校不一致：{relative.as_posix()}')
+    school_id = dir_school or name_school
+    if not school_id:
+        raise ValueError('未指定期末试卷所属学校：' + relative.as_posix())
+    subject = subject_map[group['subject']]
     term = {'春': 'spring', '秋': 'fall', '秋季': 'fall', None: ''}[group['term']]
     version = group['leading'] or group['trailing'] or ''
-    paper_id = '-'.join(part for part in (subject, group['year'], term, version.lower()) if part)
-    paper = {'id': paper_id, 'subject': subject, 'year': group['year'], 'term': term, 'version': version, **COVER_LABELS.get(paper_id, {})}
+    base_id = '-'.join(part for part in (subject, group['year'], term, version.lower()) if part)
+    paper_id = base_id if schools_cfg['schoolsById'][school_id].get('legacyUnprefixedIds') else f'{school_id}-{base_id}'
+    paper = {
+        'id': paper_id,
+        'school': school_id,
+        'subject': subject,
+        'year': group['year'],
+        'term': term,
+        'version': version,
+        **COVER_LABELS.get(paper_id, {}),
+    }
     digest = sha256(path.read_bytes()).hexdigest()
     with fitz.open(path) as doc:
         pages = len(doc)
@@ -214,7 +267,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--allow-ocr', action='store_true', help='缺少校对稿时可使用本地 OCR 草稿')
     args = parser.parse_args()
-    documents = [read_pdf(path) for path in sorted(SOURCE.glob('*.pdf'))]
+    schools_cfg = load_exam_schools(ROOT)
+    pdf_paths = sorted(
+        (p for p in SOURCE.rglob('*.pdf') if not any(part.startswith('.') for part in p.relative_to(SOURCE).parts)),
+        key=lambda p: p.relative_to(ROOT).as_posix(),
+    )
+    documents = [read_pdf(path, schools_cfg) for path in pdf_paths]
     sources, catalog, bodies = [], {}, {}
     reviewed = read_reviews(documents, args.allow_ocr)
     solution_dir = Path(__file__).with_name('final-exam-solutions')
@@ -271,7 +329,18 @@ def main():
         if path.name not in published:
             path.unlink()
     write_json(ROOT / 'data/final-exam-sources.json', {'format': 'zhixing.final-exam-sources.v1', 'sources': sources})
-    write_json(ROOT / 'dist/data/final-exams.json', {'format': 'zhixing.final-exams.v1', 'papers': papers})
+    catalog_schools = [
+        {'id': s['id'], 'name': s['name'], **({'shortName': s['shortName']} if s.get('shortName') else {})}
+        for s in schools_cfg['schools']
+    ]
+    catalog_subjects = {sid: meta['name'] for sid, meta in schools_cfg['subjects'].items()}
+    write_json(ROOT / 'dist/data/final-exams.json', {
+        'format': 'zhixing.final-exams.v1',
+        'defaultSchool': schools_cfg['defaultSchool'],
+        'schools': catalog_schools,
+        'subjects': catalog_subjects,
+        'papers': papers,
+    })
     CACHE.mkdir(parents=True, exist_ok=True)
     write_json(CACHE / 'report.json', {'papers': len(catalog), 'sources': len(sources), **counts})
     print({'papers': len(catalog), 'sources': len(sources), **counts})

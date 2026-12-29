@@ -1,0 +1,29 @@
+{
+  "format": "zhixing.final-exam-schools.v1",
+  "defaultSchool": "neu",
+  "schools": [
+    {
+      "id": "neu",
+      "name": "东北大学",
+      "shortName": "东大",
+      "prefixes": ["东大", "东北大学"],
+      "legacyUnprefixedIds": true
+    },
+    {
+      "id": "jnu",
+      "name": "暨南大学",
+      "shortName": "暨大",
+      "prefixes": ["暨大", "暨南大学"]
+    }
+  ],
+  "subjects": {
+    "calculus": {
+      "name": "高等数学（上）",
+      "aliases": ["高数(上)", "高数（上）", "高等数学(上)", "高等数学（上）"]
+    },
+    "linear": {
+      "name": "线性代数",
+      "aliases": ["线代", "线性代数"]
+    }
+  }
+}

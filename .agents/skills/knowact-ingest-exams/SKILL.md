@@ -15,12 +15,16 @@ description: >-
 ## 1. 路径 A：历年期末真题（`#/final-exams`）
 
 ### 1.1 原件放置与命名规则
-将原扫描 PDF 放入 `question-bank/期末考试/`，文件名必须严格匹配 `experiments/pdf-documents/publish_final_exams.py` 中的正则：
+学校与科目映射统一维护在 `data/final-exam-schools.json`（已内置 `neu` 东北大学与预留的 `jnu` 暨南大学，后续扩展只需编辑该文件，无需改动前端硬编码）。
+
+将原扫描 PDF 放入 `question-bank/期末考试/`（或按学校子目录放入 `question-bank/期末考试/<school-id>/`），文件名匹配 `data/final-exam-schools.json` 中登记的学校前缀与科目别名：
 
 ```text
-东大(高数(上)|线代)<YYYY-YYYY>[春|秋|秋季]期末试卷[(A卷|B卷)][参考答案|答案|+答案|(含答案)][(A卷|B卷)].pdf
+[学校前缀](高数(上)|线代)<YYYY-YYYY>[春|秋|秋季]期末试卷[(A卷|B卷)][参考答案|答案|+答案|(含答案)][(A卷|B卷)].pdf
 ```
 
+- 放在根目录时必须带学校前缀（如 `东大高数(上)...`、`暨大线代...`）；放在 `<school-id>/` 子目录时前缀可省略（若同时填写则须与目录学校一致）。
+- 新学校默认生成 `<school-id>-<subject>-<year>...` 形式的 `paper_id`（`neu` 保留 `legacyUnprefixedIds: true` 以兼容既有 41 套试卷 ID）。
 - 封面有学期/A·B 卷但文件名未标明：在 `publish_final_exams.py` 的 `COVER_LABELS` 补充。
 - 题答合订卷且答案从第 N 页单独开始：在 `SEPARATE_KEYS` 登记起始页码。
 - 首页需要去水印：在 `data/final-exam-marks/first-page.json` 按原件 `sha256[:16]` 配置坐标框。
@@ -39,11 +43,10 @@ npm run check:bank
 ```
 脚本更新 `data/final-exam-sources.json`（进 Git）、`dist/data/final-exams.json` 与 `dist/final-exams/<id>.<rev>.json`（不进 Git，拆包同步 R2）。
 
-### 1.4 扩展到新科目期末真题（高数/线代以外）
-若要收录其他学科的期末整卷，需同步修改 3 处代码并补单测：
-1. `scripts/final_exam_sources.py` 的 `PAPER_ID` 正则；
-2. `experiments/pdf-documents/publish_final_exams.py` 的 `read_pdf()` 正则与科目映射；
-3. `src/features/final-exams/FinalExamsPage.tsx` 的 `SUBJECT_LABELS`。
+### 1.4 扩展到新学校或新科目期末真题
+1. 在 `data/final-exam-schools.json` 的 `schools` 或 `subjects` 中新增条目（填写 `id`、`name` 与 `prefixes`/`aliases`），前端会基于 `dist/data/final-exams.json` 自动渲染切换项与筛选标签。
+2. 将原件 PDF 放入 `question-bank/期末考试/<school-id>/`（或根目录带学校前缀），补齐逐页校对稿后运行 `publish_final_exams.py` 与 `test_final_exams.py`。
+3. 如需在尚未同步 R2 的旧索引下也预留空态学校入口，可同步更新 `src/domain/final-exams.ts` 中的 `RESERVED_FINAL_EXAM_SCHOOLS`。
 
 ---
 

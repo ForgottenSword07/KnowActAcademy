@@ -27,7 +27,7 @@ You can practice section by section alongside your classes, or take a chapter di
 | Practice general chemistry | In **Question Bank**, select **General Chemistry** (`#/practice?subject=chemistry`) for 302 written-response questions across 13 chapters. |
 | Find what to review before an exam | Run a chapter diagnostic in **Exam Prep** (`#/prepare`), then set your exam date and daily time budget in **Review Calendar** (`#/calendar`). |
 | Retry mistakes | Filter by chapter or mistake type in **Mistake Book** (`#/review`), or check due items in **Spaced Review** (`#/spaced`). |
-| Take a full paper | Browse Northeastern University past finals in **Past Finals** (`#/final-exams`), or build weighted mock exams in **Mock Exams** (`#/exams`). |
+| Take a full paper | Switch schools in **Past Finals** (`#/final-exams`, currently hosting 41 Northeastern University papers with a reserved Jinan University slot) to browse by year, or build weighted mock exams in **Mock Exams** (`#/exams`). |
 | Practice listening and past CET papers | Open **CET-4 & CET-6** (`#/cet`) for past papers, audio, and notes. |
 | Look up formulas and examples | Use **Study Materials** (`#/knowledge`) for section knowledge cards and other course notes. |
 | Calculate semester GPA | Open **GPA Calculator** (`#/gpa`) and enter grades and credits. The new interface supports switching between **Northeastern University** and **Jinan University** policies. |
