@@ -9,7 +9,18 @@ import { AppLauncherDialog } from './AppLauncherDialog';
 import { ThemeMenu } from './ThemeMenu';
 import { navigateTo } from './router';
 import { updateStudyState, type AppState } from '@/state/store';
+import { appBaseURL } from '@/infra/app-base';
 import type { ThemeChoice } from '@/infra/preferences';
+
+const SIDEBAR_COLLAPSED_KEY = 'zhixing-sidebar-collapsed:' + appBaseURL().pathname;
+
+function readSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function AppShell({
   appState,
@@ -22,8 +33,21 @@ export function AppShell({
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
   const active = matchFeature(routePath);
   const activeNavId = active.parentRouteId ?? active.id;
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
+      } catch {
+        /* Optional UI layout preference. */
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -44,56 +68,94 @@ export function AppShell({
 
   const groups: NavGroup[] = ['study', 'review', 'manage'];
   const mobileTabs = mobileTabFeatures();
+  const saveLabel =
+    appState.saveStatus === 'saving'
+      ? '保存中…'
+      : appState.saveStatus === 'conflict'
+        ? '多标签冲突'
+        : appState.saveStatus === 'error'
+          ? '保存失败'
+          : '已保存在本地';
 
   return (
     <div class="min-h-dvh bg-surface text-on-surface flex flex-col lg:flex-row">
       {/* Desktop Navigation Rail / Drawer (pure MD3 surface container, zero glass/WebGL) */}
-      <aside class="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-outline-variant/60 bg-surface-low px-3 py-4">
-        <div class="mb-5 flex items-center gap-2 px-1">
+      <aside
+        class={`hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-outline-variant/60 bg-surface-low py-4 transition-[width] duration-200 ${
+          sidebarCollapsed ? 'lg:w-[72px] px-2' : 'lg:w-64 px-3'
+        }`}
+      >
+        <div class={`mb-5 flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-2 px-1'}`}>
           <IconButton
             icon="apps"
-            label="打开全部功能入口"
-            active={launcherOpen}
-            onClick={() => setLauncherOpen(true)}
+            label={sidebarCollapsed ? '展开侧栏' : '折叠侧栏'}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="desktop-sidebar-nav"
+            onClick={toggleSidebar}
             size={22}
           />
-          <a
-            href="#/"
-            class="min-w-0 flex-1 rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
-          >
-            <div class="truncate text-[15px] font-semibold leading-tight text-on-surface">知行学习</div>
-          </a>
+          {!sidebarCollapsed && (
+            <a
+              href="#/"
+              class="min-w-0 flex-1 rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
+            >
+              <div class="truncate text-[15px] font-semibold leading-tight text-on-surface">知行学习</div>
+            </a>
+          )}
         </div>
 
-        <nav aria-label="主导航" class="flex-1 overflow-y-auto space-y-5">
-          {groups.map(group => {
+        <nav
+          id="desktop-sidebar-nav"
+          aria-label="主导航"
+          class={`flex-1 overflow-y-auto ${sidebarCollapsed ? 'space-y-3' : 'space-y-5'}`}
+        >
+          {groups.map((group, groupIdx) => {
             const items = navFeaturesByGroup(group);
             if (!items.length) return null;
             return (
-              <div key={group}>
-                <div class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/80">
-                  {NAV_GROUP_LABELS[group]}
-                </div>
+              <div
+                key={group}
+                class={sidebarCollapsed && groupIdx > 0 ? 'pt-3 border-t border-outline-variant/40' : undefined}
+              >
+                {!sidebarCollapsed && (
+                  <div class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/80">
+                    {NAV_GROUP_LABELS[group]}
+                  </div>
+                )}
                 <ul class="space-y-1">
                   {items.map(feature => {
                     const selected = feature.id === activeNavId;
                     const badge = feature.nav?.badge?.(appState);
+                    const navAriaLabel =
+                      badge != null && badge > 0 ? `${feature.title}（${badge}）` : feature.title;
                     return (
                       <li key={feature.id}>
                         <a
                           href={`#${feature.route}`}
                           aria-current={selected ? 'page' : undefined}
-                          class={`md-nav-indicator flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[14px] font-medium ${
+                          aria-label={sidebarCollapsed ? navAriaLabel : undefined}
+                          title={sidebarCollapsed ? feature.title : undefined}
+                          class={`md-nav-indicator ${
+                            sidebarCollapsed
+                              ? 'relative mx-auto flex h-10 w-12 items-center justify-center rounded-full'
+                              : 'flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[14px] font-medium'
+                          } ${
                             selected
                               ? 'bg-secondary-container text-on-secondary-container'
                               : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                           }`}
                         >
                           <Icon name={feature.nav!.icon} size={19} />
-                          <span class="flex-1 truncate">{feature.title}</span>
+                          {!sidebarCollapsed && <span class="flex-1 truncate">{feature.title}</span>}
                           {badge != null && badge > 0 && (
-                            <span class="rounded-full bg-primary text-on-primary px-2 py-0.5 text-[11px] font-semibold">
-                              {badge}
+                            <span
+                              class={
+                                sidebarCollapsed
+                                  ? 'absolute right-0.5 top-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] leading-4 text-center font-semibold'
+                                  : 'rounded-full bg-primary text-on-primary px-2 py-0.5 text-[11px] font-semibold'
+                              }
+                            >
+                              {sidebarCollapsed && badge > 99 ? '99+' : badge}
                             </span>
                           )}
                         </a>
@@ -106,8 +168,16 @@ export function AppShell({
           })}
         </nav>
 
-        <div class="mt-4 pt-3 border-t border-outline-variant/60 flex items-center px-2">
-          <div class="text-[12px] text-on-surface-variant flex items-center gap-1.5">
+        <div
+          class={`mt-4 pt-3 border-t border-outline-variant/60 flex items-center ${
+            sidebarCollapsed ? 'justify-center' : 'px-2'
+          }`}
+        >
+          <div
+            title={sidebarCollapsed ? saveLabel : undefined}
+            aria-label={sidebarCollapsed ? saveLabel : undefined}
+            class="text-[12px] text-on-surface-variant flex items-center gap-1.5"
+          >
             <span
               class={`inline-block h-2 w-2 rounded-full ${
                 appState.saveStatus === 'saving'
@@ -117,13 +187,7 @@ export function AppShell({
                     : 'bg-success'
               }`}
             />
-            {appState.saveStatus === 'saving'
-              ? '保存中…'
-              : appState.saveStatus === 'conflict'
-                ? '多标签冲突'
-                : appState.saveStatus === 'error'
-                  ? '保存失败'
-                  : '已保存在本地'}
+            {!sidebarCollapsed && saveLabel}
           </div>
         </div>
       </aside>
