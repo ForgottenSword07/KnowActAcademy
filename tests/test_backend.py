@@ -54,18 +54,26 @@ class BackendTests(unittest.TestCase):
         response = self.request(method='OPTIONS', HTTP_ACCESS_CONTROL_REQUEST_METHOD='PUT',
                                 HTTP_ACCESS_CONTROL_REQUEST_HEADERS='authorization, content-type, if-match')
         self.assertEqual(response['status'], 200)
-        self.assertEqual(self.request(method='OPTIONS', HTTP_ACCESS_CONTROL_REQUEST_METHOD='DELETE')['status'], 403)
+        self.assertEqual(self.request(method='OPTIONS', HTTP_ACCESS_CONTROL_REQUEST_METHOD='DELETE')['status'], 200)
+        self.assertEqual(self.request(method='OPTIONS', HTTP_ACCESS_CONTROL_REQUEST_METHOD='PATCH')['status'], 403)
         for origin in ['*', 'https://student.github.io/repo', 'https://student.github.io/', 'http://example.com']:
             with self.assertRaises(ValueError):
                 ProgressAPI(self.db, [origin])
 
     def test_save_restore_user_isolation_and_cas(self):
         self.assertEqual(self.request()['data'], {'version': 0, 'payload': None, 'updatedAt': None,
-            'capabilities': {'gzipUpload': True, 'maxProgressBytes': 50 * 1024 * 1024}})
+            'capabilities': {'gzipUpload': True, 'maxProgressBytes': 50 * 1024 * 1024, 'clearProgress': True}})
         self.assertEqual(self.request('PUT', version=0, payload=self.payload)['status'], 200)
         self.assertEqual(self.request()['data']['payload'], self.payload)
         self.assertEqual(self.request(token=self.other)['data']['version'], 0)
         self.assertEqual(self.request('PUT', version=0, payload=self.payload)['status'], 409)
+        self.assertEqual(self.request()['data']['version'], 1)
+        # Clear requires matching version and keeps learner token usable
+        self.assertEqual(self.request('DELETE', version=0)['status'], 409)
+        self.assertEqual(self.request('DELETE', version=1)['status'], 200)
+        self.assertEqual(self.request()['data']['version'], 0)
+        self.assertIsNone(self.request()['data']['payload'])
+        self.assertEqual(self.request('PUT', version=0, payload=self.payload)['status'], 200)
         self.assertEqual(self.request()['data']['version'], 1)
 
     def test_parallel_writers_cannot_overwrite_each_other(self):

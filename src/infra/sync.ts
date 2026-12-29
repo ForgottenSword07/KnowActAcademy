@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { createSyncClient, PROGRESS_FORMAT } from '@legacy/sync.mjs';
+import { apiEndpoint, createSyncClient, PROGRESS_FORMAT } from '@legacy/sync.mjs';
 import { createRestoreGuard } from '@legacy/restore-guard.mjs';
-import { PROGRESS_BACKUP_FORMAT, validateBackup } from '@/domain/bank';
+import { emptyState, PROGRESS_BACKUP_FORMAT, validateBackup } from '@/domain/bank';
 import { appBaseURL, getApiBase } from '@/infra/app-base';
 import { storageVersion } from '@/infra/storage';
 import { flushSave, getAppState, replaceBankAndState } from '@/state/store';
@@ -17,8 +17,21 @@ export interface SyncSessionState {
   remoteAttempts: number | null;
   remoteExams: number | null;
   hasRemotePayload: boolean;
+  clearSupported: boolean;
+  inkSyncSupported: boolean;
   busy: boolean;
   error: string;
+}
+
+export interface InkSyncSession {
+  base: string;
+  secret: string;
+}
+
+let activeInkSession: InkSyncSession | null = null;
+
+export function getInkSyncSession(): InkSyncSession | null {
+  return state.connected && state.inkSyncSupported ? activeInkSession : null;
 }
 
 const client = createSyncClient();
@@ -36,6 +49,8 @@ let state: SyncSessionState = {
   remoteAttempts: null,
   remoteExams: null,
   hasRemotePayload: false,
+  clearSupported: false,
+  inkSyncSupported: false,
   busy: false,
   error: '',
 };
@@ -63,6 +78,8 @@ function applyRemoteSnapshot(remote: any, endpoint?: string) {
     remoteAttempts: Array.isArray(remoteState?.attempts) ? remoteState.attempts.length : null,
     remoteExams: Array.isArray(remoteState?.exams) ? remoteState.exams.length : null,
     hasRemotePayload: payload !== null,
+    clearSupported: remote?.capabilities?.clearProgress === true,
+    inkSyncSupported: remote?.capabilities?.inkSync === true,
     error: '',
   });
 }
@@ -101,8 +118,11 @@ export function useSyncState(): SyncSessionState {
 export async function connectSync(endpoint: string, secret: string): Promise<SyncSessionState> {
   setState({ busy: true, error: '' });
   try {
-    const remote = await client.connect(endpoint.trim(), secret.trim());
+    const trimmedSecret = secret.trim();
+    const remote = await client.connect(endpoint.trim(), trimmedSecret);
     saveSyncEndpoint(client.base);
+    activeInkSession =
+      remote?.capabilities?.inkSync === true ? { base: client.base, secret: trimmedSecret } : null;
     applyRemoteSnapshot(remote, client.base);
     return state;
   } catch (err: any) {
@@ -194,8 +214,94 @@ export async function restoreProgressFromSync(): Promise<void> {
   }
 }
 
+export function getSyncEndpointHost(endpoint: string): string {
+  try {
+    return new URL(apiEndpoint(endpoint)).host;
+  } catch {
+    return '';
+  }
+}
+
+export function matchesSyncEndpointConfirmation(input: string, connectedBase: string): boolean {
+  const trimmed = input.trim().replace(/\/+$/, '');
+  if (!trimmed || !connectedBase) return false;
+  let canonicalBase: string;
+  let host: string;
+  try {
+    canonicalBase = apiEndpoint(connectedBase);
+    host = new URL(canonicalBase).host;
+  } catch {
+    return false;
+  }
+  if (trimmed.toLowerCase() === host.toLowerCase()) return true;
+  try {
+    return apiEndpoint(trimmed).toLowerCase() === canonicalBase.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+export async function clearCloudProgress(expectedBase: string): Promise<{ mode: 'delete' | 'overwrite'; version: number }> {
+  setState({ busy: true, error: '' });
+  try {
+    if (!client.connected || !client.base) {
+      throw new Error('请先连接同步服务器');
+    }
+    const verifiedBase = apiEndpoint(expectedBase);
+    if (verifiedBase.toLowerCase() !== client.base.toLowerCase()) {
+      throw new Error('核对的后端链接与当前实际连接的服务器不一致，已中止清除');
+    }
+
+    if (client.clearSupported) {
+      await client.clear();
+      setState({
+        version: 0,
+        remoteUpdatedAt: null,
+        remoteBankRevision: null,
+        remoteAttempts: null,
+        remoteExams: null,
+        hasRemotePayload: false,
+        error: '',
+      });
+      return { mode: 'delete', version: 0 };
+    }
+
+    const { bank, state: studyState } = getAppState();
+    if (!bank?.revision) {
+      throw new Error('当前题库尚未就绪，无法覆盖云端进度');
+    }
+    const blank = emptyState();
+    const blankState = {
+      ...blank,
+      theme: studyState?.theme ?? blank.theme,
+    };
+    const result = await client.upload({
+      format: PROGRESS_FORMAT,
+      bankRevision: bank.revision,
+      state: blankState,
+    });
+    setState({
+      version: result.version,
+      remoteUpdatedAt: typeof result.updatedAt === 'number' ? result.updatedAt : Date.now(),
+      remoteBankRevision: bank.revision,
+      remoteAttempts: 0,
+      remoteExams: 0,
+      hasRemotePayload: true,
+      error: '',
+    });
+    return { mode: 'overwrite', version: result.version };
+  } catch (err: any) {
+    const message = err?.message || '清除云端记录失败';
+    setState({ error: message });
+    throw err;
+  } finally {
+    setState({ busy: false });
+  }
+}
+
 export function disconnectSync(): void {
   restoreGuard.cancel();
+  activeInkSession = null;
   if (client.connected) {
     client.disconnect();
   }
@@ -208,6 +314,8 @@ export function disconnectSync(): void {
     remoteAttempts: null,
     remoteExams: null,
     hasRemotePayload: false,
+    clearSupported: false,
+    inkSyncSupported: false,
     busy: false,
     error: '',
   });

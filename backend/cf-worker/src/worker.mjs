@@ -4,12 +4,18 @@
  * Wire-compatible with `backend/app.py` and `dist/sync.mjs` (`zhixing.progress.v1`):
  *   - GET     /v1/health
  *   - GET     /v1/progress
- *   - PUT     /v1/progress   (If-Match CAS, optional Content-Encoding: gzip)
- *   - OPTIONS /v1/progress   (strict CORS allowlist)
+ *   - PUT     /v1/progress        (If-Match CAS, optional Content-Encoding: gzip)
+ *   - OPTIONS /v1/progress        (strict CORS allowlist)
+ *   - GET     /v1/ink             (list cloud ink metadata per learner)
+ *   - GET     /v1/ink/:questionId (fetch single question ink JSON)
+ *   - PUT     /v1/ink/:questionId (upload single question ink JSON, <= 2 MiB)
+ *   - DELETE  /v1/ink/:questionId (delete single question ink JSON)
  */
 
 export const FORMAT = 'zhixing.progress.v1';
+export const INK_FORMAT = 'zhixing.ink.v1';
 export const MAX_BODY_BYTES = 10 * 1024 * 1024;
+export const MAX_INK_BYTES = 2 * 1024 * 1024;
 export const DEFAULT_MAX_PROGRESS_BYTES = 15 * 1024 * 1024;
 export const HARD_MAX_PROGRESS_BYTES = 50 * 1024 * 1024;
 export const HISTORY_LIMIT = 10;
@@ -24,6 +30,7 @@ const ALLOWED_PREFLIGHT_HEADERS = new Set([
 const TOKEN_HEADER_RE = /^Bearer ([A-Za-z0-9_-]{43})$/;
 const VERSION_RE = /^(0|[1-9]\d{0,14})$/;
 const BANK_REVISION_RE = /^pdf-[a-f0-9]+$/;
+const INK_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 
 const LOCAL_HTTP_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
@@ -88,6 +95,38 @@ export function validPayload(payload) {
     return false;
   }
   return state.theme === 'light' || state.theme === 'dark' || state.theme === 'system';
+}
+
+export function validInkId(id) {
+  return typeof id === 'string' && INK_ID_RE.test(id) && !id.includes('..');
+}
+
+export function validInkPayload(payload, expectedQuestionId) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  if (payload.format !== INK_FORMAT) return false;
+  if (payload.questionId !== expectedQuestionId) return false;
+  if (!Number.isFinite(payload.width) || payload.width <= 0 || payload.width > 20000) return false;
+  if (!Number.isFinite(payload.height) || payload.height <= 0 || payload.height > 20000) return false;
+  if (!Number.isSafeInteger(payload.updatedAt) || payload.updatedAt < 0) return false;
+  if (!Array.isArray(payload.strokes) || payload.strokes.length > 5000) return false;
+  for (const stroke of payload.strokes) {
+    if (!stroke || typeof stroke !== 'object' || Array.isArray(stroke)) return false;
+    if (!Number.isFinite(stroke.size) || stroke.size <= 0 || stroke.size > 100) return false;
+    if (typeof stroke.hasPressure !== 'boolean') return false;
+    if (!Array.isArray(stroke.points) || stroke.points.length > 50000) return false;
+    for (const pt of stroke.points) {
+      if (
+        !Array.isArray(pt) ||
+        pt.length !== 3 ||
+        !Number.isFinite(pt[0]) ||
+        !Number.isFinite(pt[1]) ||
+        !Number.isFinite(pt[2])
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function baseHeaders(origin, allowedOrigins) {
@@ -230,6 +269,55 @@ async function parseRequestPayload(request, maxProgressBytes) {
   return JSON.stringify(payload);
 }
 
+async function parseInkRequestPayload(request, expectedQuestionId) {
+  const rawBody = await readStreamBounded(
+    request.body,
+    MAX_INK_BYTES,
+    '单题手写笔迹超过 2 MiB 上限',
+  );
+  if (rawBody.byteLength === 0) {
+    throw new PayloadError(400, '手写笔迹数据为空');
+  }
+
+  const encoding = (request.headers.get('content-encoding') || 'identity').trim().toLowerCase();
+  let decodedBytes;
+  if (encoding === 'gzip') {
+    decodedBytes = await decompressGzipBounded(rawBody, MAX_INK_BYTES);
+  } else if (encoding === 'identity' || encoding === '') {
+    decodedBytes = rawBody;
+  } else {
+    throw new PayloadError(415, '不支持的数据压缩格式');
+  }
+
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(decodedBytes);
+  } catch {
+    throw new PayloadError(400, '手写笔迹格式错误');
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    throw new PayloadError(400, '手写笔迹格式错误');
+  }
+
+  if (!validInkPayload(payload, expectedQuestionId)) {
+    throw new PayloadError(400, '手写笔迹格式错误');
+  }
+
+  const canonical = {
+    format: INK_FORMAT,
+    questionId: payload.questionId,
+    width: payload.width,
+    height: payload.height,
+    updatedAt: payload.updatedAt,
+    strokes: payload.strokes,
+  };
+  return { payload: canonical, encoded: JSON.stringify(canonical) };
+}
+
 function scheduleBackground(ctx, promise) {
   if (ctx && typeof ctx.waitUntil === 'function') {
     ctx.waitUntil(promise.catch(() => {}));
@@ -270,7 +358,11 @@ export function createProgressHandler() {
     const path = url.pathname;
     const method = request.method.toUpperCase();
 
-    if (path !== '/v1/health' && path !== '/v1/progress') {
+    const isInkList = path === '/v1/ink';
+    const isInkItem = path.startsWith('/v1/ink/') && path.length > '/v1/ink/'.length;
+    const isInkRoute = isInkList || isInkItem;
+
+    if (path !== '/v1/health' && path !== '/v1/progress' && !isInkRoute) {
       return jsonResponse(404, { error: '接口不存在' }, headers);
     }
 
@@ -280,14 +372,15 @@ export function createProgressHandler() {
         .split(',')
         .map(h => h.trim().toLowerCase())
         .filter(Boolean);
+      const allowedMethods = ['GET', 'PUT', 'DELETE'];
       if (
         !origin ||
-        (reqMethod !== 'GET' && reqMethod !== 'PUT') ||
+        !allowedMethods.includes(reqMethod) ||
         reqHeaders.some(h => !ALLOWED_PREFLIGHT_HEADERS.has(h))
       ) {
         return jsonResponse(403, { error: '跨域请求未获允许' }, headers);
       }
-      headers.set('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS');
+      headers.set('Access-Control-Allow-Methods', `${allowedMethods.join(', ')}, OPTIONS`);
       headers.set(
         'Access-Control-Allow-Headers',
         'Authorization, Content-Type, If-Match, Content-Encoding',
@@ -326,10 +419,110 @@ export function createProgressHandler() {
         return jsonResponse(401, { error: '同步密钥无效或已撤销' }, headers);
       }
 
+      if (isInkRoute) {
+        const inkPrefix = `ink/${tokenHash}/`;
+        if (isInkList) {
+          if (method !== 'GET') {
+            return jsonResponse(405, { error: '方法不支持' }, headers);
+          }
+          const items = [];
+          let cursor;
+          do {
+            const listed = await bucket.list({
+              prefix: inkPrefix,
+              limit: 1000,
+              cursor,
+              include: ['customMetadata'],
+            });
+            for (const obj of listed.objects ?? []) {
+              const suffix = obj.key.startsWith(inkPrefix) ? obj.key.slice(inkPrefix.length) : '';
+              const inferredId = suffix.endsWith('.json') ? suffix.slice(0, -5) : suffix;
+              const meta = obj.customMetadata ?? {};
+              const questionId = meta.questionId || inferredId;
+              if (!validInkId(questionId)) continue;
+              const updatedAt = Number(meta.updatedAt) || (obj.uploaded ? new Date(obj.uploaded).getTime() : 0);
+              const strokeCount = Number(meta.strokeCount) || 0;
+              items.push({
+                questionId,
+                updatedAt,
+                sizeBytes: Number(obj.size ?? 0),
+                strokeCount,
+              });
+            }
+            cursor = listed.truncated ? listed.cursor : undefined;
+          } while (cursor && items.length < 5000);
+
+          return jsonResponse(200, { format: INK_FORMAT, items }, headers);
+        }
+
+        let questionId;
+        try {
+          questionId = decodeURIComponent(path.slice('/v1/ink/'.length));
+        } catch {
+          return jsonResponse(400, { error: '题目 ID 无效' }, headers);
+        }
+        if (!validInkId(questionId)) {
+          return jsonResponse(400, { error: '题目 ID 无效' }, headers);
+        }
+
+        const inkKey = `${inkPrefix}${questionId}.json`;
+
+        if (method === 'GET') {
+          const object = await bucket.get(inkKey);
+          if (!object) {
+            return jsonResponse(404, { error: '云端暂无该题笔迹' }, headers);
+          }
+          const rawJson = await object.text();
+          return new Response(rawJson, { status: 200, headers });
+        }
+
+        if (method === 'DELETE') {
+          await deleteR2Keys(bucket, [inkKey]);
+          return jsonResponse(200, { ok: true, questionId }, headers);
+        }
+
+        if (method !== 'PUT') {
+          return jsonResponse(405, { error: '方法不支持' }, headers);
+        }
+
+        const contentType = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (contentType !== 'application/json') {
+          return jsonResponse(415, { error: '需要 JSON 数据' }, headers);
+        }
+
+        let parsedInk;
+        try {
+          parsedInk = await parseInkRequestPayload(request, questionId);
+        } catch (err) {
+          if (err instanceof PayloadError) {
+            return jsonResponse(err.status, { error: err.message }, headers);
+          }
+          return jsonResponse(400, { error: '手写笔迹格式错误' }, headers);
+        }
+
+        const sizeBytes = new TextEncoder().encode(parsedInk.encoded).byteLength;
+        await bucket.put(inkKey, parsedInk.encoded, {
+          httpMetadata: { contentType: 'application/json; charset=utf-8' },
+          customMetadata: {
+            questionId,
+            updatedAt: String(parsedInk.payload.updatedAt),
+            strokeCount: String(parsedInk.payload.strokes.length),
+          },
+        });
+        return jsonResponse(
+          200,
+          { ok: true, questionId, updatedAt: parsedInk.payload.updatedAt, sizeBytes },
+          headers,
+        );
+      }
+
       if (method === 'GET') {
         const capabilities = {
           gzipUpload: typeof DecompressionStream === 'function',
           maxProgressBytes,
+          clearProgress: true,
+          inkSync: true,
+          maxInkBytes: MAX_INK_BYTES,
         };
         const row = await db
           .prepare('SELECT version, r2_key, updated_at FROM snapshots WHERE token_hash = ?')
@@ -353,6 +546,69 @@ export function createProgressHandler() {
         const rawPayloadJson = await object.text();
         const body = `{"version":${Number(row.version)},"payload":${rawPayloadJson},"updatedAt":${Number(row.updated_at)},"capabilities":${JSON.stringify(capabilities)}}`;
         return new Response(body, { status: 200, headers });
+      }
+
+      if (method === 'DELETE') {
+        const expectedHeader = request.headers.get('if-match') || '';
+        if (!VERSION_RE.test(expectedHeader)) {
+          return jsonResponse(428, { error: '缺少同步版本，请重新连接' }, headers);
+        }
+        const expected = Number(expectedHeader);
+        if (expected === 0) {
+          const existing = await db
+            .prepare('SELECT version FROM snapshots WHERE token_hash = ?')
+            .bind(tokenHash)
+            .first();
+          if (existing) {
+            return jsonResponse(
+              409,
+              {
+                error: '服务器已有更新，请重新连接后再确认清除',
+                version: Number(existing.version),
+              },
+              headers,
+            );
+          }
+          return jsonResponse(200, { version: 0, cleared: true, updatedAt: null }, headers);
+        }
+
+        const batchRes = await db.batch([
+          db
+            .prepare('DELETE FROM snapshots WHERE token_hash = ? AND version = ? RETURNING r2_key')
+            .bind(tokenHash, expected),
+          db
+            .prepare(
+              'DELETE FROM history WHERE token_hash = ? AND NOT EXISTS (SELECT 1 FROM snapshots WHERE token_hash = ?) RETURNING r2_key',
+            )
+            .bind(tokenHash, tokenHash),
+        ]);
+
+        const deletedSnapshotKeys = Array.isArray(batchRes?.[0]?.results)
+          ? batchRes[0].results.map(r => r.r2_key).filter(Boolean)
+          : [];
+        if (deletedSnapshotKeys.length === 0) {
+          const latest = await db
+            .prepare('SELECT version FROM snapshots WHERE token_hash = ?')
+            .bind(tokenHash)
+            .first();
+          return jsonResponse(
+            409,
+            {
+              error: '服务器已有更新，请重新连接后再确认清除',
+              version: latest ? Number(latest.version) : 0,
+            },
+            headers,
+          );
+        }
+
+        const deletedHistoryKeys = Array.isArray(batchRes?.[1]?.results)
+          ? batchRes[1].results.map(r => r.r2_key).filter(Boolean)
+          : [];
+        const allDeletedKeys = [...deletedSnapshotKeys, ...deletedHistoryKeys];
+        if (allDeletedKeys.length > 0) {
+          scheduleBackground(ctx, deleteR2Keys(bucket, allDeletedKeys));
+        }
+        return jsonResponse(200, { version: 0, cleared: true, updatedAt: null }, headers);
       }
 
       if (method !== 'PUT') {

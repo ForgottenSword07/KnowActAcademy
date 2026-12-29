@@ -11,7 +11,9 @@ import {
   createProgressHandler,
   parseAllowedOrigins,
   sha256Hex,
+  INK_FORMAT,
   MAX_BODY_BYTES,
+  MAX_INK_BYTES,
 } from '../backend/cf-worker/src/worker.mjs';
 import { createSyncClient } from '../dist/sync.mjs';
 
@@ -81,11 +83,17 @@ function createMockD1() {
 
 function createMockR2() {
   const objects = new Map();
+  const metadata = new Map();
   return {
     objects,
-    async put(key, value) {
+    async put(key, value, opts = {}) {
       const text = typeof value === 'string' ? value : new TextDecoder().decode(value);
       objects.set(key, text);
+      metadata.set(key, {
+        customMetadata: opts?.customMetadata ?? {},
+        size: Buffer.byteLength(text, 'utf8'),
+        uploaded: new Date(),
+      });
     },
     async get(key) {
       if (!objects.has(key)) return null;
@@ -96,9 +104,27 @@ function createMockR2() {
         },
       };
     },
+    async list({ prefix = '', limit = 1000 } = {}) {
+      const matched = [];
+      for (const [key, text] of objects.entries()) {
+        if (!key.startsWith(prefix)) continue;
+        const meta = metadata.get(key) ?? { customMetadata: {}, size: Buffer.byteLength(text, 'utf8'), uploaded: new Date() };
+        matched.push({
+          key,
+          size: meta.size,
+          uploaded: meta.uploaded,
+          customMetadata: meta.customMetadata,
+        });
+        if (matched.length >= limit) break;
+      }
+      return { objects: matched, truncated: false };
+    },
     async delete(keys) {
       const list = Array.isArray(keys) ? keys : [keys];
-      for (const k of list) objects.delete(k);
+      for (const k of list) {
+        objects.delete(k);
+        metadata.delete(k);
+      }
     },
   };
 }
@@ -201,7 +227,7 @@ test('CF Worker: origin allowlist validation, health, CORS, and auth', async () 
       method: 'OPTIONS',
       headers: {
         Origin: 'https://study.example.com',
-        'Access-Control-Request-Method': 'DELETE',
+        'Access-Control-Request-Method': 'PATCH',
       },
     }),
     env,
@@ -433,4 +459,253 @@ test('End-to-end: dist/sync.mjs createSyncClient works seamlessly with CF Worker
 
   client.disconnect();
   assert.equal(client.connected, false);
+});
+
+test('Ink sync (/v1/ink): capabilities, PUT/GET/LIST/DELETE, user isolation and validation', async () => {
+  const handler = createProgressHandler();
+  const { env, tokenA, tokenB, ctx } = await createEnv('https://study.example.com');
+  const origin = 'https://study.example.com';
+
+  // Progress capabilities advertise inkSync: true
+  const progRes = await handler(
+    new Request('https://sync.example.com/v1/progress', {
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  const progData = await progRes.json();
+  assert.equal(progData.capabilities.inkSync, true);
+  assert.equal(progData.capabilities.maxInkBytes, MAX_INK_BYTES);
+
+  // CORS preflight allows DELETE on /v1/ink/:id
+  const preflight = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'DELETE',
+        'Access-Control-Request-Headers': 'Authorization',
+      },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(preflight.status, 200);
+  assert.match(preflight.headers.get('access-control-allow-methods') || '', /DELETE/);
+
+  // Reject path traversal / invalid question IDs
+  const badIdRes = await handler(
+    new Request('https://sync.example.com/v1/ink/..%2Fsecret', {
+      method: 'GET',
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(badIdRes.status, 400);
+
+  // 404 before upload
+  const missingRes = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      method: 'GET',
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(missingRes.status, 404);
+
+  // Upload valid ink for learner A
+  const inkDoc = {
+    format: INK_FORMAT,
+    questionId: '019165-ex-2.1',
+    width: 720,
+    height: 300,
+    updatedAt: 1735465200000,
+    strokes: [
+      {
+        size: 4.5,
+        hasPressure: true,
+        points: [
+          [10, 20, 0.45],
+          [18.5, 24.2, 0.62],
+        ],
+      },
+    ],
+  };
+
+  const putRes = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      method: 'PUT',
+      headers: {
+        Origin: origin,
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(inkDoc),
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(putRes.status, 200);
+  const putJson = await putRes.json();
+  assert.equal(putJson.ok, true);
+  assert.equal(putJson.questionId, '019165-ex-2.1');
+  assert.equal(putJson.updatedAt, inkDoc.updatedAt);
+
+  // Learner A reads back exact document
+  const getA = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(getA.status, 200);
+  assert.deepEqual(await getA.json(), inkDoc);
+
+  // Learner B is isolated and sees 404 & empty list
+  const getB = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      headers: { Origin: origin, Authorization: `Bearer ${tokenB}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(getB.status, 404);
+
+  const listB = await handler(
+    new Request('https://sync.example.com/v1/ink', {
+      headers: { Origin: origin, Authorization: `Bearer ${tokenB}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.deepEqual((await listB.json()).items, []);
+
+  // Learner A list returns summary with strokeCount & updatedAt
+  const listA = await handler(
+    new Request('https://sync.example.com/v1/ink', {
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(listA.status, 200);
+  const listAData = await listA.json();
+  assert.equal(listAData.items.length, 1);
+  assert.equal(listAData.items[0].questionId, '019165-ex-2.1');
+  assert.equal(listAData.items[0].updatedAt, inkDoc.updatedAt);
+  assert.equal(listAData.items[0].strokeCount, 1);
+
+  // Reject mismatched questionId inside body
+  const mismatchRes = await handler(
+    new Request('https://sync.example.com/v1/ink/other-q', {
+      method: 'PUT',
+      headers: {
+        Origin: origin,
+        Authorization: `Bearer ${tokenA}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(inkDoc),
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(mismatchRes.status, 400);
+
+  // Delete removes ink cleanly
+  const delRes = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      method: 'DELETE',
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(delRes.status, 200);
+
+  const afterDel = await handler(
+    new Request('https://sync.example.com/v1/ink/019165-ex-2.1', {
+      headers: { Origin: origin, Authorization: `Bearer ${tokenA}` },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(afterDel.status, 404);
+});
+
+test('CF Worker & dist/sync.mjs: DELETE /v1/progress clears snapshot, history, and R2 objects with CAS', async () => {
+  const handler = createProgressHandler();
+  const { env, tokenA, tokenB, ctx } = await createEnv('https://study.example.com');
+
+  const fetcher = (url, init = {}) => {
+    const headers = new Headers(init.headers || {});
+    headers.set('Origin', 'https://study.example.com');
+    return handler(new Request(url, { ...init, headers }), env, ctx);
+  };
+
+  const clientA = createSyncClient(fetcher);
+  const clientB = createSyncClient(fetcher);
+  await clientA.connect('https://sync.example.com', tokenA);
+  await clientB.connect('https://sync.example.com', tokenB);
+  assert.equal(clientA.clearSupported, true);
+
+  await clientA.upload(samplePayload({ favorites: ['q-1'] }));
+  await clientA.upload(samplePayload({ favorites: ['q-2'] }));
+  await clientB.upload(samplePayload({ favorites: ['q-b'] }));
+  await ctx.flush();
+  // User A has 1 snapshot + 1 history = 2 R2 objects; User B has 1 snapshot = 1 R2 object
+  assert.equal(env.PROGRESS_BUCKET.objects.size, 3);
+
+  // Stale If-Match returns 409 and does not delete anything
+  const staleDel = await handler(
+    new Request('https://sync.example.com/v1/progress', {
+      method: 'DELETE',
+      headers: {
+        Origin: 'https://study.example.com',
+        Authorization: `Bearer ${tokenA}`,
+        'If-Match': '1',
+      },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(staleDel.status, 409);
+  assert.equal(env.PROGRESS_BUCKET.objects.size, 3);
+
+  // Missing If-Match returns 428
+  const missingMatchDel = await handler(
+    new Request('https://sync.example.com/v1/progress', {
+      method: 'DELETE',
+      headers: {
+        Origin: 'https://study.example.com',
+        Authorization: `Bearer ${tokenA}`,
+      },
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(missingMatchDel.status, 428);
+
+  // Valid clear via sync client resets version to 0, removes A's snapshot + history + R2 objects, preserves B
+  const cleared = await clientA.clear();
+  await ctx.flush();
+  assert.equal(cleared.version, 0);
+  assert.equal(clientA.version, 0);
+  assert.equal(env.PROGRESS_BUCKET.objects.size, 1);
+
+  const afterRead = await clientA.read();
+  assert.equal(afterRead.version, 0);
+  assert.equal(afterRead.payload, null);
+
+  // Token remains valid for subsequent uploads after clearing
+  const reuploaded = await clientA.upload(samplePayload({ favorites: ['q-fresh'] }));
+  assert.equal(reuploaded.version, 1);
+
+  // User B data remains untouched
+  const bRead = await clientB.read();
+  assert.equal(bRead.version, 1);
+  assert.deepEqual(bRead.payload.state.favorites, ['q-b']);
 });

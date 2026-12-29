@@ -60,21 +60,54 @@ export async function loadInk(questionId: string): Promise<InkDocument | null> {
   }
 }
 
-export async function saveInk(doc: InkDocument): Promise<void> {
+export async function saveInk(doc: InkDocument, opts?: { preserveUpdatedAt?: boolean }): Promise<InkDocument> {
+  const stamped: InkDocument = {
+    ...doc,
+    updatedAt: opts?.preserveUpdatedAt && doc.updatedAt > 0 ? doc.updatedAt : Date.now(),
+  };
   try {
     const db = await openInkDB();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
-      if (doc.strokes.length === 0) {
-        tx.objectStore(STORE_NAME).delete(doc.questionId);
+      if (stamped.strokes.length === 0) {
+        tx.objectStore(STORE_NAME).delete(stamped.questionId);
       } else {
-        tx.objectStore(STORE_NAME).put({ ...doc, updatedAt: Date.now() });
+        tx.objectStore(STORE_NAME).put(stamped);
       }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   } catch {
     // Best-effort local persistence; ignore quota/private-mode errors silently.
+  }
+  return stamped;
+}
+
+export async function loadAllInk(): Promise<InkDocument[]> {
+  try {
+    const db = await openInkDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? (req.result as InkDocument[]) : []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function countLocalInk(): Promise<number> {
+  try {
+    const db = await openInkDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).count();
+      req.onsuccess = () => resolve(Number(req.result ?? 0));
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return 0;
   }
 }
 

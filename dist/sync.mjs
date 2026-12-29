@@ -34,7 +34,7 @@ export function validateRemote(value) {
 }
 
 export function createSyncClient(fetcher = fetch) {
-  let base = '', token = '', version = null, busy = false, gzipUpload = false;
+  let base = '', token = '', version = null, busy = false, gzipUpload = false, clearSupported = false;
   async function exclusive(operation) {
     if (busy) throw new Error('同步正在进行，请稍候');
     busy = true;
@@ -69,6 +69,7 @@ export function createSyncClient(fetcher = fetch) {
     get connected() { return version !== null; },
     get base() { return base; },
     get version() { return version; },
+    get clearSupported() { return clearSupported; },
     async connect(endpoint, secret) {
       return exclusive(async () => {
         const candidate = apiEndpoint(endpoint);
@@ -76,6 +77,7 @@ export function createSyncClient(fetcher = fetch) {
         const remote = validateRemote(await request(candidate, secret));
         base = candidate; token = secret; version = remote.version;
         gzipUpload = remote.capabilities?.gzipUpload === true;
+        clearSupported = remote.capabilities?.clearProgress === true;
         return remote;
       });
     },
@@ -85,6 +87,7 @@ export function createSyncClient(fetcher = fetch) {
         const remote = validateRemote(await request(base, token, { signal }));
         version = remote.version;
         gzipUpload = remote.capabilities?.gzipUpload === true;
+        clearSupported = remote.capabilities?.clearProgress === true;
         return remote;
       });
     },
@@ -102,9 +105,22 @@ export function createSyncClient(fetcher = fetch) {
         return result;
       });
     },
+    async clear() {
+      return exclusive(async () => {
+        if (version === null) throw new Error('请先连接同步服务器');
+        const result = await request(base, token, {
+          method: 'DELETE',
+          headers: { 'If-Match': String(version) },
+        });
+        if (result.version !== 0)
+          throw new Error('服务器同步版本不正确，请重新连接核对');
+        version = 0;
+        return result;
+      });
+    },
     disconnect() {
       if (busy) throw new Error('同步正在进行，请稍候');
-      base = ''; token = ''; version = null; gzipUpload = false;
+      base = ''; token = ''; version = null; gzipUpload = false; clearSupported = false;
     },
   };
 }

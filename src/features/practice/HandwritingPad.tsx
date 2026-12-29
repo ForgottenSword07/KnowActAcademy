@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getStroke } from 'perfect-freehand';
 import { IconButton } from '@/design-system/components';
 import { deleteInk, loadInk, saveInk, type InkStroke } from '@/infra/ink-store';
+import { deleteCloudInk, fetchCloudInk, pushCloudInk } from '@/infra/ink-sync';
+import { getInkSyncSession } from '@/infra/sync';
 
 interface HandwritingPadProps {
   questionId: string;
@@ -79,6 +81,8 @@ export default function HandwritingPad({
   const canvasBoxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const saveTimerRef = useRef<number | null>(null);
+  const cloudTimerRef = useRef<number | null>(null);
+  const dirtyRef = useRef(false);
   const activePointerRef = useRef<number | null>(null);
   const currentStrokeRef = useRef<InkStroke | null>(null);
   const panStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
@@ -141,47 +145,82 @@ export default function HandwritingPad({
     };
   }, [isFullscreen]);
 
-  // Load saved strokes when switching questions.
+  // Load saved strokes when switching questions (local-first, then pull newer cloud ink if connected).
   useEffect(() => {
     let alive = true;
+    dirtyRef.current = false;
+    if (cloudTimerRef.current) {
+      window.clearTimeout(cloudTimerRef.current);
+      cloudTimerRef.current = null;
+    }
     setLoaded(false);
     setRedoStack([]);
     setView({ scale: 1, x: 0, y: 0 });
     setSavingLabel('');
-    loadInk(questionId).then(doc => {
+    loadInk(questionId).then(localDoc => {
       if (!alive) return;
-      setStrokes(doc?.strokes ?? []);
+      setStrokes(localDoc?.strokes ?? []);
       setLoaded(true);
+
+      if (!getInkSyncSession()) return;
+      fetchCloudInk(questionId)
+        .then(remoteDoc => {
+          if (!alive || dirtyRef.current || !remoteDoc) return;
+          const localTime = localDoc?.updatedAt ?? 0;
+          if (remoteDoc.updatedAt > localTime && remoteDoc.strokes.length > 0) {
+            setStrokes(remoteDoc.strokes);
+            setSavingLabel('已从云端同步');
+            void saveInk(remoteDoc, { preserveUpdatedAt: true });
+          }
+        })
+        .catch(() => {
+          /* Keep local-first rendering unaffected if cloud is temporarily unreachable */
+        });
     });
     return () => {
       alive = false;
     };
   }, [questionId]);
 
-  // Schedule debounced persistence to isolated IndexedDB.
+  // Schedule debounced local persistence + optional incremental cloud sync.
   const scheduleSave = useCallback(
     (nextStrokes: InkStroke[]) => {
+      dirtyRef.current = true;
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (cloudTimerRef.current) window.clearTimeout(cloudTimerRef.current);
       setSavingLabel('保存中…');
+      const targetId = questionId;
       saveTimerRef.current = window.setTimeout(() => {
         saveInk({
-          questionId,
+          questionId: targetId,
           strokes: nextStrokes,
           width: canvasWidth,
           height: canvasHeight,
           updatedAt: Date.now(),
-        }).then(() => {
-          setSavingLabel(nextStrokes.length ? '已本地保存' : '');
+        }).then(savedDoc => {
+          const hasCloud = Boolean(getInkSyncSession());
+          setSavingLabel(nextStrokes.length ? (hasCloud ? '待同步云端…' : '已本地保存') : '');
+          if (!hasCloud) return;
+          cloudTimerRef.current = window.setTimeout(() => {
+            pushCloudInk(savedDoc)
+              .then(() => {
+                setSavingLabel(nextStrokes.length ? '已云端同步' : '');
+              })
+              .catch(() => {
+                setSavingLabel(nextStrokes.length ? '仅本地保存' : '');
+              });
+          }, 900);
         });
       }, 300);
     },
     [questionId, canvasWidth, canvasHeight],
   );
 
-  // Cleanup pending timer on unmount.
+  // Cleanup pending timers on unmount.
   useEffect(() => {
     return () => {
       if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+      if (cloudTimerRef.current) window.clearTimeout(cloudTimerRef.current);
     };
   }, []);
 
@@ -415,9 +454,15 @@ export default function HandwritingPad({
 
   const handleClear = () => {
     if (!strokes.length) return;
+    dirtyRef.current = true;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    if (cloudTimerRef.current) window.clearTimeout(cloudTimerRef.current);
     setRedoStack(r => [...r.slice(-24), strokes]);
     setStrokes([]);
-    deleteInk(questionId);
+    void deleteInk(questionId);
+    if (getInkSyncSession()) {
+      void deleteCloudInk(questionId).catch(() => {});
+    }
     setSavingLabel('');
   };
 

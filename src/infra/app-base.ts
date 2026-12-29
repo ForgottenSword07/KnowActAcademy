@@ -72,24 +72,33 @@ export function resolveAssetURL(relativePath: string): string {
   return assetsBase ? `${assetsBase}/${clean}` : resolveAppURL('./' + clean);
 }
 
+function isLocalOrigin(): boolean {
+  if (typeof location === 'undefined') return false;
+  const host = location.hostname;
+  return host === '127.0.0.1' || host === 'localhost' || host === '[::1]';
+}
+
 let configPromise: Promise<{ apiBase?: string; assetsBase?: string }> | null = null;
 
 /**
  * Load runtime `./config.json` once and apply `assetsBase` when present.
- * An explicit build-time `VITE_ASSETS_BASE` stays authoritative only if config omits it.
+ * On local origins (`127.0.0.1`, `localhost`, `[::1]`, including `adb reverse`),
+ * keep `assetsBase` empty unless explicitly set via `VITE_ASSETS_BASE`, so
+ * assets resolve from same-origin without failing on unreachable external hosts.
  */
 export function loadAppConfig(): Promise<{ apiBase?: string; assetsBase?: string }> {
   if (!configPromise) {
     configPromise = fetch(resolveAppURL('./config.json'), { cache: 'no-cache' })
       .then(res => (res.ok ? res.json() : {}))
       .then((cfg: any) => {
-        if (cfg && typeof cfg.assetsBase === 'string' && cfg.assetsBase.trim()) {
+        const useRemoteAssets = !isLocalOrigin();
+        if (useRemoteAssets && cfg && typeof cfg.assetsBase === 'string' && cfg.assetsBase.trim()) {
           setAssetsBase(cfg.assetsBase);
         }
         if (cfg && typeof cfg.apiBase === 'string' && cfg.apiBase.trim()) {
           setApiBase(cfg.apiBase);
         }
-        return cfg ?? {};
+        return useRemoteAssets ? (cfg ?? {}) : { ...(cfg ?? {}), assetsBase: '' };
       })
       .catch(() => ({}));
   }

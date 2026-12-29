@@ -97,11 +97,11 @@ class ProgressAPI:
         if path not in ['/v1/health', '/v1/progress']:
             return respond('404 Not Found', {'error': '接口不存在'})
         if method == 'OPTIONS':
-            if (not origin or environ.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD') not in ['GET', 'PUT'] or
+            if (not origin or environ.get('HTTP_ACCESS_CONTROL_REQUEST_METHOD') not in ['GET', 'PUT', 'DELETE'] or
                     any(h.strip().lower() not in ['authorization', 'content-type', 'if-match', 'content-encoding']
                         for h in environ.get('HTTP_ACCESS_CONTROL_REQUEST_HEADERS', '').split(',') if h.strip())):
                 return respond('403 Forbidden', {'error': '跨域请求未获允许'})
-            headers.extend([('Access-Control-Allow-Methods', 'GET, PUT, OPTIONS'),
+            headers.extend([('Access-Control-Allow-Methods', 'GET, PUT, DELETE, OPTIONS'),
                             ('Access-Control-Allow-Headers', 'Authorization, Content-Type, If-Match, Content-Encoding'),
                             ('Access-Control-Max-Age', '600')])
             return respond('200 OK', {'ok': True})
@@ -123,7 +123,23 @@ class ProgressAPI:
                     return respond('200 OK', {'version': row[0] if row else 0,
                                              'payload': json.loads(row[1]) if row else None,
                                              'updatedAt': row[2] if row else None,
-                                             'capabilities': {'gzipUpload': True, 'maxProgressBytes': MAX_PROGRESS}})
+                                             'capabilities': {'gzipUpload': True, 'maxProgressBytes': MAX_PROGRESS,
+                                                              'clearProgress': True}})
+                if method == 'DELETE':
+                    expected = environ.get('HTTP_IF_MATCH', '')
+                    if not re.fullmatch(r'0|[1-9]\d{0,14}', expected):
+                        return respond('428 Precondition Required', {'error': '缺少同步版本，请重新连接'})
+                    db.execute('BEGIN IMMEDIATE')
+                    row = db.execute('SELECT version FROM snapshots WHERE token_hash=?', (token_hash,)).fetchone()
+                    current = row[0] if row else 0
+                    if current != int(expected):
+                        return respond('409 Conflict', {'error': '服务器已有更新，请重新连接后再确认清除',
+                                                        'version': current})
+                    if current > 0:
+                        db.execute('DELETE FROM snapshots WHERE token_hash=?', (token_hash,))
+                        db.execute('DELETE FROM history WHERE token_hash=?', (token_hash,))
+                    db.commit()
+                    return respond('200 OK', {'version': 0, 'cleared': True, 'updatedAt': None})
                 if method != 'PUT':
                     return respond('405 Method Not Allowed', {'error': '方法不支持'})
                 if environ.get('CONTENT_TYPE', '').split(';')[0] != 'application/json':
