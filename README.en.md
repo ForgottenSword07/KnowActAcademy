@@ -31,7 +31,7 @@ You can practice section by section alongside your classes, or take a chapter di
 | Practice listening and past CET papers | Open **CET-4 & CET-6** (`#/cet`) for past papers, audio, and notes. |
 | Look up formulas and examples | Use **Study Materials** (`#/knowledge`) for section knowledge cards and other course notes. |
 | Calculate semester GPA | Open **GPA Calculator** (`#/gpa`) and enter grades and credits. The new interface supports switching between **Northeastern University** and **Jinan University** policies. |
-| Optional BYOK AI assistant | Configure your own OpenAI-compatible or Gemini API key in **Preferences** (`#/preferences`) to unlock streaming hints, grading, mistake explanations, and follow-up Q&A in Practice and Review (completely hidden when unconfigured). |
+| Optional BYOK AI assistant | Configure your own OpenAI-compatible or Gemini API key in **AI Settings** (`#/ai-settings` under the System group) to unlock streaming hints, grading, mistake explanations, follow-up Q&A, and live model / reasoning-effort switching on the Practice page (hidden on Practice/Review when unconfigured). |
 
 ## First Practice Session
 

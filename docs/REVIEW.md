@@ -9,12 +9,12 @@
   - **双协议最小客户端 + SSE 流式输出**：零 SDK 封装 `openai-compatible`（含 `response_format` 400 自动降级）与 `gemini`（默认 `x-goog-api-key` 请求头，可选查询参数兼容 CORS）适配器，文本模式支持 SSE 流式输出、`AbortController` 取消与分类错误提示。
   - **四档视觉路由与硬门禁**：纯文本直走主模型；含题干/选项/解析插图或手写笔迹时，优先主模型 `vision` 多模态直通，其次走独立 `ocrModel` 两段式转写（内存缓存 + 折叠核对），两者皆无时硬拦截并引导前往偏好设置，严禁静默丢图；所有图片与手写草稿均经离屏 Canvas 铺白底裁边压缩（长边 ≤ 1280px、单次上限 6 张）。
   - **四大模式 + 统一多轮追问**：`hint`（L1/L2/L3 渐进提示，硬边界禁传答案/解析）、`grade`（`solution` 批改与 `fill` 等价复判 JSON 容错解析、联动原有自评落库）、`explain`（错题深度解析）、`deepen`（答对后严谨性核查 / 速解 / 变式与「拿不准」复盘），动态注入 `answerOrigin === 'ai'`（化学包）与 `analysisMissing` 补丁，追问保留首轮锚点 + 滑动窗口裁剪且默认不重发历史图片。
-- **界面接入与 XSS 防护**（`AiSettingsSection.tsx`、`PreferencesPage.tsx`、`HandwritingPad.tsx`、`AiAssistantPanel.tsx`、`PracticePage.tsx`、`ReviewPage.tsx`）：
-  - 偏好设置懒加载挂载 Chatbox 风格供应商注册表（预置 OpenAI / Google Gemini + 自定义供应商与快捷模板）、模型能力标记、拉取模型列表与连接测试。
-  - 刷题页按状态提供「给点提示」「AI 批改 / 等价复判」「AI 错题解析」「AI 详解 / 追问」入口；错题页（`#/review`）支持点击「AI 解析」直接弹窗打开懒加载的 `AiAssistantPanel`；手写板抽离 `renderInkToDataUrl` 白底裁边导出。
+- **界面接入与 XSS 防护**（`src/features/ai-settings/`、`HandwritingPad.tsx`、`AiAssistantPanel.tsx`、`PracticePage.tsx`、`ReviewPage.tsx`）：
+  - AI 配置独立为侧栏「系统」分组下的 `#/ai-settings`（`AiSettingsPage.tsx`，偏好设置页保持纯粹），提供 Chatbox 风格供应商注册表（预置 OpenAI / Google Gemini + 自定义供应商与快捷模板）、模型能力标记、拉取模型列表、连接测试与 7 档思考强度配置（`default` / `off` / `minimal` / `low` / `medium` / `high` / `xhigh`，自动区分 Gemini 3/4 `thinkingLevel`、Gemini 2.5 `thinkingBudget` 与 OpenAI `reasoning_effort`，并支持 400 自动降级与思考 token 预算扩展）。
+  - 刷题页按状态提供「给点提示」「AI 批改 / 等价复判」「AI 错题解析」「AI 详解 / 追问」入口，并在刷题页与 `AiAssistantPanel` 内均可实时切换模型与思考强度；错题页（`#/review`）支持点击「AI 解析」直接弹窗打开懒加载的 `AiAssistantPanel`；手写板抽离 `renderInkToDataUrl` 白底裁边导出。
   - AI 文本严禁写入 `innerHTML`，纯文本走 Preact 节点，公式片段仅经 `katex.renderToString(..., { trust: false })` 渲染。
 
-验证：`npm run typecheck` 通过、`npm test` **211 / 211**（含新增 11 组 `tests/ai.test.mjs` 单测）、`npm run build:pages`（`_site/` 109 文件、10.13 MiB）、`npm run build:next && npm run verify`（8,727 题、40,879 张共享插图全量校验）及 Playwright 端到端浏览器实测（未配置零 UI/零 chunk 加载、XSS 免疫与 KaTeX 渲染、SSE 流式提示/追问/评判/答对详解、纯文本模型含图硬拦截、OCR 两段式转写、错题页弹窗解析、会话存储隔离）全部通过。
+验证：`npm run typecheck` 通过、`npm test` **212 / 212**（含 12 组 `tests/ai.test.mjs` 单测，覆盖 `minimal`/`xhigh` 与 400 自动降级）、`npm run build:pages`（`_site/` 109 文件、10.14 MiB）、`npm run build:next && npm run verify`（8,727 题、40,879 张共享插图全量校验）及 Playwright 端到端浏览器实测（未配置零 UI/零 chunk 加载、独立 `#/ai-settings` 入口、刷题页与面板实时切换模型及 `xhigh`/`minimal` 思考强度、XSS 免疫与 KaTeX 渲染、SSE 流式提示/追问/评判/答对详解、纯文本模型含图硬拦截、OCR 两段式转写、错题页弹窗解析、会话存储隔离）全部通过。
 
 ## 2026-12-29 补充《题库与资料库扩充指南》与工作区内容扩充 Skills
 
