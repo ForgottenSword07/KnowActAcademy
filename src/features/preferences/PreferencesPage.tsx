@@ -168,6 +168,21 @@ export default function PreferencesPage() {
 
           <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
             <div>
+              <div class="font-medium text-on-surface">perfect-freehand</div>
+              <div class="text-[12px] text-on-surface-variant">Steve Ruiz（Copyright (c) 2021 Stephen Ruiz Ltd）· 压感手写笔迹引擎（MIT 许可）</div>
+            </div>
+            <a
+              href="https://github.com/steveruizok/perfect-freehand"
+              target="_blank"
+              rel="noreferrer"
+              class="text-[13px] font-medium text-primary hover:underline"
+            >
+              GitHub ↗
+            </a>
+          </li>
+
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+            <div>
               <div class="font-medium text-on-surface">neumath / neu 小站版</div>
               <div class="text-[12px] text-on-surface-variant">数学题库主要来源与原项目启发</div>
             </div>

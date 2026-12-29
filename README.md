@@ -154,4 +154,5 @@ npm run test:browser -- linear-practice-browser
 - 本项目基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 开发，由衷感谢原作者 **PilotMiku** 构建并开源了知行学习的核心架构、题库整理管线与完整学习体验。
 - 原项目受 `neumath` 启发，数学题库主要来自 `neu 小站版`。
 - 部分题库来源：[DDNdles/USTC-Question-Bank](https://github.com/DDNdles/USTC-Question-Bank)。
+- 压感手写板笔迹渲染采用 [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT License，Copyright (c) 2021 Stephen Ruiz Ltd）。
 - 本项目沿用原项目的 [MIT 许可](LICENSE)（Copyright (c) 2026 PilotMiku），线代出题引擎保留 [la-dsl 的 MIT 许可](dist/linear-engine/LICENSE-la-dsl.txt)。
