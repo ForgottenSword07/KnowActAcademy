@@ -6,7 +6,7 @@
 
 | 主题 | 文档 | 何时阅读 |
 | --- | --- | --- |
-| 题库与资料扩充 | [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md) | 扩充新学科题库（课程包）、学习资料、历年期末真题、四六级资料、数学编辑层与 R2 发布 |
+| 题库与资料扩充 | [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md) | 扩充新学科题库（课程包）、学习资料、历年期末真题、四六级资料、数学编辑层、R2 发布与 [AI Agent Skills 配置](CONTENT_EXPANSION.md#7-ai-agent-skills-配置与维护说明) |
 | 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、了解 Vite 新版前端与 Cloudflare 拆分部署 |
 | 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 普通化学课程包现状与课程包构建细节 |
 | 开发记录 | [REVIEW.md](REVIEW.md) | 按日期倒序的功能、修复与验证记录；每轮改动后在顶部追加 |

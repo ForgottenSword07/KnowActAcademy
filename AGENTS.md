@@ -32,6 +32,7 @@ The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under
 | `src/` | New Preact + TS + Tailwind MD3 frontend (`registry/`, `shell/`, `design-system/`, `infra/`, `state/`, `domain/`, `features/`) |
 | `data/` | Bank indexes, audits, formula overrides; `data/packs/*` holds imported course packs |
 | `scripts/` | Build, static verification, question bank, and course pack scripts |
+| `.agents/skills/` | Workspace AI skills (`knowact-content-router` + 5 source-type + 4 ingestion skills; see `docs/CONTENT_EXPANSION.md`) |
 | `tests/` | `*.test.mjs` (Node), `test_*.py` (Python), `*-browser.mjs` (Playwright) |
 | `tools/la-dsl-web/` | Go → WebAssembly source for linear algebra random question generator |
 | `backend/` | Optional self-hosted progress sync server |

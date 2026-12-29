@@ -2,7 +2,7 @@
 
 > 更新：2026-12-29 · 适用于新版 Vite 前端与 Cloudflare Pages + R2 拆分部署架构
 >
-> **AI Agent 技能配套**：本文档已拆分为工作区技能组（`.agents/skills/knowact-*`，共 10 个按「源形态 × 内容形态」正交拆分的 Skill），由 [knowact-content-router](../.agents/skills/knowact-content-router/SKILL.md) 统一分诊并串联执行。
+> **AI Agent 技能配套**：本文档已拆分为工作区技能组（`.agents/skills/knowact-*`，共 10 个按「源形态 × 内容形态」正交拆分的 Skill），由 [knowact-content-router](../.agents/skills/knowact-content-router/SKILL.md) 统一分诊并串联执行。目录结构、发现机制与维护规范见[第 7 节](#7-ai-agent-skills-配置与维护说明)。
 
 本文档汇总知行学习全部 **5 类静态内容与增强层**的扩充路径、数据格式、校验脚本与发布流程，便于在遵守兼容性红线的前提下持续增加新科目、新资料、历年真题和四六级内容。
 
@@ -457,3 +457,89 @@ npm run deploy -- --with-tests --push
 - [ ] `docs/COURSE_PACKS.md`：若新增/更新课程包，更新顶部统计表格。
 - [ ] `docs/QUESTION_COUNTS.md`：仅当数学主库题量变化时，通过 `python3 scripts/count_questions.py` 重新生成。
 - [ ] `docs/REVIEW.md`：在顶部追加本轮扩充日期、内容摘要、口径变化与验证结果。
+
+---
+
+## 7. AI Agent Skills 配置与维护说明
+
+本仓库在根目录 `.agents/skills/` 下维护一套可直接被 Antigravity 及兼容工作区技能规范的 AI Agent 自动发现的技能组，用于将上述扩充流程标准化、低失误地交给 Agent 执行。
+
+### 7.1 目录结构与自动发现机制
+
+```text
+.agents/skills/
+├── knowact-content-router/       # 总入口：二维分诊矩阵、四条红线、拆包校验与 R2 发布收口
+│   └── SKILL.md
+├── knowact-source-plaintext/     # 源形态 1：纯文本（MD/TXT/纯文字 DOCX/干净文本 PDF/粘贴文本）
+│   └── SKILL.md
+├── knowact-source-ocr/           # 源形态 2：需 OCR（扫描 PDF/照片/公式图/双栏解析卷）
+│   └── SKILL.md
+├── knowact-source-adapt/         # 源形态 3：已有格式化但暂不契合项目（CSV/XLSX/JSON/Anki/含图 DOCX 等）
+│   └── SKILL.md
+├── knowact-source-media/         # 源形态 4：音视频与听力媒体（MP3/M4A 波形、套次对齐、字幕/转写）
+│   └── SKILL.md
+├── knowact-source-web/           # 源形态 5：网页与在线仓库（来源固定、防盗链图片本地化、外链补充）
+│   └── SKILL.md
+├── knowact-ingest-materials/     # 目标形态 1：静态学习资料与笔记（#/knowledge、习概配对、四六级写译）
+│   └── SKILL.md
+├── knowact-ingest-questions/     # 目标形态 2：固定试题库（课程包 data/packs/<id>/）
+│   ├── SKILL.md
+│   └── references/
+│       └── course-pack-schema.md # 完整 JSON Schema 与 5 种题型示例（按需加载）
+├── knowact-ingest-exams/         # 目标形态 3：整卷套题（#/final-exams 期末卷、#/cet 真题与听力）
+│   └── SKILL.md
+└── knowact-ingest-overlays/      # 目标形态 4：数学主库非破坏性增强层（缺解析/清晰公式/小节卡片/复核）
+    └── SKILL.md
+```
+
+- **自动发现**：Agent 打开本仓库时会自动扫描 `.agents/skills/*/SKILL.md`，**无需额外配置 `skills.json` 或手工安装**。
+- **优先级**：工作区技能（`.agents/skills/`）优先级高于机器全局配置（`~/.gemini/config/`）和内置技能；整套目录已纳入 Git 跟踪，团队成员或新环境克隆仓库后开箱即用。
+- **渐进披露（Progressive Disclosure）**：会话初始化时仅向模型注入每个 Skill 的 `name` 与 `description`，只有在任务匹配时才会按需读取对应 `SKILL.md` 及 `references/`，不占用日常开发上下文。
+
+### 7.2 使用与组合方式
+
+日常只需把待导入的原始文件放到 `tmp/`（或告知文件路径/URL），直接向 Agent 描述需求即可：
+
+- **通用触发**：如“把 `tmp/physics-export.xlsx` 转成大学物理题库导入并校验” → Agent 自动激活 `knowact-content-router`，按二维矩阵串联 `knowact-source-adapt` → `knowact-ingest-questions`，最后回到 `knowact-content-router` 执行 `check:bank`、`build:split`、`verify:split`。
+- **混合源触发**：如“把这批四六级 2025.06 扫描试卷 PDF + 听力 MP3 录入” → 并行/分批串联 `knowact-source-ocr` + `knowact-source-media` → `knowact-ingest-exams`。
+- **显式指定**：也可在提示词中直接点名某个 Skill（如“按 `knowact-ingest-overlays` 为这 3 道缺解析高数题补写解析”）。
+
+### 7.3 修改与新增 Skill 的规范
+
+若后续脚本接口变化、新增内容形态或新增源适配流程，按以下约定维护：
+
+1. **YAML Frontmatter 必填**：每个 `SKILL.md` 顶部必须包含：
+   ```yaml
+   ---
+   name: knowact-<role>-<topic>   # 小写字母+连字符，必须与所在目录名完全一致
+   description: >-
+     第三人称描述「做什么」以及「何时使用」，便于 Agent 准确触发。
+   ---
+   ```
+2. **保持正交与精炼**：
+   - 源形态 Skill（`knowact-source-*`）只负责把原始输入变成项目标准中间态，不重复写 R2 发布命令；
+   - 目标入库 Skill（`knowact-ingest-*`）负责按红线校验、落盘、跑专项单测，统一收口回 `knowact-content-router`；
+   - 大段 JSON Schema、字段对照表或模板放到 `references/` 子目录并用相对链接引用，避免主 `SKILL.md` 臃肿。
+3. **代码与技能同步**：改动 `scripts/import_course_pack.py`、`index_knowledge.py`、`publish_final_exams.py`、`import_cet.py`、`build_static.py` 等脚本的参数、校验规则或目录约定时，同步更新对应 `SKILL.md` 与本文档。
+4. **本地一致性校验**：修改或新增 Skill 后，可运行以下命令检查 frontmatter 与所有相对链接无断链：
+
+   ```sh
+   .venv/bin/python - <<'PY'
+   import pathlib, re
+   root = pathlib.Path('.')
+   skills = sorted((root / '.agents/skills').glob('*/SKILL.md'))
+   for s in skills:
+       text = s.read_text(encoding='utf-8')
+       fm = re.match(r'^---\n(.*?)\n---\n', text, re.S)
+       assert fm, f'Missing frontmatter: {s}'
+       name = re.search(r'^name:\s*(\S+)\s*$', fm.group(1), re.M)
+       assert name and name.group(1) == s.parent.name, f'Name mismatch: {s}'
+       assert re.search(r'^description:\s*.+$', fm.group(1), re.M), f'Missing description: {s}'
+       for target in re.findall(r'\]\(([^)]+)\)', text):
+           if target.startswith(('http://', 'https://', '#', 'mailto:', 'pdf:')):
+               continue
+           clean = target.split('#', 1)[0]
+           assert not clean or (s.parent / clean).resolve().exists(), f'Broken link in {s}: {target}'
+   print(f'OK: {len(skills)} skills validated.')
+   PY
+   ```
