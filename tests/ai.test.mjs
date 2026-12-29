@@ -69,6 +69,7 @@ const aiConfig = await import('../src/infra/ai-config.ts');
 const aiClient = await import('../src/infra/ai-client.ts');
 const aiMedia = await import('../src/infra/ai-media.ts');
 const aiPrompts = await import('../src/domain/ai-prompts.ts');
+const aiCodec = await import('../src/domain/ai-question-codec.ts');
 
 function resetStores() {
   globalThis.localStorage.clear();
@@ -696,4 +697,187 @@ test('ai-config & ai-client: reasoningEffort maps to OpenAI reasoning_effort, Ge
   );
   assert.equal(attempts, 2);
   assert.equal(fallbackRes.text, 'ok after fallback');
+});
+
+// ---------------------------------------------------------------------------
+// 6. Cross-subject prompt compatibility, question generation & single-question codec
+// ---------------------------------------------------------------------------
+
+test('ai-prompts: base/ocr/grade/deepen/generate prompts are cross-subject compatible', () => {
+  assert.ok(aiPrompts.BASE_SYSTEM_PROMPT.includes('任意大学课程'));
+  assert.ok(aiPrompts.BASE_SYSTEM_PROMPT.includes('外语类'));
+  assert.ok(aiPrompts.OCR_SYSTEM_PROMPT.includes('代码块'));
+  assert.ok(aiPrompts.GENERATE_SYSTEM_PROMPT.includes('任意大学课程'));
+  assert.ok(aiPrompts.GENERATE_SYSTEM_PROMPT.includes('外语类'));
+  assert.ok(
+    aiPrompts.GENERATE_SYSTEM_PROMPT.indexOf('"derivation"') < aiPrompts.GENERATE_SYSTEM_PROMPT.indexOf('"answer"'),
+    'derivation must appear before answer in generation schema',
+  );
+
+  const topicSys = aiPrompts.buildGenerateSystemPrompt('topic');
+  assert.ok(topicSys.includes('按指定章节'));
+  assert.ok(!topicSys.includes('原题举一反三'));
+
+  const varSys = aiPrompts.buildGenerateSystemPrompt('variation');
+  assert.ok(varSys.includes('原题举一反三'));
+  assert.ok(varSys.includes('variationNote'));
+
+  const usrPrompt = aiPrompts.buildGenerateUserPrompt({
+    source: 'topic',
+    subjectName: '大学物理',
+    chapterName: '静电场',
+    questionType: 'single',
+    difficulty: 'challenge',
+    count: 99, // clamped to 5
+    knowledgeCardText: '高斯定理要点',
+    articleTitle: '电场专题',
+    articleText: '电通量定义',
+    mistakeSamples: ['求带电球壳电场'],
+    customNote: '避免繁琐数值',
+  });
+  assert.ok(usrPrompt.includes('数量：5 题'));
+  assert.ok(usrPrompt.includes('大学物理'));
+  assert.ok(usrPrompt.includes('高斯定理要点'));
+  assert.ok(usrPrompt.includes('电场专题'));
+  assert.ok(usrPrompt.includes('求带电球壳电场'));
+  assert.ok(usrPrompt.includes('避免繁琐数值'));
+
+  const varPrompt = aiPrompts.buildGenerateUserPrompt({
+    source: 'variation',
+    subjectName: '高等数学',
+    questionType: 'fill',
+    difficulty: 'standard',
+    count: 1,
+    referenceQuestion: {
+      type: 'fill',
+      stem: '<p>求极限</p>',
+      answer: '1',
+      ocrText: '[图1] lim x->0 sin(x)/x',
+    },
+  });
+  assert.ok(varPrompt.includes('原题图片 OCR 转写'));
+  assert.ok(varPrompt.includes('lim x->0 sin(x)/x'));
+});
+
+test('ai-prompts: parseGeneratedQuestions validates all 4 types, strips HTML, and skips bad items', () => {
+  const payload = '```json\n' + JSON.stringify({
+    questions: [
+      {
+        type: 'single',
+        difficulty: 'basic',
+        knowledgePoints: ['极限'],
+        stem: '求 <script>alert(1)</script>$\\lim_{x\\to 0}\\frac{\\sin x}{x}$',
+        derivation: '重要极限等于 1',
+        answer: 'b',
+        options: [
+          { id: 'A', text: '0' },
+          { id: 'B', text: '1' },
+          { id: 'C', text: '2' },
+          { id: 'D', text: '不存在' },
+        ],
+        analysis: '由第一重要极限得 1。',
+      },
+      {
+        type: 'multiple',
+        difficulty: 'standard',
+        stem: '下列哪些叙述正确？',
+        answer: ['C', 'A', 'A'],
+        options: [
+          { id: 'A', text: '甲' },
+          { id: 'B', text: '乙' },
+          { id: 'C', text: '丙' },
+        ],
+        analysis: 'A 与 C 正确。',
+      },
+      {
+        type: 'fill',
+        difficulty: 'standard',
+        stem: '填写 $2+3=$',
+        answer: '5',
+        acceptedAnswers: ['5.0', '5'],
+        analysis: '相加得 5。',
+      },
+      {
+        type: 'solution',
+        difficulty: 'challenge',
+        stem: '简述高斯定理。',
+        answer: '闭合曲面电通量等于包围电荷除以 $\\varepsilon_0$',
+        analysis: '按积分形式说明即可。',
+      },
+      {
+        type: 'single',
+        stem: '坏题：答案不在选项中',
+        answer: 'Z',
+        options: [
+          { id: 'A', text: '1' },
+          { id: 'B', text: '2' },
+        ],
+        analysis: '无',
+      },
+    ],
+  }) + '\n```';
+
+  const { questions, warnings } = aiPrompts.parseGeneratedQuestions(payload, {
+    subjectName: '高等数学',
+    chapterName: '极限',
+  });
+  assert.equal(questions.length, 4);
+  assert.equal(warnings.length, 1);
+  assert.ok(!questions[0].stem.includes('<script>'));
+  assert.equal(questions[0].answer, 'B');
+  assert.deepEqual(questions[1].answer, ['A', 'C']);
+  assert.deepEqual(questions[2].acceptedAnswers, ['5.0']);
+  assert.equal(questions[3].type, 'solution');
+  assert.equal(questions[0].origin, 'ai-generated');
+});
+
+test('ai-question-codec: single-question round-trip, omits derivation, strips HTML, and rejects multi/bank imports', () => {
+  const sample = {
+    id: 'ai-gen-1',
+    type: 'single',
+    difficulty: 'standard',
+    knowledgePoints: ['牛顿第二定律'],
+    stem: '物体质量为 $2\\text{kg}$，受合力 $6\\text{N}$，加速度为？',
+    derivation: 'INTERNAL_SCRATCH_DERIVATION',
+    answer: 'B',
+    options: [
+      { id: 'A', text: '$2\\text{ m/s}^2$' },
+      { id: 'B', text: '$3\\text{ m/s}^2$' },
+      { id: 'C', text: '$4\\text{ m/s}^2$' },
+      { id: 'D', text: '$6\\text{ m/s}^2$' },
+    ],
+    analysis: '由 $a=F/m=3\\text{ m/s}^2$。',
+    subjectName: '大学物理',
+    chapterName: '牛顿力学',
+    origin: 'ai-generated',
+    createdAt: 1700000000000,
+  };
+
+  const env = aiCodec.serializeSingleAiQuestion(sample);
+  assert.equal(env.format, 'zhixing.ai-question.v1');
+  assert.equal(env.question.derivation, undefined, 'export omits internal derivation scratch');
+
+  const imported = aiCodec.parseSingleAiQuestionImport(JSON.stringify(env));
+  assert.equal(imported.origin, 'temp-import');
+  assert.equal(imported.subjectName, '大学物理');
+  assert.equal(imported.answer, 'B');
+  assert.equal(imported.options?.length, 4);
+
+  // Reject array
+  assert.throws(() => aiCodec.parseSingleAiQuestionImport(JSON.stringify([env.question])), /仅支持导入单道/);
+  // Reject multi-question object
+  assert.throws(
+    () => aiCodec.parseSingleAiQuestionImport(JSON.stringify({ questions: [env.question, env.question] })),
+    /仅支持导入单道/,
+  );
+  // Reject full bank format
+  assert.throws(
+    () => aiCodec.parseSingleAiQuestionImport(JSON.stringify({ format: 'local-neumathe.bank.v1', questions: [] })),
+    /仅支持导入单道/,
+  );
+  // Reject oversized input
+  assert.throws(
+    () => aiCodec.parseSingleAiQuestionImport('{"a":"' + 'x'.repeat(aiCodec.MAX_SINGLE_AI_QUESTION_BYTES) + '"}'),
+    /过大/,
+  );
 });
