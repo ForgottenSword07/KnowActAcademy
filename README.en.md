@@ -14,7 +14,7 @@ Calculus · Linear Algebra · General Chemistry · Regional Studies & Intercultu
 
 KnowAct Academy is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding **General Chemistry** and **Regional Studies & Intercultural Communication** course packs, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
 
-You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default, so you can pick up where you left off.
+You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default: sequential practice can resume from your last session, while random practice is ephemeral and keeps no resumable checkpoint. Use **Custom Compose** (`#/compose`) to build a pool across chapters or textbooks.
 
 [![KnowAct Academy overview showing daily practice goals and entries for Calculus, Linear Algebra, and CET-4/6](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
 
@@ -22,7 +22,7 @@ You can practice section by section alongside your classes, or take a chapter di
 
 | What you want to do | Where to go |
 | --- | --- |
-| Keep up with today's class | Open **Question Bank** (`#/practice`), pick a subject and section, and practice in order or filter by type and difficulty. |
+| Keep up with today's class | Open **Question Bank** (`#/practice`), browse by subject, textbook, and chapter, use section filter chips to narrow the list, and start sequential or random practice with type, status, and keyword filters. |
 | Practice linear algebra with fresh numbers | Open **Linear Algebra Practice** (`#/linear-practice`) across 7 chapters and 70 templates, with per-blank grading and solutions. |
 | Practice general chemistry | In **Question Bank**, select **General Chemistry** (`#/practice?subject=chemistry`) for 302 written-response questions across 13 chapters. |
 | Practice regional studies & intercultural communication | In **Question Bank**, select **Regional Studies & Intercultural Communication** (`#/practice?subject=regional-intercultural`) for 119 true/false, multiple-choice, and Blind Box case-analysis questions across Units 1, 2, 3, 5, 6, and 9. |

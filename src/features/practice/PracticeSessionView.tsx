@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { getBankIndex, judge, recordAttempt } from '@/domain/bank';
 import {
   QUESTION_TYPE_LABELS,
+  isRandomPracticeSession,
   markQuestionUnanswered,
   summarizePracticeSession,
   type PracticeResponse,
@@ -53,6 +54,7 @@ interface PracticeSessionViewProps {
   state: any;
   session: PracticeSession;
   canSwapBatch: boolean;
+  singleQuestion?: boolean;
   breadcrumb?: ComponentChildren;
   onQuestionChange?: (questionId: string) => void;
   onUpdateSession: (updater: (prev: PracticeSession) => PracticeSession, immediate?: boolean) => void;
@@ -66,6 +68,7 @@ export default function PracticeSessionView({
   state,
   session,
   canSwapBatch,
+  singleQuestion = false,
   breadcrumb,
   onQuestionChange,
   onUpdateSession,
@@ -236,6 +239,7 @@ export default function PracticeSessionView({
   };
 
   const goNext = () => {
+    if (singleQuestion) return;
     const isGradedBoolean = Boolean(feedback && typeof feedback.correct === 'boolean');
     const draft = captureCurrentDraft();
     const isLast = sessionIdx + 1 >= session.questionIds.length;
@@ -263,6 +267,7 @@ export default function PracticeSessionView({
   };
 
   const goPrev = () => {
+    if (singleQuestion) return;
     if (sessionIdx > 0) jumpToIndex(sessionIdx - 1);
   };
 
@@ -426,20 +431,30 @@ export default function PracticeSessionView({
       }
       if (e.key === 'Enter') {
         if (!feedback) submitAnswer();
-        else goNext();
+        else if (!singleQuestion) goNext();
       } else if (e.key === 'ArrowRight') {
+        if (singleQuestion) return;
         e.preventDefault();
         goNext();
       } else if (e.key === 'ArrowLeft') {
+        if (singleQuestion) return;
         e.preventDefault();
         goPrev();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [question, feedback, selected, multiSelected, fillValue, solutionDraft, uncertain, sessionDone, sessionIdx]);
+  }, [question, feedback, selected, multiSelected, fillValue, solutionDraft, uncertain, sessionDone, sessionIdx, singleQuestion]);
 
-  const isRandomSession = session.mode === 'random' || session.scope?.order === 'random';
+  const isRandomSession = isRandomPracticeSession(session);
+  const scopeChapter =
+    session.scope && session.scope.chapterIds.length === 1
+      ? bankIndex.chapters.get(session.scope.subjectId)?.get(session.scope.chapterIds[0])
+      : undefined;
+  const isSectionPractice = Boolean(scopeChapter?.parentId);
+  const showProgress = !singleQuestion && (!isRandomSession || isSectionPractice);
+  const showQuestionNav = !singleQuestion && !isRandomSession;
+  const showUnansweredCount = !singleQuestion && isSectionPractice;
   const batchLabel = session.batch && !isRandomSession ? ` · 第 ${session.batch.number} 组` : '';
   const modeLabel =
     isRandomSession ? '随机抽题' : session.mode === 'explicit' ? '定向练习' : '顺序刷题';
@@ -511,12 +526,18 @@ export default function PracticeSessionView({
       />
 
       {/* Progress & Question Number Strip */}
-      {session.questionIds.length > 0 && (
+      {session.questionIds.length > 0 && !singleQuestion && (
         <div class="space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-on-surface-variant">
-            <span class="tabular-nums">
-              第 {Math.min(sessionIdx + 1, session.questionIds.length)} / {session.questionIds.length} 题
-            </span>
+          <div
+            class={`flex flex-wrap items-center gap-2 text-[12px] text-on-surface-variant ${
+              showProgress ? 'justify-between' : 'justify-end'
+            }`}
+          >
+            {showProgress && (
+              <span class="tabular-nums">
+                第 {Math.min(sessionIdx + 1, session.questionIds.length)} / {session.questionIds.length} 题
+              </span>
+            )}
             <div class="flex items-center gap-3 tabular-nums">
               <Tooltip label={`答对 ${summary.correct} 题`}>
                 <span class="inline-flex items-center gap-1 text-success" aria-label={`答对 ${summary.correct} 题`}>
@@ -530,21 +551,25 @@ export default function PracticeSessionView({
                   {summary.wrong}
                 </span>
               </Tooltip>
-              <Tooltip label={`未答 ${summary.unanswered} 题`}>
-                <span class="inline-flex items-center gap-1 text-on-surface-variant" aria-label={`未答 ${summary.unanswered} 题`}>
-                  <Icon name="radioButtonUnchecked" size={15} />
-                  {summary.unanswered}
-                </span>
-              </Tooltip>
+              {showUnansweredCount && (
+                <Tooltip label={`未答 ${summary.unanswered} 题`}>
+                  <span class="inline-flex items-center gap-1 text-on-surface-variant" aria-label={`未答 ${summary.unanswered} 题`}>
+                    <Icon name="radioButtonUnchecked" size={15} />
+                    {summary.unanswered}
+                  </span>
+                </Tooltip>
+              )}
             </div>
           </div>
-          <LinearProgress
-            value={sessionDone ? session.questionIds.length : summary.answered}
-            max={session.questionIds.length}
-            label="本组已答进度"
-          />
+          {showProgress && (
+            <LinearProgress
+              value={sessionDone ? session.questionIds.length : Math.min(session.questionIds.length, sessionIdx + 1)}
+              max={session.questionIds.length}
+              label="本组刷题进度"
+            />
+          )}
 
-          {!sessionDone && session.questionIds.length > 1 && (
+          {!sessionDone && showQuestionNav && session.questionIds.length > 1 && (
             <div class="flex flex-wrap items-center gap-1.5" role="navigation" aria-label="题号导航">
               {navSlice.map((id, offsetIdx) => {
                 const idx = navStart + offsetIdx;
@@ -937,9 +962,11 @@ export default function PracticeSessionView({
           {/* Action Bar: always includes Next (marks unanswered if not graded) */}
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant/50">
             <div class="flex items-center gap-1.5">
-              <Button variant="outlined" size="sm" icon="arrowLeft" disabled={sessionIdx === 0} onClick={goPrev}>
-                上一题
-              </Button>
+              {!singleQuestion && (
+                <Button variant="outlined" size="sm" icon="arrowLeft" disabled={sessionIdx === 0} onClick={goPrev}>
+                  上一题
+                </Button>
+              )}
               <IconButton
                 icon={uncertain ? 'flagFill' : 'flag'}
                 label={uncertain ? '取消拿不准标记' : '标记为拿不准'}
@@ -968,22 +995,26 @@ export default function PracticeSessionView({
                   <Button variant="filled" onClick={() => submitAnswer()}>
                     {question.type === 'solution' ? '查看解析' : '提交答案'}
                   </Button>
-                  <Button variant="tonal" icon="arrowRight" onClick={goNext}>
-                    {isLastQuestion ? '完成本组' : '下一题'}
-                  </Button>
+                  {!singleQuestion && (
+                    <Button variant="tonal" icon="arrowRight" onClick={goNext}>
+                      {isLastQuestion ? '完成本组' : '下一题'}
+                    </Button>
+                  )}
                 </>
               ) : (
-                <Button
-                  variant={feedback.correct === null ? 'tonal' : 'filled'}
-                  icon="arrowRight"
-                  onClick={goNext}
-                >
-                  {isLastQuestion
-                    ? feedback.correct === null
-                      ? '完成本组'
-                      : '查看结果'
-                    : '下一题'}
-                </Button>
+                !singleQuestion && (
+                  <Button
+                    variant={feedback.correct === null ? 'tonal' : 'filled'}
+                    icon="arrowRight"
+                    onClick={goNext}
+                  >
+                    {isLastQuestion
+                      ? feedback.correct === null
+                        ? '完成本组'
+                        : '查看结果'
+                      : '下一题'}
+                  </Button>
+                )
               )}
             </div>
           </div>

@@ -22,6 +22,7 @@ import {
   buildPracticePath,
   buildPracticeSession,
   chapterSelectionState,
+  isRandomPracticeSession,
   isValidPracticeSession,
   normalizeSelectedChapters,
   resolvePracticePool,
@@ -53,6 +54,7 @@ import {
 } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import { QuestionPreviewDialog } from '@/features/practice/QuestionPreviewDialog';
+import { stashRandomPracticeSession } from '@/features/practice/ephemeral-session';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: '简单',
@@ -368,8 +370,13 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       },
     );
     if (session) {
-      updateStudyState(prev => ({ ...prev, practice: session }), { immediate: true });
-      navigate('#/practice?session=1');
+      if (isRandomPracticeSession(session)) {
+        stashRandomPracticeSession(session);
+        navigate('#/practice?session=random');
+      } else {
+        updateStudyState(prev => ({ ...prev, practice: session }), { immediate: true });
+        navigate('#/practice?session=1');
+      }
     }
   };
 

@@ -6,6 +6,7 @@ interface PracticeBreadcrumbProps {
   subject: SubjectMeta | undefined | null;
   textbookId: string;
   focusedChapter?: { id: string; name: string } | null;
+  focusedSectionId?: string;
   focusedQuestion?: { id: string; sourceLabel?: string } | null;
   questionPosition?: { index: number; total: number } | null;
   navigate: (href: string) => void;
@@ -15,6 +16,7 @@ export function PracticeBreadcrumb({
   subject,
   textbookId,
   focusedChapter,
+  focusedSectionId,
   focusedQuestion,
   questionPosition,
   navigate,
@@ -47,7 +49,12 @@ export function PracticeBreadcrumb({
     items.push({
       label: focusedChapter.name,
       href: focusedQuestion
-        ? buildPracticePath({ subjectId: subject.id, textbookId, focusedChapterId: focusedChapter.id })
+        ? buildPracticePath({
+            subjectId: subject.id,
+            textbookId,
+            focusedChapterId: focusedChapter.id,
+            sectionId: focusedSectionId || undefined,
+          })
         : undefined,
       current: !focusedQuestion,
     });

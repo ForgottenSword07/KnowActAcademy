@@ -225,6 +225,54 @@ export function Chip({ children, tone = 'neutral', wrap = false, class: classNam
   );
 }
 
+interface FilterChipProps extends Omit<ComponentProps<'button'>, 'children' | 'type'> {
+  selected?: boolean;
+  leading?: ComponentChildren;
+  icon?: IconName;
+  count?: number | string;
+  disabled?: boolean;
+  children: ComponentChildren;
+}
+
+export function FilterChip({
+  selected = false,
+  leading,
+  icon,
+  count,
+  disabled = false,
+  class: className = '',
+  children,
+  ...rest
+}: FilterChipProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      class={`md-press inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-lg border px-3 py-1 text-left text-[12.5px] font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+        selected
+          ? 'border-secondary bg-secondary-container text-on-secondary-container shadow-xs'
+          : 'border-outline-variant/70 bg-surface-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+      } ${className}`}
+      {...rest}
+    >
+      {leading !== undefined ? (
+        leading
+      ) : icon ? (
+        <Icon name={icon} size={16} />
+      ) : selected ? (
+        <Icon name="check" size={16} />
+      ) : null}
+      <span class="min-w-0 whitespace-normal break-words leading-snug">{children}</span>
+      {count !== undefined && (
+        <span class="shrink-0 text-[11px] tabular-nums opacity-75">
+          {typeof count === 'number' ? count.toLocaleString() : count}
+        </span>
+      )}
+    </button>
+  );
+}
+
 interface SegmentedOption<T extends string> {
   value: T;
   label: string;

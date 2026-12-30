@@ -3,6 +3,23 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-30 刷题/组题导航精简、随机练习临时化与会话显示分层
+
+统一整理新版刷题与组题模块的目录导航、随机练习会话存储与答题显示规则：
+
+- **目录与筛选（`src/features/practice/PracticeHubView.tsx`、`src/design-system/components.tsx`）**：
+  - 移除教材级快捷刷题按钮，教材目录改为无折叠的单列章节列表（题量、进度与 MD 箭头）。
+  - 新增通用 MD `FilterChip`，替换科目、教材与小节的手写胶囊控件；小节改为章页内原地筛选（`?section=<id>`），支持「全部」、激活勾选、题量、禁用 0 题小节及 URL 往返，筛选与分页状态保留。
+  - 「顺序/随机刷本章/本节」按钮作用域跟随激活小节；组题与 AI 出题入口携带当前小节。
+- **路由与随机会话（`src/domain/practice.ts`、`src/features/practice/ephemeral-session.ts`、`src/features/practice/PracticePage.tsx`、`src/features/compose/ComposePage.tsx`）**：
+  - 旧小节直达路径归一化为「父章 + `sectionId`」；`parsePracticeRoute` 新增 `randomSessionRequested` 与 `isRandomPracticeSession`。
+  - 随机练习改为临时会话 `#/practice?session=random`，通过一次性内存交接启动，不写入 `state.practice`，不产生恢复点/备份/同步记录，也不覆盖已有顺序存档；答题记录与统计仍正常写入。
+- **作答显示规则（`src/features/practice/PracticeSessionView.tsx`）**：
+  - 单题直达只加载该题，隐藏上/下题、题号、进度与对/错/未答全部计数，禁用键盘切题；面包屑显示题目来源。
+  - 进度条按当前题号位置更新（切题/跳题/跳过未答题均生效），不再只随提交答案变化。
+  - 按层级控制统计：小节刷保留对/错/未答及进度（小节随机刷显示进度但隐藏题号导航）；章节刷隐藏未答数（随机模式隐藏进度与题号栏）；单题隐藏整个统计/进度栏。
+- **文档与验证**：同步 `README.md`、`README.en.md` 与 `docs/FRONTEND_ARCHITECTURE.md`；`npm run typecheck`、`npm test` **258 / 258**、`npm run build:pages` 通过。
+
 ## 2026-12-30 习题多教材扩展管线、四级路由与进度恢复前向兼容
 
 在不改动 `dist/data/bank.json` 且不破坏数学证据映射（`dist/question-evidence.mjs`）的前提下，统一打通数学与化学（及未来任意学科）的多教材扩展与 `/科目/教材/章节/题目` 四级交互路径：

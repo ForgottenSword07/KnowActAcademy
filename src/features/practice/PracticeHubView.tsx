@@ -30,7 +30,7 @@ import {
   Button,
   Card,
   Chip,
-  Collapse,
+  FilterChip,
   IconButton,
   LinearProgress,
   PageHeader,
@@ -47,31 +47,6 @@ const DIFFICULTY_LABELS: Record<string, string> = {
   medium: '中等',
   hard: '较难',
 };
-
-function readResponsiveColumnCount(): 1 | 2 | 3 {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 3;
-  if (window.matchMedia('(min-width: 1024px)').matches) return 3;
-  if (window.matchMedia('(min-width: 640px)').matches) return 2;
-  return 1;
-}
-
-function useResponsiveColumns(): 1 | 2 | 3 {
-  const [cols, setCols] = useState<1 | 2 | 3>(readResponsiveColumnCount);
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mqLg = window.matchMedia('(min-width: 1024px)');
-    const mqSm = window.matchMedia('(min-width: 640px)');
-    const update = () => setCols(mqLg.matches ? 3 : mqSm.matches ? 2 : 1);
-    update();
-    mqLg.addEventListener('change', update);
-    mqSm.addEventListener('change', update);
-    return () => {
-      mqLg.removeEventListener('change', update);
-      mqSm.removeEventListener('change', update);
-    };
-  }, []);
-  return cols;
-}
 
 interface PracticeHubViewProps {
   bank: any;
@@ -94,7 +69,6 @@ export default function PracticeHubView({
   const attemptIndex = useMemo(() => getAttemptIndex(state, bank), [state, bank]);
   const favSet = useMemo(() => new Set<string>(state.favorites ?? []), [state.favorites]);
   const aiStatus = useAiStatus();
-  const chapterCols = useResponsiveColumns();
 
   const subject = useMemo(
     () => bank.subjects?.find((s: any) => s.id === parsedQuery.subjectId) ?? bank.subjects?.[0],
@@ -124,14 +98,19 @@ export default function PracticeHubView({
         : null,
     [subject?.chapters, parsedQuery.focusedChapterId],
   );
+  const childSubsections = useMemo(
+    () => (focusedChapter ? tbChapters.filter((c: any) => c.parentId === focusedChapter.id) : []),
+    [focusedChapter, tbChapters],
+  );
+  const activeSection = useMemo(
+    () =>
+      parsedQuery.sectionId
+        ? childSubsections.find((c: any) => c.id === parsedQuery.sectionId) ?? null
+        : null,
+    [childSubsections, parsedQuery.sectionId],
+  );
+  const scopeChapterId = activeSection?.id || focusedChapter?.id || '';
 
-  const topChapterColumns = useMemo(() => {
-    const cols: Array<any[]> = Array.from({ length: chapterCols }, () => []);
-    topChapters.forEach((ch: any, idx: number) => cols[idx % chapterCols].push(ch));
-    return cols;
-  }, [topChapters, chapterCols]);
-
-  const [expandedChapters, setExpandedChapters] = useState<string[]>([]);
   const [searchDraft, setSearchDraft] = useState<string>(parsedQuery.search);
   const [previewMeta, setPreviewMeta] = useState<any>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -158,9 +137,9 @@ export default function PracticeHubView({
         subjectId,
         textbookId: activeTextbookId,
         chapterIds,
-        type: focusedChapter ? parsedQuery.type : undefined,
-        status: focusedChapter ? parsedQuery.status : undefined,
-        search: focusedChapter ? parsedQuery.search : undefined,
+        type: parsedQuery.type,
+        status: parsedQuery.status,
+        search: parsedQuery.search,
       },
       { applyExclusions: false },
     );
@@ -181,9 +160,9 @@ export default function PracticeHubView({
           chapterIds,
           order,
           batchSize: 0,
-          ...(focusedChapter && parsedQuery.type ? { type: parsedQuery.type } : {}),
-          ...(focusedChapter && parsedQuery.status ? { status: parsedQuery.status } : {}),
-          ...(focusedChapter && parsedQuery.search ? { search: parsedQuery.search } : {}),
+          ...(parsedQuery.type ? { type: parsedQuery.type } : {}),
+          ...(parsedQuery.status ? { status: parsedQuery.status } : {}),
+          ...(parsedQuery.search ? { search: parsedQuery.search } : {}),
         },
         title,
       },
@@ -191,33 +170,33 @@ export default function PracticeHubView({
     if (session) onStartSession(session);
   };
 
-  // Level 3: Focused chapter question list
+  // Level 3: Focused chapter question list (optionally narrowed to a section pill)
   const chapterPool = useMemo(() => {
-    if (!focusedChapter) return [];
+    if (!focusedChapter || !scopeChapterId) return [];
     return resolvePracticePool(
       bank,
       state,
       {
         subjectId,
         textbookId: activeTextbookId,
-        chapterIds: [focusedChapter.id],
+        chapterIds: [scopeChapterId],
         type: parsedQuery.type,
         status: parsedQuery.status,
         search: parsedQuery.search,
       },
       { applyExclusions: false },
     );
-  }, [bank, state, focusedChapter, subjectId, activeTextbookId, parsedQuery.type, parsedQuery.status, parsedQuery.search]);
+  }, [bank, state, focusedChapter, scopeChapterId, subjectId, activeTextbookId, parsedQuery.type, parsedQuery.status, parsedQuery.search]);
 
   const availableTypes = useMemo(() => {
-    if (!focusedChapter) return [];
+    if (!focusedChapter || !scopeChapterId) return [];
     const set = new Set<string>();
-    for (const q of bankIndex.chapterQuestions?.get(subjectId)?.get(focusedChapter.id) ?? []) {
+    for (const q of bankIndex.chapterQuestions?.get(subjectId)?.get(scopeChapterId) ?? []) {
       if (q.type) set.add(q.type);
     }
     if (parsedQuery.type) set.add(parsedQuery.type);
     return ['single', 'multiple', 'boolean', 'fill', 'solution'].filter(t => set.has(t));
-  }, [bankIndex, focusedChapter, subjectId, parsedQuery.type]);
+  }, [bankIndex, focusedChapter, scopeChapterId, subjectId, parsedQuery.type]);
 
   const totalPages = Math.max(1, Math.ceil(chapterPool.length / PRACTICE_PAGE_SIZE));
   const currentPage = Math.max(1, Math.min(totalPages, parsedQuery.page));
@@ -259,10 +238,26 @@ export default function PracticeHubView({
         subjectId,
         textbookId: activeTextbookId,
         focusedChapterId: focusedChapter.id,
+        sectionId: parsedQuery.sectionId || undefined,
         type: patch.type ?? parsedQuery.type,
         status: patch.status ?? parsedQuery.status,
         search: patch.search ?? parsedQuery.search,
         page: patch.page ?? parsedQuery.page,
+      }),
+    );
+  };
+
+  const updateChapterSection = (sectionId: string) => {
+    if (!focusedChapter) return;
+    navigate(
+      buildPracticePath({
+        subjectId,
+        textbookId: activeTextbookId,
+        focusedChapterId: focusedChapter.id,
+        sectionId: sectionId || undefined,
+        type: parsedQuery.type,
+        status: parsedQuery.status,
+        search: parsedQuery.search,
       }),
     );
   };
@@ -278,20 +273,14 @@ export default function PracticeHubView({
     );
   };
 
-  const toggleExpandChapter = (chapterId: string) => {
-    setExpandedChapters(prev =>
-      prev.includes(chapterId) ? prev.filter(id => id !== chapterId) : [...prev, chapterId],
-    );
-  };
-
-  // Sibling / child subsection navigation for Level 3
-  const childSubsections = focusedChapter
-    ? tbChapters.filter((c: any) => c.parentId === focusedChapter.id)
-    : [];
   const parentChapter = focusedChapter?.parentId
     ? tbChapters.find((c: any) => c.id === focusedChapter.parentId) ?? null
     : null;
   const hasFilter = Boolean(parsedQuery.type || parsedQuery.status || parsedQuery.search);
+  const scopeName = activeSection?.name || focusedChapter?.name || '';
+  const chapterQuestionCount = focusedChapter
+    ? bankIndex.chapterQuestions?.get(subjectId)?.get(focusedChapter.id)?.length ?? 0
+    : 0;
 
   return (
     <div class="space-y-5 md-enter">
@@ -299,6 +288,7 @@ export default function PracticeHubView({
         subject={subject}
         textbookId={activeTextbookId}
         focusedChapter={focusedChapter}
+        focusedSectionId={parsedQuery.sectionId}
         navigate={navigate}
       />
 
@@ -314,7 +304,7 @@ export default function PracticeHubView({
                 navigate(
                   buildComposeHash({
                     subjectId,
-                    chapterIds: focusedChapter ? [focusedChapter.id] : undefined,
+                    chapterIds: focusedChapter ? [scopeChapterId] : undefined,
                   }),
                 )
               }
@@ -329,7 +319,7 @@ export default function PracticeHubView({
                 onClick={() => {
                   const params = new URLSearchParams();
                   if (subjectId) params.set('subject', subjectId);
-                  if (focusedChapter?.id) params.set('chapter', focusedChapter.id);
+                  if (scopeChapterId) params.set('chapter', scopeChapterId);
                   const qs = params.toString();
                   navigate(qs ? `#/ai-practice?${qs}` : '#/ai-practice');
                 }}
@@ -358,32 +348,28 @@ export default function PracticeHubView({
             const active = s.id === subjectId;
             const sCount = bankIndex.subjectQuestions?.get(s.id)?.length ?? 0;
             return (
-              <button
+              <FilterChip
                 key={s.id}
-                type="button"
-                aria-pressed={active}
+                selected={active}
                 onClick={() => {
                   setActiveSubject(s.id);
-                  setExpandedChapters([]);
                   navigate(buildPracticePath({ subjectId: s.id }));
                 }}
-                class={`md-press inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium cursor-pointer ${
-                  active
-                    ? 'border-primary bg-primary-container text-on-primary-container'
-                    : 'border-outline-variant/70 bg-surface-lowest text-on-surface hover:bg-surface-container'
-                }`}
+                count={sCount}
+                class="!text-[13px]"
+                leading={
+                  <span
+                    aria-hidden="true"
+                    class={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                      active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
+                    }`}
+                  >
+                    {subjectSymbol(s)}
+                  </span>
+                }
               >
-                <span
-                  aria-hidden="true"
-                  class={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                    active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
-                  }`}
-                >
-                  {subjectSymbol(s)}
-                </span>
-                <span>{s.name}</span>
-                <span class="text-[11px] opacity-75 tabular-nums">{sCount.toLocaleString()}</span>
-              </button>
+                {s.name}
+              </FilterChip>
             );
           })}
         </div>
@@ -398,10 +384,9 @@ export default function PracticeHubView({
                 (q: any) => questionTextbookId(q, bankIndex) === tb.id,
               ).length;
               return (
-                <button
+                <FilterChip
                   key={tb.id}
-                  type="button"
-                  aria-pressed={tbActive}
+                  selected={tbActive}
                   onClick={() => {
                     updateStudyState(
                       prev => ({
@@ -416,23 +401,17 @@ export default function PracticeHubView({
                       }),
                       { immediate: true },
                     );
-                    setExpandedChapters([]);
                     navigate(buildPracticePath({ subjectId, textbookId: tb.id }));
                   }}
-                  class={`md-press inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-medium cursor-pointer ${
-                    tbActive
-                      ? 'border-secondary bg-secondary-container text-on-secondary-container'
-                      : 'border-outline-variant/60 bg-surface-lowest text-on-surface-variant hover:bg-surface-container'
-                  }`}
+                  count={tbCount}
                 >
                   <span>{tb.name}</span>
                   {tb.school && (
-                    <span class="rounded bg-surface-container/80 px-1.5 py-0.5 text-[10.5px] leading-none">
+                    <span class="ml-1 rounded bg-surface-container/80 px-1.5 py-0.5 text-[10.5px] leading-none align-middle">
                       {getSchoolLabel(tb.school)}
                     </span>
                   )}
-                  <span class="text-[11px] opacity-75 tabular-nums">{tbCount.toLocaleString()}</span>
-                </button>
+                </FilterChip>
               );
             })}
           </div>
@@ -442,7 +421,7 @@ export default function PracticeHubView({
       {/* Level 1 & 2: Textbook Chapter Directory */}
       {!focusedChapter ? (
         <div class="space-y-4">
-          <Card tone="low" class="flex flex-wrap items-center justify-between gap-3">
+          <Card tone="low">
             <div class="min-w-0 space-y-0.5">
               <div class="text-[15px] font-semibold text-on-surface">
                 {subject?.name} · {activeTextbook?.name}
@@ -451,154 +430,59 @@ export default function PracticeHubView({
                 {topChapters.length} 个大章 · 共 {textbookQuestionCount.toLocaleString()} 题
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <Button
-                variant="tonal"
-                size="sm"
-                icon="formatListNumbered"
-                onClick={() =>
-                  startPracticeFromScope(
-                    topChapters.map((c: any) => c.id),
-                    'sequential',
-                    `${subject?.name || ''} · ${activeTextbook?.name || ''}`,
-                  )
-                }
-              >
-                顺序刷本教材
-              </Button>
-              <Button
-                variant="outlined"
-                size="sm"
-                icon="shuffle"
-                onClick={() =>
-                  startPracticeFromScope(
-                    topChapters.map((c: any) => c.id),
-                    'random',
-                    `${subject?.name || ''} · ${activeTextbook?.name || ''}`,
-                  )
-                }
-              >
-                随机刷本教材
-              </Button>
-            </div>
           </Card>
 
-          <div
-            class={`grid items-start gap-2.5 ${
-              chapterCols === 3 ? 'grid-cols-3' : chapterCols === 2 ? 'grid-cols-2' : 'grid-cols-1'
-            }`}
-          >
-            {topChapterColumns.map((colItems, colIdx) => (
-              <div key={colIdx} class="flex min-w-0 flex-col gap-2.5">
-                {colItems.map((ch: any) => {
-                  const chQuestions = bankIndex.chapterQuestions?.get(subjectId)?.get(ch.id) ?? [];
-                  const qCount = chQuestions.length;
-                  const doneCount = chQuestions.filter((q: any) => attemptIndex.latest.has(q.id)).length;
-                  const pct = qCount > 0 ? Math.round((doneCount / qCount) * 100) : 0;
-                  const children = tbChapters.filter((c: any) => c.parentId === ch.id);
-                  const isExpanded = expandedChapters.includes(ch.id);
+          <div class="flex flex-col gap-2.5">
+            {topChapters.map((ch: any) => {
+              const chQuestions = bankIndex.chapterQuestions?.get(subjectId)?.get(ch.id) ?? [];
+              const qCount = chQuestions.length;
+              const doneCount = chQuestions.filter((q: any) => attemptIndex.latest.has(q.id)).length;
+              const pct = qCount > 0 ? Math.round((doneCount / qCount) * 100) : 0;
 
-                  return (
-                    <div
-                      key={ch.id}
-                      class="min-w-0 rounded-2xl border border-outline-variant/60 bg-surface-lowest transition-colors hover:border-primary/45"
-                    >
-                      <div class="flex min-w-0 items-center gap-2 px-3.5 py-3">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              buildPracticePath({
-                                subjectId,
-                                textbookId: activeTextbookId,
-                                focusedChapterId: ch.id,
-                              }),
-                            )
-                          }
-                          class="flex min-w-0 flex-1 flex-col gap-1 text-left cursor-pointer group"
-                        >
-                          <span
-                            title={ch.name}
-                            class={`text-[13.5px] font-medium text-on-surface group-hover:text-primary transition-colors ${
-                              isExpanded ? 'whitespace-normal break-words leading-snug' : 'truncate'
-                            }`}
-                          >
-                            {ch.name}
-                          </span>
-                          <span class="text-[11.5px] text-on-surface-variant tabular-nums">
-                            {qCount.toLocaleString()} 题
-                            {doneCount > 0 ? ` · 已练 ${doneCount}（${pct}%）` : ''}
-                          </span>
-                          {doneCount > 0 && (
-                            <div class="mt-0.5">
-                              <LinearProgress value={pct} max={100} label={`${ch.name} 练习进度`} />
-                            </div>
-                          )}
-                        </button>
-                        <IconButton
-                          icon="playArrow"
-                          label={`刷${ch.name}`}
-                          variant="tonal"
-                          size={16}
-                          class="shrink-0 !h-8 !w-8"
-                          onClick={() =>
-                            startPracticeFromScope(
-                              [ch.id],
-                              'sequential',
-                              `${subject?.name || ''} · ${ch.name}`,
-                            )
-                          }
-                        />
-                        {children.length > 0 && (
-                          <button
-                            type="button"
-                            aria-expanded={isExpanded}
-                            aria-label={`${isExpanded ? '收起' : '展开'}${ch.name}的小节`}
-                            onClick={() => toggleExpandChapter(ch.id)}
-                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
-                          >
-                            <Icon
-                              name="chevronDown"
-                              size={16}
-                              class={`md-chevron ${isExpanded ? 'rotate-180' : ''}`}
-                            />
-                          </button>
-                        )}
-                      </div>
-
-                      {children.length > 0 && (
-                        <Collapse open={isExpanded} lazy>
-                          <div class="flex flex-wrap gap-1.5 border-t border-outline-variant/40 px-3.5 py-2.5">
-                            {children.map((sub: any) => {
-                              const subCount = bankIndex.chapterQuestions?.get(subjectId)?.get(sub.id)?.length ?? 0;
-                              return (
-                                <button
-                                  key={sub.id}
-                                  type="button"
-                                  onClick={() =>
-                                    navigate(
-                                      buildPracticePath({
-                                        subjectId,
-                                        textbookId: activeTextbookId,
-                                        focusedChapterId: sub.id,
-                                      }),
-                                    )
-                                  }
-                                  class="inline-flex max-w-full items-center gap-1 rounded-full border border-outline-variant/60 bg-surface-low px-2.5 py-1 text-left text-[11.5px] text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
-                                >
-                                  <span class="break-words">{sub.name}</span>
-                                  <span class="shrink-0 opacity-70 tabular-nums">{subCount}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </Collapse>
+              return (
+                <div
+                  key={ch.id}
+                  class="min-w-0 rounded-2xl border border-outline-variant/60 bg-surface-lowest transition-colors hover:border-primary/45"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        buildPracticePath({
+                          subjectId,
+                          textbookId: activeTextbookId,
+                          focusedChapterId: ch.id,
+                        }),
+                      )
+                    }
+                    class="flex w-full min-w-0 items-center justify-between gap-3 px-3.5 py-3 text-left cursor-pointer group"
+                  >
+                    <span class="flex min-w-0 flex-1 flex-col gap-1">
+                      <span
+                        title={ch.name}
+                        class="text-[13.5px] font-medium text-on-surface group-hover:text-primary transition-colors whitespace-normal break-words leading-snug"
+                      >
+                        {ch.name}
+                      </span>
+                      <span class="text-[11.5px] text-on-surface-variant tabular-nums">
+                        {qCount.toLocaleString()} 题
+                        {doneCount > 0 ? ` · 已练 ${doneCount}（${pct}%）` : ''}
+                      </span>
+                      {doneCount > 0 && (
+                        <span class="mt-0.5 block w-full">
+                          <LinearProgress value={pct} max={100} label={`${ch.name} 练习进度`} />
+                        </span>
                       )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                    </span>
+                    <Icon
+                      name="arrowRight"
+                      size={18}
+                      class="shrink-0 text-on-surface-variant transition-colors group-hover:text-primary"
+                    />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
@@ -631,6 +515,7 @@ export default function PracticeHubView({
                   <div class="truncate text-[15px] font-semibold text-on-surface">{focusedChapter.name}</div>
                   <div class="text-[12px] text-on-surface-variant tabular-nums">
                     共 {chapterPool.length.toLocaleString()} 题
+                    {activeSection ? ` · 当前小节：${activeSection.name}` : ''}
                     {hasFilter ? '（已筛选）' : ''}
                   </div>
                 </div>
@@ -643,13 +528,13 @@ export default function PracticeHubView({
                   disabled={chapterPool.length === 0}
                   onClick={() =>
                     startPracticeFromScope(
-                      [focusedChapter.id],
+                      [scopeChapterId],
                       'sequential',
-                      `${subject?.name || ''} · ${focusedChapter.name}`,
+                      `${subject?.name || ''} · ${scopeName}`,
                     )
                   }
                 >
-                  顺序刷本章
+                  {activeSection ? '顺序刷本节' : '顺序刷本章'}
                 </Button>
                 <Button
                   variant="outlined"
@@ -658,41 +543,45 @@ export default function PracticeHubView({
                   disabled={chapterPool.length === 0}
                   onClick={() =>
                     startPracticeFromScope(
-                      [focusedChapter.id],
+                      [scopeChapterId],
                       'random',
-                      `${subject?.name || ''} · ${focusedChapter.name}`,
+                      `${subject?.name || ''} · ${scopeName}`,
                     )
                   }
                 >
-                  随机刷本章
+                  {activeSection ? '随机刷本节' : '随机刷本章'}
                 </Button>
               </div>
             </div>
 
             {childSubsections.length > 0 && (
-              <div class="flex flex-wrap gap-1.5 border-t border-outline-variant/40 pt-3">
-                {childSubsections.map((sub: any) => {
-                  const subCount = bankIndex.chapterQuestions?.get(subjectId)?.get(sub.id)?.length ?? 0;
-                  return (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() =>
-                        navigate(
-                          buildPracticePath({
-                            subjectId,
-                            textbookId: activeTextbookId,
-                            focusedChapterId: sub.id,
-                          }),
-                        )
-                      }
-                      class="inline-flex max-w-full items-center gap-1 rounded-full border border-outline-variant/60 bg-surface-lowest px-2.5 py-1 text-left text-[11.5px] text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
-                    >
-                      <span class="break-words">{sub.name}</span>
-                      <span class="shrink-0 opacity-70 tabular-nums">{subCount}</span>
-                    </button>
-                  );
-                })}
+              <div class="space-y-2 border-t border-outline-variant/40 pt-3">
+                <div class="text-[12px] font-medium text-on-surface-variant">按小节筛选</div>
+                <div role="group" aria-label="选择小节" class="flex flex-wrap gap-2">
+                  <FilterChip
+                    selected={!activeSection}
+                    count={chapterQuestionCount}
+                    onClick={() => updateChapterSection('')}
+                  >
+                    全部
+                  </FilterChip>
+                  {childSubsections.map((sub: any) => {
+                    const subCount = bankIndex.chapterQuestions?.get(subjectId)?.get(sub.id)?.length ?? 0;
+                    const selected = activeSection?.id === sub.id;
+                    return (
+                      <FilterChip
+                        key={sub.id}
+                        selected={selected}
+                        disabled={subCount === 0}
+                        count={subCount}
+                        title={subCount === 0 ? `${sub.name}（暂无题目）` : sub.name}
+                        onClick={() => updateChapterSection(selected ? '' : sub.id)}
+                      >
+                        {sub.name}
+                      </FilterChip>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </Card>
@@ -766,19 +655,30 @@ export default function PracticeHubView({
           {/* Question List (Clean rows -> Level 4 direct URL) */}
           {chapterPool.length === 0 ? (
             <Card class="py-10 text-center space-y-3">
-              <p class="text-[14px] text-on-surface-variant">本章在当前筛选条件下暂无题目。</p>
-              {hasFilter && (
-                <Button
-                  variant="outlined"
-                  size="sm"
-                  onClick={() => {
-                    setSearchDraft('');
-                    updateChapterFilter({ type: '', status: '', search: '', page: 1 });
-                  }}
-                >
-                  清除筛选条件
-                </Button>
-              )}
+              <p class="text-[14px] text-on-surface-variant">
+                {activeSection
+                  ? `「${activeSection.name}」在当前筛选条件下暂无题目。`
+                  : '本章在当前筛选条件下暂无题目。'}
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                {activeSection && (
+                  <Button variant="tonal" size="sm" onClick={() => updateChapterSection('')}>
+                    查看全部小节
+                  </Button>
+                )}
+                {hasFilter && (
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    onClick={() => {
+                      setSearchDraft('');
+                      updateChapterFilter({ type: '', status: '', search: '', page: 1 });
+                    }}
+                  >
+                    清除筛选条件
+                  </Button>
+                )}
+              </div>
             </Card>
           ) : (
             <Card padding="none" class="overflow-visible">

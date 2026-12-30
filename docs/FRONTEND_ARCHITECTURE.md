@@ -53,7 +53,7 @@ npm run build:web    # 只构建 .vite-dist/
 | `main.tsx` | 入口：加载偏好、存储、题库目录，挂载 `AppShell` |
 | `registry/` | `types.ts` 定义 `FeatureModule`；`index.ts` 是**唯一**的功能注册表 |
 | `shell/` | `AppShell`（桌面侧栏 + 移动 4 项底栏 + 顶栏）、`AppLauncherDialog`（左上角 `apps` 入口）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
-| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`SegmentedButton`、`LinearProgress`、`PageHeader`、`Dialog`） |
+| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`LinearProgress`、`PageHeader`、`Dialog`） |
 | `styles/tokens.css` | MD3 Light/Dark 颜色角色、形状、阴影、动效，经 `@theme inline` 映射为 Tailwind 工具类；动效遵守 `prefers-reduced-motion` |
 | `infra/` | 与旧版兼容的基础设施（见第 4 节） |
 | `state/store.ts` | 全局状态（题库、学习记录、徽标计数） |
@@ -144,6 +144,27 @@ npm run build:web    # 只构建 .vite-dist/
 | Vite 构建 | `npm run build:web` | 入口 CSS 44.92 kB（gzip 8.56 kB），15 个功能页均为独立 chunk（3–17.5 kB） |
 | 静态校验 | `npm run build:next && npm run verify` | 9,915 题（含课程包 302 + 119 + 1069 题）、40,879 张共享插图、52 份知识资料、454 份四六级资料、20 个 Vite 前端文件 |
 | 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
+
+---
+
+## 刷题练习模块（`src/features/practice/`）
+
+### 目录导航与题池入口
+
+- 教材目录为**单列章节列表**（无折叠菜单），每行显示章名、题量、练习进度与 MD 导航箭头；教材级快捷刷题按钮已移除，刷题入口收拢到章节页与组题页。
+- 章节页顶部通过 `FilterChip` 提供「全部」与各小节胶囊：点击仅切换当前小节筛选（`?section=<id>`），不跳转页面；页码重置、保留题型/状态/搜索筛选，刷新/分享/返回可恢复；0 题小节禁用；「顺序/随机刷」按钮作用域跟随当前激活小节（文案相应变为「本节」），组题与 AI 出题入口同样携带当前小节范围。
+- `FilterChip` 同步替换科目与教材切换控件，支持选中勾选图标、题量统计、禁用态及自定义前缀图标。
+- 路由解析（`parsePracticeRoute` / `buildPracticePath`）将指向小节的旧路径归一化为「父章 + `sectionId`」；单题直达路径仍兼容旧格式。
+
+### 会话生命周期与显示规则
+
+- **随机练习临时化**：随机会话使用 `#/practice?session=random`，仅在 `ephemeral-session.ts` 内存中完成一次性的入口交接，不写入 `state.practice`，不产生可恢复存档、备份或同步记录，也不覆盖已有的顺序练习存档；刷新或离开后会话结束。答题记录、错题本与统计仍正常写入。
+- **单题直达**：点击题目「作答」创建仅含该题的临时会话，不显示上/下题按钮、题号与进度统计栏，也不显示对/错/未答数量；面包屑使用题目来源标签。键盘左右切题在该模式下禁用。
+- **进度条**：按当前题目位置（`sessionIdx + 1`）推进，切题、跳题或跳过未答题时同步更新，不再只依赖已提交答案数；对/错/未答统计仍按实际提交结果计算。
+- **按刷题层级显示统计**：
+  - 小节刷（范围唯一目标为小节）：保留对/错/未答数与题号进度；小节随机刷也显示进度条，但仍隐藏题号导航栏。
+  - 章节刷（章/多章/整本教材）：隐藏未答数，保留对/错数与数量统计；随机模式隐藏题号与进度条。
+  - 单题：不渲染整个统计/进度栏（题号、进度与全部对/错/未答计数均不显示）。
 
 ---
 

@@ -5,6 +5,7 @@ import {
   buildPracticeHubHash,
   buildPracticePath,
   buildPracticeSession,
+  isRandomPracticeSession,
   isValidPracticeSession,
   parsePracticeRoute,
   resolvePracticePool,
@@ -14,6 +15,7 @@ import {
 import { Button, Card, PageHeader } from '@/design-system/components';
 import { setActiveSubject, showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
+import { consumeRandomPracticeSession } from './ephemeral-session';
 import { PracticeBreadcrumb } from './PracticeBreadcrumb';
 import PracticeHubView from './PracticeHubView';
 import PracticeSessionView from './PracticeSessionView';
@@ -52,60 +54,45 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
     setExplicitSession(created);
   }, [idsKey, parsedQuery.order]);
 
+  // Ephemeral random sessions never enter state.practice (no resumable checkpoint).
+  const [randomSession, setRandomSession] = useState<PracticeSession | null>(() =>
+    parsedQuery.randomSessionRequested ? consumeRandomPracticeSession() : null,
+  );
+  useEffect(() => {
+    if (!parsedQuery.randomSessionRequested || randomSession) return;
+    const stashed = consumeRandomPracticeSession();
+    if (stashed) setRandomSession(stashed);
+  }, [parsedQuery.randomSessionRequested, randomSession]);
+
   // Local ephemeral chapter-navigation session for Level-4 direct question URLs (`#/practice/:s/:tb/:ch/:q`)
+  const directScopeId = parsedQuery.sectionId || parsedQuery.focusedChapterId;
   const directKey = parsedQuery.focusedQuestionId
-    ? `${parsedQuery.subjectId}|${parsedQuery.textbookId}|${parsedQuery.focusedChapterId}`
+    ? `${parsedQuery.subjectId}|${parsedQuery.textbookId}|${directScopeId}`
     : '';
   const [directSession, setDirectSession] = useState<PracticeSession | null>(null);
 
   useEffect(() => {
-    if (!parsedQuery.focusedQuestionId || !parsedQuery.subjectId || !parsedQuery.focusedChapterId) {
+    if (!parsedQuery.focusedQuestionId || !parsedQuery.subjectId || !directScopeId) {
       setDirectSession(null);
       return;
     }
-    const chapterPool = resolvePracticePool(
-      bank,
-      state,
-      {
+    const bankIndex = getBankIndex(bank);
+    const subjectName = bankIndex.subjects.get(parsedQuery.subjectId)?.name || '';
+    const chapterName = bankIndex.chapters.get(parsedQuery.subjectId)?.get(directScopeId)?.name || '';
+    const created = buildPracticeSession([parsedQuery.focusedQuestionId], {
+      order: 'sequential',
+      batchSize: 0,
+      mode: 'explicit',
+      scope: {
         subjectId: parsedQuery.subjectId,
         textbookId: parsedQuery.textbookId,
-        chapterIds: [parsedQuery.focusedChapterId],
-      },
-      { applyExclusions: false },
-    );
-    const poolIds = chapterPool.map((q: any) => q.id);
-    if (!poolIds.includes(parsedQuery.focusedQuestionId)) {
-      poolIds.unshift(parsedQuery.focusedQuestionId);
-    }
-    const targetIdx = Math.max(0, poolIds.indexOf(parsedQuery.focusedQuestionId));
-    setDirectSession(prev => {
-      if (
-        prev &&
-        prev.scope?.subjectId === parsedQuery.subjectId &&
-        prev.scope?.textbookId === parsedQuery.textbookId &&
-        prev.scope?.chapterIds?.[0] === parsedQuery.focusedChapterId &&
-        prev.questionIds.includes(parsedQuery.focusedQuestionId)
-      ) {
-        return prev.index === targetIdx ? prev : { ...prev, index: targetIdx };
-      }
-      const bankIndex = getBankIndex(bank);
-      const subjectName = bankIndex.subjects.get(parsedQuery.subjectId)?.name || '';
-      const chapterName = bankIndex.chapters.get(parsedQuery.subjectId)?.get(parsedQuery.focusedChapterId)?.name || '';
-      const created = buildPracticeSession(poolIds, {
+        chapterIds: [directScopeId],
         order: 'sequential',
         batchSize: 0,
-        mode: 'explicit',
-        scope: {
-          subjectId: parsedQuery.subjectId,
-          textbookId: parsedQuery.textbookId,
-          chapterIds: [parsedQuery.focusedChapterId],
-          order: 'sequential',
-          batchSize: 0,
-        },
-        title: `${subjectName}${chapterName ? ` · ${chapterName}` : ''}`,
-      });
-      return created ? { ...created, index: targetIdx } : null;
+      },
+      title: `${subjectName}${chapterName ? ` · ${chapterName}` : ''}`,
     });
+    setDirectSession(created);
   }, [directKey, parsedQuery.focusedQuestionId, bank]);
 
   if (!bank.questions?.length) {
@@ -164,13 +151,14 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
         state={state}
         session={directSession}
         canSwapBatch={false}
+        singleQuestion
         breadcrumb={
           <PracticeBreadcrumb
             subject={subjectMeta}
             textbookId={parsedQuery.textbookId}
             focusedChapter={chapterMeta}
+            focusedSectionId={parsedQuery.sectionId}
             focusedQuestion={activeQMeta}
-            questionPosition={{ index: directSession.index, total: directSession.questionIds.length }}
             navigate={navigate}
           />
         }
@@ -181,6 +169,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
               subjectId: parsedQuery.subjectId,
               textbookId: parsedQuery.textbookId,
               focusedChapterId: parsedQuery.focusedChapterId,
+              sectionId: parsedQuery.sectionId || undefined,
               focusedQuestionId: nextQuestionId,
             }),
           );
@@ -195,6 +184,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
               subjectId: parsedQuery.subjectId,
               textbookId: parsedQuery.textbookId,
               focusedChapterId: parsedQuery.focusedChapterId,
+              sectionId: parsedQuery.sectionId || undefined,
             }),
           )
         }
@@ -206,6 +196,77 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
   const resumableSession = isValidPracticeSession(state.practice, bank)
     ? (state.practice as PracticeSession)
     : null;
+
+  const exitHrefForSession = (session: PracticeSession): string => {
+    const scope = session.scope;
+    const targetSubjectId = scope?.subjectId || parsedQuery.subjectId;
+    const targetSubject = bank.subjects?.find((s: any) => s.id === targetSubjectId);
+    if (scope?.origin === 'compose') {
+      const allTopChapterIds = topLevelChapters(targetSubject).map(c => c.id);
+      return buildComposeHash({
+        subjectId: targetSubjectId,
+        chapterIds: scope.chapterIds,
+        allTopChapterIds,
+        count: scope.batchSize,
+        order: scope.order,
+        type: scope.type,
+        status: scope.status,
+        search: scope.search,
+      });
+    }
+    const targetTextbookId = scope?.textbookId || parsedQuery.textbookId;
+    const targetChapterId = scope?.chapterIds?.length === 1 ? scope.chapterIds[0] : '';
+    const targetChapter = targetChapterId
+      ? getBankIndex(bank).chapters.get(targetSubjectId)?.get(targetChapterId)
+      : undefined;
+    const targetParentId =
+      targetChapter?.parentId && getBankIndex(bank).chapters.get(targetSubjectId)?.has(targetChapter.parentId)
+        ? targetChapter.parentId
+        : '';
+    return buildPracticePath({
+      subjectId: targetSubjectId,
+      textbookId: hasMultipleTextbooks(targetSubject) || scope?.chapterIds?.length === 1 ? targetTextbookId : undefined,
+      focusedChapterId: targetChapter ? targetParentId || targetChapter.id : undefined,
+      sectionId: targetChapter && targetParentId ? targetChapter.id : undefined,
+      type: scope?.type,
+      status: scope?.status,
+      search: scope?.search,
+    });
+  };
+
+  const swapSession = (session: PracticeSession, apply: (next: PracticeSession) => void) => {
+    const scope = session.scope;
+    const livePoolIds =
+      scope && scope.chapterIds.length > 0
+        ? resolvePracticePool(bank, state, scope).map((q: any) => q.id)
+        : [
+            ...session.questionIds,
+            ...(session.batch?.rest ?? []),
+          ];
+    const result = swapPracticeBatch(session, livePoolIds);
+    if (result.changed) apply(result.session);
+    showToast(result.message);
+  };
+
+  // Mode 2a: Ephemeral random session (`#/practice?session=random`), never persisted.
+  if (parsedQuery.randomSessionRequested && randomSession) {
+    return (
+      <PracticeSessionView
+        bank={bank}
+        state={state}
+        session={randomSession}
+        canSwapBatch
+        onUpdateSession={updater => setRandomSession(prev => (prev ? updater(prev) : prev))}
+        onSwapBatch={() => swapSession(randomSession, setRandomSession)}
+        onExitToHub={() => {
+          const href = exitHrefForSession(randomSession);
+          setRandomSession(null);
+          navigate(href);
+        }}
+        onNavigate={navigate}
+      />
+    );
+  }
 
   // Mode 2: Active persisted practice session (`#/practice?session=1`)
   if (parsedQuery.sessionRequested && resumableSession) {
@@ -222,58 +283,6 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
       );
     };
 
-    const handleSwapBatch = () => {
-      const scope = resumableSession.scope;
-      const livePoolIds =
-        scope && scope.chapterIds.length > 0
-          ? resolvePracticePool(bank, state, scope).map((q: any) => q.id)
-          : [
-              ...resumableSession.questionIds,
-              ...(resumableSession.batch?.rest ?? []),
-            ];
-      const result = swapPracticeBatch(resumableSession, livePoolIds);
-      if (result.changed) {
-        updateStudyState(
-          prev => ({ ...prev, practice: result.session }),
-          { immediate: true },
-        );
-      }
-      showToast(result.message);
-    };
-
-    const handleExitToHub = () => {
-      const scope = resumableSession.scope;
-      const targetSubjectId = scope?.subjectId || parsedQuery.subjectId;
-      const targetSubject = bank.subjects?.find((s: any) => s.id === targetSubjectId);
-      if (scope?.origin === 'compose') {
-        const allTopChapterIds = topLevelChapters(targetSubject).map(c => c.id);
-        navigate(
-          buildComposeHash({
-            subjectId: targetSubjectId,
-            chapterIds: scope.chapterIds,
-            allTopChapterIds,
-            count: scope.batchSize,
-            order: scope.order,
-            type: scope.type,
-            status: scope.status,
-            search: scope.search,
-          }),
-        );
-        return;
-      }
-      const targetTextbookId = scope?.textbookId || parsedQuery.textbookId;
-      navigate(
-        buildPracticePath({
-          subjectId: targetSubjectId,
-          textbookId: hasMultipleTextbooks(targetSubject) || scope?.chapterIds?.length === 1 ? targetTextbookId : undefined,
-          focusedChapterId: scope?.chapterIds?.length === 1 ? scope.chapterIds[0] : undefined,
-          type: scope?.type,
-          status: scope?.status,
-          search: scope?.search,
-        }),
-      );
-    };
-
     return (
       <PracticeSessionView
         bank={bank}
@@ -281,8 +290,15 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
         session={resumableSession}
         canSwapBatch
         onUpdateSession={handleUpdateSession}
-        onSwapBatch={handleSwapBatch}
-        onExitToHub={handleExitToHub}
+        onSwapBatch={() =>
+          swapSession(resumableSession, next =>
+            updateStudyState(
+              prev => ({ ...prev, practice: next }),
+              { immediate: true },
+            ),
+          )
+        }
+        onExitToHub={() => navigate(exitHrefForSession(resumableSession))}
         onNavigate={navigate}
       />
     );
@@ -290,6 +306,11 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
 
   // Mode 3: Practice Main Hub (`#/practice`, `#/practice/:subjectId`, `#/practice/:subjectId/:textbookId`, `#/practice/:subjectId/:textbookId/:chapterId`)
   const handleStartSession = (session: PracticeSession) => {
+    if (isRandomPracticeSession(session)) {
+      setRandomSession(session);
+      navigate('#/practice?session=random');
+      return;
+    }
     updateStudyState(
       prev => ({ ...prev, practice: session }),
       { immediate: true },

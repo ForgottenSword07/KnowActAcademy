@@ -44,6 +44,7 @@ const core = await import('../dist/core.mjs');
 const prefs = await import('../dist/preferences.mjs');
 const bankDomain = await import('@/domain/bank');
 const practiceDomain = await import('@/domain/practice');
+const ephemeralStore = await import('@/features/practice/ephemeral-session');
 
 function makeMultiTextbookBank() {
   return core.normalizeBank({
@@ -122,23 +123,102 @@ test('parsePracticeRoute & buildPracticePath handle all 4 hierarchical levels an
   const lvl4 = practiceDomain.parsePracticeRoute('/practice/calculus/jnu/jnu-ch1-1/q-jnu-1', new URLSearchParams(), bank, 'lab-safety');
   assert.equal(lvl4.routeDepth, 'question');
   assert.equal(lvl4.textbookId, 'jnu');
-  assert.equal(lvl4.focusedChapterId, 'jnu-ch1-1');
+  assert.equal(lvl4.focusedChapterId, 'jnu-ch1');
+  assert.equal(lvl4.sectionId, 'jnu-ch1-1');
+  assert.deepEqual(lvl4.chapterIds, ['jnu-ch1-1']);
   assert.equal(lvl4.focusedQuestionId, 'q-jnu-1');
 
   assert.equal(
     practiceDomain.buildPracticePath({
       subjectId: 'calculus',
       textbookId: 'jnu',
-      focusedChapterId: 'jnu-ch1-1',
+      focusedChapterId: 'jnu-ch1',
+      sectionId: 'jnu-ch1-1',
       focusedQuestionId: 'q-jnu-1',
     }),
     '#/practice/calculus/jnu/jnu-ch1-1/q-jnu-1',
   );
 
+  // Section pill activation round-trips through ?section= while keeping the chapter page
+  const sectionPath = practiceDomain.buildPracticePath({
+    subjectId: 'calculus',
+    textbookId: 'jnu',
+    focusedChapterId: 'jnu-ch1',
+    sectionId: 'jnu-ch1-1',
+  });
+  assert.equal(sectionPath, '#/practice/calculus/jnu/jnu-ch1?section=jnu-ch1-1');
+  const sectionParsed = practiceDomain.parsePracticeRoute(
+    '/practice/calculus/jnu/jnu-ch1',
+    new URLSearchParams('section=jnu-ch1-1&type=single&page=2'),
+    bank,
+    'lab-safety',
+  );
+  assert.equal(sectionParsed.focusedChapterId, 'jnu-ch1');
+  assert.equal(sectionParsed.sectionId, 'jnu-ch1-1');
+  assert.deepEqual(sectionParsed.chapterIds, ['jnu-ch1-1']);
+  assert.equal(sectionParsed.type, 'single');
+  assert.equal(sectionParsed.page, 2);
+
+  // A section from another chapter is ignored rather than creating an invalid scope
+  const invalidSection = practiceDomain.parsePracticeRoute(
+    '/practice/calculus/jnu/jnu-ch1',
+    new URLSearchParams('section=ch1'),
+    bank,
+    'lab-safety',
+  );
+  assert.equal(invalidSection.focusedChapterId, 'jnu-ch1');
+  assert.equal(invalidSection.sectionId, '');
+  assert.deepEqual(invalidSection.chapterIds, ['jnu-ch1']);
+
   // Legacy query fallback still works
   const legacy = practiceDomain.parsePracticeRoute('/practice', new URLSearchParams('subject=calculus&chapter=ch1'), bank, 'lab-safety');
   assert.equal(legacy.subjectId, 'calculus');
   assert.deepEqual(legacy.chapterIds, ['ch1']);
+});
+
+test('random practice sessions are ephemeral and use a one-shot handoff', () => {
+  const randomHash = practiceDomain.buildPracticePath({
+    subjectId: 'calculus',
+    textbookId: 'jnu',
+    focusedChapterId: 'jnu-ch1',
+    sectionId: 'jnu-ch1-1',
+  });
+  assert.equal(randomHash, '#/practice/calculus/jnu/jnu-ch1?section=jnu-ch1-1');
+
+  const bank = makeMultiTextbookBank();
+  const parsedRandom = practiceDomain.parsePracticeRoute(
+    '/practice/calculus/jnu/jnu-ch1',
+    new URLSearchParams('section=jnu-ch1-1&session=random'),
+    bank,
+    'lab-safety',
+  );
+  assert.equal(parsedRandom.randomSessionRequested, true);
+  assert.equal(parsedRandom.sessionRequested, false);
+
+  const parsedSaved = practiceDomain.parsePracticeRoute(
+    '/practice/calculus/jnu/jnu-ch1',
+    new URLSearchParams('session=1'),
+    bank,
+    'lab-safety',
+  );
+  assert.equal(parsedSaved.randomSessionRequested, false);
+  assert.equal(parsedSaved.sessionRequested, true);
+
+  const session = practiceDomain.buildPracticeSession(['q-jnu-1', 'q-def-1'], {
+    order: 'random',
+    batchSize: 0,
+  });
+  assert.equal(practiceDomain.isRandomPracticeSession(session), true);
+  assert.equal(
+    practiceDomain.isRandomPracticeSession(
+      practiceDomain.buildPracticeSession(['q-jnu-1'], { order: 'sequential', batchSize: 0 }),
+    ),
+    false,
+  );
+
+  ephemeralStore.stashRandomPracticeSession(session);
+  assert.equal(ephemeralStore.consumeRandomPracticeSession(), session);
+  assert.equal(ephemeralStore.consumeRandomPracticeSession(), null);
 });
 
 test('resolveSubjectTextbooks supplies NEUMath, 普通化学原理, and 默认 fallbacks', () => {

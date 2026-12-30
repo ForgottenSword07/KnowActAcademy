@@ -97,6 +97,7 @@ export interface ParsedPracticeQuery {
   subjectId: string;
   textbookId: string;
   focusedChapterId: string;
+  sectionId: string;
   focusedQuestionId: string;
   routeDepth: PracticeRouteDepth;
   chapterIds: string[];
@@ -109,6 +110,7 @@ export interface ParsedPracticeQuery {
   search: string;
   explicitIds: string[];
   sessionRequested: boolean;
+  randomSessionRequested: boolean;
 }
 
 function uniqueStrings(values: string[]): string[] {
@@ -256,6 +258,12 @@ export function resolvePracticePool(
   }
   const excludedSet = new Set(scope.excludedIds);
   return byStatus.filter((q: any) => !excludedSet.has(q.id));
+}
+
+export function isRandomPracticeSession(
+  session: Pick<PracticeSession, 'mode' | 'scope'> | null | undefined,
+): boolean {
+  return Boolean(session && (session.mode === 'random' || session.scope?.order === 'random'));
 }
 
 export function buildPracticeSession(
@@ -590,11 +598,33 @@ export function parsePracticeRoute(
 
   const questionMap = bank?.questions?.length ? getBankIndex(bank).questions : null;
   let focusedChapterId = '';
+  let sectionId = '';
   let focusedQuestionId = '';
 
+  const rootChapterOf = (chapterId: string): string => {
+    let current = subjectChapterMap.get(chapterId);
+    const visited = new Set<string>();
+    while (current?.parentId && subjectChapterMap.has(current.parentId) && !visited.has(current.id)) {
+      visited.add(current.id);
+      current = subjectChapterMap.get(current.parentId);
+    }
+    return current?.id || chapterId;
+  };
+
   if (segChapter && subjectChapterMap.has(segChapter)) {
-    focusedChapterId = segChapter;
     const chObj: any = subjectChapterMap.get(segChapter);
+    const rootId = rootChapterOf(segChapter);
+    focusedChapterId = rootId;
+    if (rootId !== segChapter) {
+      const directChild = subjectChapterMap.get(segChapter);
+      if (directChild?.parentId === rootId) sectionId = segChapter;
+    } else {
+      const querySection = query.get('section') || '';
+      if (querySection && subjectChapterMap.has(querySection)) {
+        const sectionObj = subjectChapterMap.get(querySection);
+        if (sectionObj?.parentId === focusedChapterId) sectionId = querySection;
+      }
+    }
     const chTb = chapterTextbookId(chObj);
     if (validTextbookIds.has(chTb)) {
       textbookId = chTb;
@@ -606,7 +636,12 @@ export function parsePracticeRoute(
     if (!subjectId || qObj.subjectId === subjectId) {
       focusedQuestionId = segQuestion;
       if (!focusedChapterId || !subjectChapterMap.has(focusedChapterId)) {
-        focusedChapterId = qObj.chapterId;
+        const qChapter = subjectChapterMap.get(qObj.chapterId);
+        focusedChapterId = rootChapterOf(qObj.chapterId);
+        if (qObj.chapterId !== focusedChapterId && sectionId !== qObj.chapterId) {
+          const directChild = qChapter?.parentId === focusedChapterId ? qObj.chapterId : '';
+          if (directChild) sectionId = directChild;
+        }
       }
       const qTb = qObj.textbookId || chapterTextbookId(subjectChapterMap.get(qObj.chapterId) as any);
       if (validTextbookIds.has(qTb)) {
@@ -631,7 +666,7 @@ export function parsePracticeRoute(
     query.has('chapter') || query.has('chapters') || query.has('scopeChapter');
   let chapterIds: string[];
   if (focusedChapterId) {
-    chapterIds = [focusedChapterId];
+    chapterIds = [sectionId || focusedChapterId];
   } else if (query.get('chapters') === 'none') {
     chapterIds = [];
   } else if (hasExplicitChapterParam) {
@@ -688,12 +723,15 @@ export function parsePracticeRoute(
       .filter(id => id && (!questionMap || questionMap.has(id))),
   );
 
-  const sessionRequested = query.get('session') === '1';
+  const sessionParam = query.get('session') || '';
+  const sessionRequested = sessionParam === '1';
+  const randomSessionRequested = sessionParam === 'random';
 
   return {
     subjectId,
     textbookId: textbookId || DEFAULT_TEXTBOOK_ID,
     focusedChapterId,
+    sectionId,
     focusedQuestionId,
     routeDepth,
     chapterIds,
@@ -706,6 +744,7 @@ export function parsePracticeRoute(
     search,
     explicitIds,
     sessionRequested,
+    randomSessionRequested,
   };
 }
 
@@ -721,6 +760,7 @@ export interface PracticePathParams {
   subjectId?: string;
   textbookId?: string;
   focusedChapterId?: string;
+  sectionId?: string;
   focusedQuestionId?: string;
   chapterIds?: string[];
   allTopChapterIds?: string[];
@@ -741,7 +781,10 @@ export function buildPracticePath(params: PracticePathParams): string {
     if (tb) {
       segments.push(encodeURIComponent(tb));
       if (params.focusedChapterId) {
-        segments.push(encodeURIComponent(params.focusedChapterId));
+        const chapterSegment = params.focusedQuestionId && params.sectionId
+          ? params.sectionId
+          : params.focusedChapterId;
+        segments.push(encodeURIComponent(chapterSegment));
         if (params.focusedQuestionId) {
           segments.push(encodeURIComponent(params.focusedQuestionId));
         }
@@ -749,6 +792,9 @@ export function buildPracticePath(params: PracticePathParams): string {
     }
   }
   const sp = new URLSearchParams();
+  if (params.focusedChapterId && params.sectionId && !params.focusedQuestionId) {
+    sp.set('section', params.sectionId);
+  }
   if (!params.focusedChapterId && params.chapterIds !== undefined) {
     const allIds = params.allTopChapterIds ?? [];
     const selectedSet = new Set(params.chapterIds);
