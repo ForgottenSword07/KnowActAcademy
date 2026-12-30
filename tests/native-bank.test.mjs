@@ -54,11 +54,15 @@ test('every published LaTeX expression renders with the deployed KaTeX',()=>{
   vm.runInNewContext(readFileSync(new URL('../dist/vendor/katex/katex.min.js',import.meta.url),'utf8'),context);
   const katex=context.module.exports,seen=new Set();
   const decode=s=>s.replace(/&(?:amp|lt|gt|quot|#x27|#39);/g,e=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#x27;':"'",'&#39;':"'"}[e]));
+  const re=/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]*?)\\\)/g;
   for(const q of bank.questions)for(const text of [q.stem,q.analysis,...q.options.map(o=>o.text)]){
-    for(const match of decode(text).matchAll(/\\\(([\s\S]*?)\\\)/g)){
-      if(seen.has(match[1]))continue;
-      assert.doesNotThrow(()=>katex.renderToString(match[1],{throwOnError:true,trust:false,strict:'ignore',maxExpand:500,maxSize:10,output:'mathml'}),q.id+' '+match[1]);
-      seen.add(match[1]);
+    for(const match of decode(text).matchAll(re)){
+      const displayMode=match[1]!==undefined||match[2]!==undefined;
+      const expr=match[1]??match[2]??match[3];
+      const key=(displayMode?'D:':'I:')+expr;
+      if(seen.has(key))continue;
+      assert.doesNotThrow(()=>katex.renderToString(expr,{displayMode,throwOnError:true,trust:false,strict:'ignore',maxExpand:500,maxSize:10,output:'mathml'}),q.id+' '+expr);
+      seen.add(key);
     }
   }
   assert.ok(seen.size>10000);

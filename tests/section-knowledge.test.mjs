@@ -60,12 +60,15 @@ test('knowledge search and chapter filters preserve exact scope', () => {
 test('every authored subsection formula renders with the deployed math engine', () => {
   const context={module:{exports:{}}};context.exports=context.module.exports;
   vm.runInNewContext(readFileSync('dist/vendor/katex/katex.min.js','utf8'),context);
+  const re = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(?!\s)((?:\\.|[^$\n])+?)(?<!\s)\$(?![0-9])/g;
   let count=0;
   for(const row of sectionKnowledge) {
     const content = [row.formula, row.condition, row.example, row.warning, row.method, ...row.steps,
       ...(row.exercises ?? []).flatMap(({prompt, solution}) => [prompt, solution])];
-    for(const text of content) for(const match of text.matchAll(/\$([^$]+)\$/g)) {
-      assert.doesNotThrow(()=>context.module.exports.renderToString(match[1],{throwOnError:true,trust:false,strict:'ignore'}),row.title);
+    for(const text of content) for(const match of text.matchAll(re)) {
+      const displayMode = match[1] !== undefined || match[2] !== undefined;
+      const expr = match[1] ?? match[2] ?? match[3] ?? match[4];
+      assert.doesNotThrow(()=>context.module.exports.renderToString(expr,{displayMode,throwOnError:true,trust:false,strict:'ignore'}),row.title);
       count++;
     }
   }

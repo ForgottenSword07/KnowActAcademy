@@ -1,5 +1,5 @@
 {
-  "revision": "knowledge-ece15f593b7c62be",
+  "revision": "knowledge-90af7c196e2885f8",
   "sources": [
     {
       "id": "ks-ccafc8830605",
@@ -420,8 +420,8 @@
       "path": "question-bank/实验室安全与环保/整理版/第五章_玻璃仪器与机械设备安全.md",
       "name": "第五章_玻璃仪器与机械设备安全.md",
       "type": "md",
-      "bytes": 61013,
-      "sha256": "25301b4103d5b1bb32af567c9d174d73e9a6a78ffd54e1bf164763c20cc198c4"
+      "bytes": 61033,
+      "sha256": "3a2b2e00f7e1d9ce0c3463fd296c39a24c5871b3b1918b851d3503fba8d5a6bf"
     },
     {
       "id": "ks-7cc76b8360a2",

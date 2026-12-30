@@ -48,11 +48,13 @@ test('revised area and surface integral options restore a unique graded choice',
 test('every authored formula parses with the shipped math renderer', () => {
   const context = {module:{exports:{}}}; context.exports = context.module.exports;
   vm.runInNewContext(readFileSync('dist/vendor/katex/katex.min.js','utf8'),context);
+  const decode = s => s.replaceAll('&amp;','&').replaceAll('&lt;','<').replaceAll('&gt;','>');
   let count = 0;
   for (const [id,row] of Object.entries(records)) {
-    for (const match of row.body.matchAll(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g)) {
-      const math = (match[1] || match[2]).replaceAll('&lt;','<').replaceAll('&gt;','>');
-      assert.doesNotThrow(() => context.module.exports.renderToString(math,{throwOnError:true,trust:false,strict:'ignore'}),id+' '+math);
+    for (const match of row.body.matchAll(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)/g)) {
+      const displayMode = match[1] !== undefined || match[2] !== undefined;
+      const math = decode(match[1] ?? match[2] ?? match[3]);
+      assert.doesNotThrow(() => context.module.exports.renderToString(math,{displayMode,throwOnError:true,trust:false,strict:'ignore'}),id+' '+math);
       count++;
     }
   }
