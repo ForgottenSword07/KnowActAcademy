@@ -266,30 +266,34 @@ export default function AiSettingsPage() {
     <div class="space-y-6 md-enter">
       <PageHeader
         title="AI设置"
-        subtitle="纯前端自带 Key（BYOK），配置与密钥仅存本机浏览器，不写入学习备份与云端同步"
+        info={{
+          title: 'AI 配置与隐私说明',
+          content: (
+            <ul class="space-y-1.5 list-disc pl-5">
+              <li>纯前端自带 Key（BYOK），配置与密钥仅存本机浏览器，不写入学习备份与云端同步。</li>
+              <li>开启并配置好主模型后，刷题页与错题页将解锁提示、解答/填空评判、错题解析与答对追问。</li>
+              <li>当主模型为纯文本模型时，可额外配置 OCR 模型先将公式图/手写稿转写为 LaTeX，再交主模型作答。</li>
+            </ul>
+          ),
+        }}
       />
 
       <Card class="space-y-6">
         {/* Header & Master Switch */}
-        <div class="flex flex-wrap items-start justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-[15px] font-semibold text-on-surface">AI 评判与错题解析总开关</h2>
-              {aiStatus.ready ? (
-                <Chip tone="success">
-                  已就绪 · {visionMode === 'direct' ? '多模态识图' : visionMode === 'ocr' ? 'OCR 双段识图' : '仅纯文本'}
-                </Chip>
-              ) : aiStatus.configured && !aiStatus.online ? (
-                <Chip tone="warning">当前离线</Chip>
-              ) : settings.enabled ? (
-                <Chip tone="warning">待选择模型或填写 Key</Chip>
-              ) : (
-                <Chip>已关闭（刷题/错题页完全隐藏）</Chip>
-              )}
-            </div>
-            <p class="text-[13px] text-on-surface-variant">
-              开启并配置好主模型后，刷题页与错题页将解锁提示、解答/填空评判、错题解析与答对追问，并支持在刷题页随时切换模型与思考强度。
-            </p>
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-[15px] font-semibold text-on-surface">AI 评判与错题解析总开关</h2>
+            {aiStatus.ready ? (
+              <Chip tone="success">
+                已就绪 · {visionMode === 'direct' ? '多模态识图' : visionMode === 'ocr' ? 'OCR 双段识图' : '仅纯文本'}
+              </Chip>
+            ) : aiStatus.configured && !aiStatus.online ? (
+              <Chip tone="warning">当前离线</Chip>
+            ) : settings.enabled ? (
+              <Chip tone="warning">待选择模型或填写 Key</Chip>
+            ) : (
+              <Chip>已关闭</Chip>
+            )}
           </div>
 
           <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">

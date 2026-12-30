@@ -37,7 +37,7 @@ function getEyeDropper(): EyeDropperConstructor | null {
 }
 
 export default function PreferencesPage() {
-  const { state } = useAppState();
+  const { bank, state } = useAppState();
   const settings = normalizeStudySettings(state.studySettings);
 
   const [hexDraft, setHexDraft] = useState(settings.themeSeedColor);
@@ -181,7 +181,7 @@ export default function PreferencesPage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="偏好设置" subtitle="学校偏好、外观、动态主题色、阅读舒适度与每日目标" />
+      <PageHeader title="偏好设置" />
 
       <Card class="space-y-6">
         <div class="space-y-2.5">
@@ -224,10 +224,7 @@ export default function PreferencesPage() {
         <hr class="border-outline-variant/50" />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-[15px] font-semibold text-on-surface">主题模式</h2>
-            <p class="text-[13px] text-on-surface-variant">浅色 / 深色 / 跟随系统</p>
-          </div>
+          <h2 class="text-[15px] font-semibold text-on-surface">主题模式</h2>
           <SegmentedButton
             ariaLabel="主题模式"
             value={state.theme || 'system'}
@@ -462,10 +459,7 @@ export default function PreferencesPage() {
         <hr class="border-outline-variant/50" />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-[15px] font-semibold text-on-surface">正文字号</h2>
-            <p class="text-[13px] text-on-surface-variant">调整题干与说明文字大小</p>
-          </div>
+          <h2 class="text-[15px] font-semibold text-on-surface">正文字号</h2>
           <SegmentedButton
             ariaLabel="正文字号"
             value={settings.fontSize}
@@ -481,10 +475,7 @@ export default function PreferencesPage() {
         <hr class="border-outline-variant/50" />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-[15px] font-semibold text-on-surface">行距</h2>
-            <p class="text-[13px] text-on-surface-variant">长题干与公式阅读时可选宽松行距</p>
-          </div>
+          <h2 class="text-[15px] font-semibold text-on-surface">行距</h2>
           <SegmentedButton
             ariaLabel="行距"
             value={settings.lineSpacing}
@@ -499,10 +490,7 @@ export default function PreferencesPage() {
         <hr class="border-outline-variant/50" />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-[15px] font-semibold text-on-surface">动效强度</h2>
-            <p class="text-[13px] text-on-surface-variant">减弱动效时禁用位移动画、水波纹与过渡</p>
-          </div>
+          <h2 class="text-[15px] font-semibold text-on-surface">动效强度</h2>
           <SegmentedButton
             ariaLabel="动效强度"
             value={settings.motion}
@@ -517,10 +505,7 @@ export default function PreferencesPage() {
         <hr class="border-outline-variant/50" />
 
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-[15px] font-semibold text-on-surface">每日目标题数</h2>
-            <p class="text-[13px] text-on-surface-variant">首页进度条与提醒按此计算</p>
-          </div>
+          <h2 class="text-[15px] font-semibold text-on-surface">每日目标题数</h2>
           <input
             type="number"
             min={1}
@@ -533,6 +518,18 @@ export default function PreferencesPage() {
             class="h-10 w-24 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-center text-[15px] font-medium tabular-nums text-on-surface outline-none focus:border-primary"
           />
         </div>
+
+        {bank?.revision && (
+          <>
+            <hr class="border-outline-variant/50" />
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <h2 class="text-[15px] font-semibold text-on-surface">题库版本</h2>
+              <code class="rounded-full bg-surface-container px-3 py-1 font-mono text-[12px] text-on-surface-variant">
+                {bank.revision}
+              </code>
+            </div>
+          </>
+        )}
       </Card>
     </div>
   );

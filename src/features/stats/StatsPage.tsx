@@ -74,7 +74,13 @@ export default function StatsPage({ navigate }: FeaturePageProps) {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="学习统计" subtitle="基于本地作答记录实时聚合（仅统计有效作答）" />
+      <PageHeader
+        title="学习统计"
+        info={{
+          title: '统计口径说明',
+          content: <p>基于本地作答记录实时聚合，仅统计有效作答（跳过未答与临时 AI 题不计入）。</p>,
+        }}
+      />
 
       <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
         <Card tone="low" padding="sm">
@@ -159,10 +165,12 @@ export default function StatsPage({ navigate }: FeaturePageProps) {
             {recentAttempts.map((attempt: any) => {
               const q = bankIndex.questions.get(attempt.questionId);
               const subject = q ? bankIndex.subjects.get(q.subjectId) : null;
+              const chapter = q ? bankIndex.chapters.get(q.subjectId)?.get(q.chapterId) : null;
               return (
                 <button
                   key={attempt.id}
                   type="button"
+                  data-question-id={attempt.questionId}
                   onClick={() => navigate(`#/practice?ids=${encodeURIComponent(attempt.questionId)}`)}
                   class="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-surface-low rounded-xl px-2 cursor-pointer"
                 >
@@ -171,7 +179,9 @@ export default function StatsPage({ navigate }: FeaturePageProps) {
                       {attempt.correct === true ? '正确' : attempt.correct === false ? '错误' : '自评'}
                     </Chip>
                     <span class="min-w-0 flex-1 truncate text-[13px] text-on-surface">
-                      {subject?.name || attempt.subjectId} · <span class="font-mono text-[12px] text-on-surface-variant">{attempt.questionId}</span>
+                      {subject?.name || attempt.subjectId}
+                      {chapter?.name ? ` · ${chapter.name}` : ''}
+                      {q?.sourceLabel ? ` · ${q.sourceLabel}` : ''}
                     </span>
                   </div>
                   <span class="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-on-surface-variant">

@@ -224,7 +224,27 @@ export default function LinearPracticePage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="线代随机练习" />
+      <PageHeader
+        title="线代随机练习"
+        info={{
+          title: '填写规范与引擎说明',
+          content: (
+            <div class="space-y-2.5">
+              <p>按题面编号填写，每空一个数。支持整数、分数（如 -3/2）和小数。</p>
+              <p>
+                题型与判题来自{' '}
+                <a href="https://github.com/neumathe/la-dsl" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
+                  NEUMathe la-dsl
+                </a>{' '}
+                ·{' '}
+                <a href={resolveAppURL('./linear-engine/LICENSE-la-dsl.txt')} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
+                  MIT 许可
+                </a>
+              </p>
+            </div>
+          ),
+        }}
+      />
 
       <Card tone="low" class="space-y-4">
         {catalog ? (
@@ -282,10 +302,6 @@ export default function LinearPracticePage() {
             </div>
 
             <MathText text={numberedTitle(item.question)} class="text-[15px] leading-relaxed" />
-
-            <p class="text-[12px] text-on-surface-variant">
-              按题面编号填写，每空一个数。支持整数、分数（如 -3/2）和小数。
-            </p>
 
             <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
               {item.question.blanks.map(blank => {
@@ -348,17 +364,6 @@ export default function LinearPracticePage() {
           </Card>
         );
       })}
-
-      <p class="text-[12px] text-on-surface-variant px-1">
-        题型与判题来自{' '}
-        <a href="https://github.com/neumathe/la-dsl" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
-          NEUMathe la-dsl
-        </a>{' '}
-        ·{' '}
-        <a href={resolveAppURL('./linear-engine/LICENSE-la-dsl.txt')} target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
-          MIT 许可
-        </a>
-      </p>
     </div>
   );
 }

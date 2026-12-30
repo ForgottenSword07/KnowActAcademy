@@ -33,6 +33,7 @@ import {
   Chip,
   ChoiceOptionList,
   Dialog,
+  IconButton,
   LinearProgress,
   PageHeader,
   SegmentedButton,
@@ -465,7 +466,7 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
       <div class="space-y-5 md-enter">
         <PageHeader
           title="模拟考试进行中"
-          subtitle={`第 ${currentIdx + 1} / ${activeExam.questionIds.length} 题 · 剩余 ${formatRemaining(remaining)}`}
+          subtitle={`第 ${currentIdx + 1} / ${activeExam.questionIds.length} 题`}
           actions={
             <div class="flex flex-wrap items-center gap-2">
               {isAiExam && <Chip tone="primary">AI 判题</Chip>}
@@ -508,7 +509,7 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
           </div>
         </Card>
 
-        <Card padding="lg" class="space-y-5">
+        <Card padding="lg" class="space-y-5" data-question-id={question?.id}>
           {loading || !question ? (
             <p class="py-10 text-center text-[14px] text-on-surface-variant">正在加载题目…</p>
           ) : (
@@ -517,7 +518,6 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                 <Chip tone={questionTypeChipTone(question.type)}>
                   {QUESTION_TYPE_LABELS[question.type] || '题目'}
                 </Chip>
-                <span class="font-mono text-[11px] text-on-surface-variant">{question.id}</span>
               </div>
               <div class="min-w-0 max-w-full overflow-x-auto">
                 <RichHtml html={question.stem} class="text-[16px] leading-relaxed" />
@@ -577,15 +577,26 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
               {question.type === 'solution' && (
                 <div class="space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <SegmentedButton
-                      ariaLabel="主观题作答方式"
-                      value={solutionMode}
-                      onChange={setSolutionMode}
-                      options={[
-                        { value: 'text', label: '文字作答', icon: 'edit' },
-                        { value: 'handwriting', label: '手写画板', icon: 'sparkle' },
-                      ]}
-                    />
+                    <div class="inline-flex rounded-full bg-surface-container p-0.5 gap-0.5">
+                      <IconButton
+                        icon="editNote"
+                        label="文字作答"
+                        size={18}
+                        active={solutionMode === 'text'}
+                        pressed={solutionMode === 'text'}
+                        class={`!h-8 !w-8 ${solutionMode === 'text' ? '!bg-surface-lowest !text-on-surface shadow-sm' : ''}`}
+                        onClick={() => setSolutionMode('text')}
+                      />
+                      <IconButton
+                        icon="draw"
+                        label="手写板"
+                        size={18}
+                        active={solutionMode === 'handwriting'}
+                        pressed={solutionMode === 'handwriting'}
+                        class={`!h-8 !w-8 ${solutionMode === 'handwriting' ? '!bg-surface-lowest !text-on-surface shadow-sm' : ''}`}
+                        onClick={() => setSolutionMode('handwriting')}
+                      />
+                    </div>
                     <div class="flex flex-wrap items-center gap-2 text-[12px] text-on-surface-variant">
                       {solutionMode === 'text' && currentHasInk && <Chip tone="success">已保存手写稿</Chip>}
                       {solutionMode === 'handwriting' && currentHasText && <Chip tone="success">已填写文字答案</Chip>}
@@ -593,23 +604,18 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                   </div>
 
                   {solutionMode === 'text' ? (
-                    <div class="space-y-1.5">
-                      <textarea
-                        rows={7}
-                        value={typeof currentAns === 'string' ? currentAns : ''}
-                        placeholder="写下你的解题步骤与结论（支持 LaTeX 行内公式 $...$，也可切换到「手写画板」补充推导图）"
-                        onInput={e =>
-                          patchExam(ex => ({
-                            ...ex,
-                            answers: { ...ex.answers, [question.id]: (e.target as HTMLTextAreaElement).value },
-                          }))
-                        }
-                        class="w-full rounded-2xl border border-outline-variant bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed text-on-surface outline-none focus:border-primary"
-                      />
-                      <p class="text-[12px] text-on-surface-variant">
-                        提示：支持文字与手写画板同时使用，交卷时会一并提交给 AI 批改。
-                      </p>
-                    </div>
+                    <textarea
+                      rows={7}
+                      value={typeof currentAns === 'string' ? currentAns : ''}
+                      placeholder="写下解题步骤与结论（支持 LaTeX 行内公式 $...$）…"
+                      onInput={e =>
+                        patchExam(ex => ({
+                          ...ex,
+                          answers: { ...ex.answers, [question.id]: (e.target as HTMLTextAreaElement).value },
+                        }))
+                      }
+                      class="w-full rounded-2xl border border-outline-variant bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed text-on-surface outline-none focus:border-primary"
+                    />
                   ) : (
                     <div class="space-y-2.5">
                       {aiStatus.visionMode === 'none' && (
@@ -627,7 +633,7 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                         <HandwritingPad
                           questionId={examInkKey(activeExam.id, question.id)}
                           height={320}
-                          placeholder="手写解题过程（交卷时将随图提交 AI 批改）"
+                          placeholder="手写区"
                           onInkChange={hasInk =>
                             setInkPresence(prev =>
                               prev[question.id] === hasInk ? prev : { ...prev, [question.id]: hasInk },
@@ -650,23 +656,25 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                   >
                     上一题
                   </Button>
-                  <label class="inline-flex items-center gap-1.5 text-[13px] text-on-surface-variant cursor-pointer px-2">
-                    <input
-                      type="checkbox"
-                      checked={uncertainList.includes(question.id)}
-                      onChange={e => {
-                        const checked = (e.target as HTMLInputElement).checked;
-                        patchExam(ex => ({
-                          ...ex,
-                          uncertainIds: checked
-                            ? [...new Set([...(ex.uncertainIds ?? []), question.id])]
-                            : (ex.uncertainIds ?? []).filter((id: string) => id !== question.id),
-                        }));
-                      }}
-                      class="accent-primary"
-                    />
-                    拿不准
-                  </label>
+                  <IconButton
+                    icon={uncertainList.includes(question.id) ? 'flagFill' : 'flag'}
+                    label={uncertainList.includes(question.id) ? '取消拿不准标记' : '标记为拿不准'}
+                    active={uncertainList.includes(question.id)}
+                    pressed={uncertainList.includes(question.id)}
+                    size={18}
+                    class={`!h-9 !w-9 ${
+                      uncertainList.includes(question.id) ? '!bg-warning-container !text-on-warning-container' : ''
+                    }`}
+                    onClick={() => {
+                      const nextChecked = !uncertainList.includes(question.id);
+                      patchExam(ex => ({
+                        ...ex,
+                        uncertainIds: nextChecked
+                          ? [...new Set([...(ex.uncertainIds ?? []), question.id])]
+                          : (ex.uncertainIds ?? []).filter((id: string) => id !== question.id),
+                      }));
+                    }}
+                  />
                 </div>
                 <Button
                   variant="tonal"
@@ -1118,7 +1126,19 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="模拟考试" subtitle="按科目与章节随机组卷，交卷自动判分并写入考试日志" />
+      <PageHeader
+        title="模拟考试"
+        info={{
+          title: '模拟考试说明',
+          content: (
+            <ul class="space-y-1.5 list-disc pl-5">
+              <li>按科目与章节随机组卷，交卷自动判分并写入考试日志。</li>
+              <li>主观解答题支持文字与手写画板同时使用，开启 AI 判题时交卷会一并提交批改。</li>
+              <li>题目内部编号仅保留在 DOM 的 <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。</li>
+            </ul>
+          ),
+        }}
+      />
 
       <Card class="space-y-5">
         <h2 class="text-[16px] font-semibold text-on-surface">新建模拟考试</h2>

@@ -32,7 +32,7 @@ export function ChoiceOptionList({
   preview = false,
   onSelect,
   ariaLabel = '选项',
-  showHint = !preview,
+  showHint = false,
 }: ChoiceOptionListProps) {
   const isMultiple = mode === 'multiple';
   const labelText = modeLabel || (isMultiple ? '多选题' : '单选题');

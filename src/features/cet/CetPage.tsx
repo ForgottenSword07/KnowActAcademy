@@ -172,7 +172,7 @@ export default function CetPage() {
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="英语四六级" subtitle={`真题、听力音频与学习笔记（共 ${catalog.length} 份资料）`} />
+      <PageHeader title="英语四六级" />
 
       <Card tone="low" class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">

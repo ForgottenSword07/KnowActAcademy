@@ -55,28 +55,113 @@ export function Button({
   );
 }
 
+export function Tooltip({
+  label,
+  placement = 'top',
+  class: className = '',
+  children,
+}: {
+  label: string;
+  placement?: 'top' | 'bottom';
+  class?: string;
+  children: ComponentChildren;
+}) {
+  if (!label) return <>{children}</>;
+  return (
+    <span class={`md-tooltip-host ${className}`} data-tooltip-pos={placement}>
+      {children}
+      <span class="md-tooltip-bubble" aria-hidden="true">
+        {label}
+      </span>
+    </span>
+  );
+}
+
+type IconButtonVariant = 'standard' | 'tonal' | 'outlined';
+
 interface IconButtonProps extends ComponentProps<'button'> {
   icon: IconName;
   label: string;
   active?: boolean;
+  pressed?: boolean;
+  variant?: IconButtonVariant;
+  tooltipPlacement?: 'top' | 'bottom';
+  showTooltip?: boolean;
   size?: number;
 }
 
-export function IconButton({ icon, label, active, size = 20, class: className = '', ...rest }: IconButtonProps) {
-  return (
+const ICON_BUTTON_VARIANTS: Record<IconButtonVariant, string> = {
+  standard: 'text-on-surface-variant hover:bg-surface-container-high',
+  tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-97',
+  outlined: 'border border-outline-variant text-on-surface-variant hover:bg-surface-container',
+};
+
+export function IconButton({
+  icon,
+  label,
+  active,
+  pressed,
+  variant = 'standard',
+  tooltipPlacement = 'top',
+  showTooltip = true,
+  size = 20,
+  class: className = '',
+  ...rest
+}: IconButtonProps) {
+  const button = (
     <button
       type="button"
       aria-label={label}
+      aria-pressed={pressed}
       title={label}
-      class={`md-press inline-flex h-10 w-10 items-center justify-center rounded-full cursor-pointer transition-colors ${
+      class={`md-press inline-flex h-10 w-10 items-center justify-center rounded-full cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
         active
           ? 'bg-secondary-container text-on-secondary-container'
-          : 'text-on-surface-variant hover:bg-surface-container-high'
+          : ICON_BUTTON_VARIANTS[variant]
       } ${className}`}
       {...rest}
     >
       <Icon name={icon} size={size} />
     </button>
+  );
+  if (!showTooltip) return button;
+  return (
+    <Tooltip label={label} placement={tooltipPlacement}>
+      {button}
+    </Tooltip>
+  );
+}
+
+export function InfoDialogButton({
+  title,
+  label,
+  size = 18,
+  tooltipPlacement = 'top',
+  class: className = '',
+  children,
+}: {
+  title: string;
+  label?: string;
+  size?: number;
+  tooltipPlacement?: 'top' | 'bottom';
+  class?: string;
+  children: ComponentChildren;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <IconButton
+        icon="info"
+        label={label || title}
+        size={size}
+        tooltipPlacement={tooltipPlacement}
+        class={`!h-8 !w-8 shrink-0 ${className}`}
+        onClick={() => setOpen(true)}
+      />
+      <Dialog open={open} title={title} onClose={() => setOpen(false)}>
+        <div class="space-y-3 text-[14px] leading-relaxed text-on-surface-variant">{children}</div>
+      </Dialog>
+    </>
   );
 }
 
@@ -208,24 +293,33 @@ export function LinearProgress({ value, max = 100, label }: { value: number; max
 export function PageHeader({
   title,
   subtitle,
+  info,
   actions,
   emphasized = false,
 }: {
   title: string;
   subtitle?: string;
+  info?: { title: string; label?: string; content: ComponentChildren };
   actions?: ComponentChildren;
   emphasized?: boolean;
 }) {
   return (
     <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1
-          class={`tracking-tight text-on-surface ${
-            emphasized ? 'text-[28px] sm:text-[34px] font-bold leading-tight' : 'text-[24px] sm:text-[28px] font-semibold leading-tight'
-          }`}
-        >
-          {title}
-        </h1>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1
+            class={`tracking-tight text-on-surface ${
+              emphasized ? 'text-[28px] sm:text-[34px] font-bold leading-tight' : 'text-[24px] sm:text-[28px] font-semibold leading-tight'
+            }`}
+          >
+            {title}
+          </h1>
+          {info && (
+            <InfoDialogButton title={info.title} label={info.label} tooltipPlacement="bottom">
+              {info.content}
+            </InfoDialogButton>
+          )}
+        </div>
         {subtitle && <p class="mt-1 text-[14px] text-on-surface-variant">{subtitle}</p>}
       </div>
       {actions && <div class="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -272,7 +366,7 @@ export function Dialog({
         <div class="flex max-h-[88dvh] flex-col">
           <div class="flex shrink-0 items-center justify-between border-b border-outline-variant/60 px-5 py-3.5">
             <h2 class="text-[17px] font-semibold text-on-surface">{title}</h2>
-            <IconButton icon="close" label="关闭弹窗" onClick={onClose} />
+            <IconButton icon="close" label="关闭弹窗" showTooltip={false} onClick={onClose} />
           </div>
           <div class="overflow-y-auto p-5">{children}</div>
         </div>

@@ -23,7 +23,7 @@ import {
   uploadProgressToSync,
   useSyncState,
 } from '@/infra/sync';
-import { Button, Card, Chip, Dialog, PageHeader, SecretInput } from '@/design-system/components';
+import { Button, Card, Chip, Dialog, InfoDialogButton, PageHeader, SecretInput } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { flushSave, replaceBankAndState, showToast, useAppState } from '@/state/store';
 
@@ -259,14 +259,16 @@ export default function DataPage() {
 
       <Card class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-[16px] font-semibold text-on-surface">云端进度同步</h2>
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-[16px] font-semibold text-on-surface">云端进度同步</h2>
+            <InfoDialogButton title="云端进度同步说明" size={16} class="!h-7 !w-7">
+              <p>连接 Cloudflare Workers 或自建同步后端，在多设备间手动上传或恢复学习进度。同步密钥仅保留在当前页面内存中，不会写入本地存储。</p>
+            </InfoDialogButton>
+          </div>
           <Chip tone={sync.connected ? 'success' : 'neutral'}>
             {sync.connected ? `已连接 · v${sync.version ?? 0}` : '未连接'}
           </Chip>
         </div>
-        <p class="text-[13px] text-on-surface-variant">
-          连接 Cloudflare Workers 或自建同步后端，在多设备间手动上传或恢复学习进度。同步密钥仅保留在当前页面内存中，不会写入本地存储。
-        </p>
 
         {!sync.connected ? (
           <div class="space-y-3">
@@ -388,10 +390,12 @@ export default function DataPage() {
       </Card>
 
       <Card class="space-y-4">
-        <h2 class="text-[16px] font-semibold text-on-surface">导出备份</h2>
-        <p class="text-[13px] text-on-surface-variant">
-          进度备份仅包含作答记录与设置（体积小、恢复快）；完整备份包含题库快照，适合跨版本存档。
-        </p>
+        <div class="flex items-center gap-1.5">
+          <h2 class="text-[16px] font-semibold text-on-surface">导出备份</h2>
+          <InfoDialogButton title="导出备份说明" size={16} class="!h-7 !w-7">
+            <p>进度备份仅包含作答记录与设置（体积小、恢复快）；完整备份包含题库快照，适合跨版本存档。</p>
+          </InfoDialogButton>
+        </div>
         <div class="flex flex-wrap gap-3">
           <Button variant="filled" icon="download" disabled={busy} onClick={() => void exportProgress()}>
             导出进度备份
@@ -403,10 +407,16 @@ export default function DataPage() {
       </Card>
 
       <Card class="space-y-4">
-        <h2 class="text-[16px] font-semibold text-on-surface">导入备份</h2>
-        <p class="text-[13px] text-on-surface-variant">
-          支持导入旧版 `local-neumathe.backup.v1`、`zhixing.backup.v2` 与 `zhixing.progress-backup.v1` 文件。
-        </p>
+        <div class="flex items-center gap-1.5">
+          <h2 class="text-[16px] font-semibold text-on-surface">导入备份</h2>
+          <InfoDialogButton title="兼容备份格式" size={16} class="!h-7 !w-7">
+            <p>
+              支持导入旧版 <code class="font-mono text-[12px]">local-neumathe.backup.v1</code>、
+              <code class="font-mono text-[12px]">zhixing.backup.v2</code> 与{' '}
+              <code class="font-mono text-[12px]">zhixing.progress-backup.v1</code> 文件。
+            </p>
+          </InfoDialogButton>
+        </div>
         <div>
           <input
             ref={fileRef}
@@ -431,10 +441,12 @@ export default function DataPage() {
         </div>
 
         <div class="space-y-3">
-          <div class="text-[14px] font-medium text-on-surface">1. 清除本地记录</div>
-          <p class="text-[13px] text-on-surface-variant">
-            清空本机浏览器中的作答记录、模拟考试、错题本、收藏、手写笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照或笔迹，建议操作前先导出备份。
-          </p>
+          <div class="flex items-center gap-1.5">
+            <div class="text-[14px] font-medium text-on-surface">1. 清除本地记录</div>
+            <InfoDialogButton title="清除本地记录说明" size={16} class="!h-7 !w-7">
+              <p>清空本机浏览器中的作答记录、模拟考试、错题本、收藏、手写笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照或笔迹，建议操作前先导出备份。</p>
+            </InfoDialogButton>
+          </div>
           <div>
             <Button
               variant="tonal"
@@ -449,13 +461,13 @@ export default function DataPage() {
         </div>
 
         <div class="border-t border-outline-variant/60 pt-4 space-y-3">
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-[14px] font-medium text-on-surface">2. 清除云端记录</span>
+            <InfoDialogButton title="清除云端记录说明" size={16} class="!h-7 !w-7">
+              <p>单独清空当前已连接同步服务器上的云端学习进度与云端手写笔记（不影响本机浏览器记录，也不会撤销个人同步密钥）。若使用自建后端，请务必核对实际连接的目标地址。</p>
+            </InfoDialogButton>
             {isCustomBackend && <Chip tone="warning">自定义 / 自建后端</Chip>}
           </div>
-          <p class="text-[13px] text-on-surface-variant">
-            单独清空当前已连接同步服务器上的云端学习进度与云端手写笔记（不影响本机浏览器记录，也不会撤销个人同步密钥）。若使用自建后端，请务必核对实际连接的目标地址。
-          </p>
           {sync.connected && (
             <div class="rounded-[var(--radius-sm)] bg-surface-container-low px-3 py-2 text-[12px] text-on-surface-variant">
               当前目标后端：<span class="font-mono text-on-surface break-all">{sync.base}</span>

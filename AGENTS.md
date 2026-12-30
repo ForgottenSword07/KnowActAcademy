@@ -90,6 +90,7 @@ Preserve these invariants so legacy and new frontends share user data safely:
 3. Register it in `src/registry/index.ts` (`FEATURES` array).
 4. Keep icon names synced between `src/registry/types.ts` (`IconName`) and `src/design-system/Icon.tsx`.
 5. Run `npm run typecheck && npm run build:next && npm run verify`.
+6. Follow the MD3 UI & question card minimalism rules (`Tooltip` + inline Material Symbols, `InfoDialogButton`/`PageHeader.info`, debug-only `data-question-id`, short text labels on AI action buttons) documented in [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md#md3-界面精简与题目卡设计规范).
 
 Full details: [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
 

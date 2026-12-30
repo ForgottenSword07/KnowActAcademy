@@ -284,10 +284,7 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
 
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader
-        title="学习资料"
-        subtitle={`共 ${groups.length} 类 · ${bundle.articles.length} 份笔记与指南（按需加载）`}
-      />
+      <PageHeader title="学习资料" />
 
       <Card tone="low" class="space-y-3">
         <div class="flex flex-wrap items-center gap-2">

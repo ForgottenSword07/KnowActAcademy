@@ -5,7 +5,7 @@ import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichH
 import { loadInk } from '@/infra/ink-store';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
-import { Button, Card, Chip, Dialog, Disclosure, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, Dialog, Disclosure, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
 import { showToast, toggleQuestionFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
@@ -168,7 +168,6 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
     <div class="space-y-6 md-enter">
       <PageHeader
         title="错题回顾"
-        subtitle={`待复习 ${openCount} 题 · 已掌握 ${resolvedCount} 题`}
         actions={
           rows.length > 0 && (
             <Button
@@ -237,7 +236,7 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
       ) : (
         <div class="space-y-3">
           {rows.slice(0, 60).map(row => (
-            <Card key={row.id} padding="sm" class="flex flex-wrap items-center justify-between gap-3">
+            <Card key={row.id} data-question-id={row.id} padding="sm" class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
                   <Chip tone={row.meta.resolved ? 'success' : 'error'}>
@@ -249,14 +248,13 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                   </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 text-[12px] text-on-surface-variant">
-                  <span class="font-mono">{row.id}</span>
                   {row.question.sourceLabel && <span>{row.question.sourceLabel}</span>}
                   {row.meta.lastAt && (
                     <span>最近：{new Date(row.meta.lastAt).toLocaleDateString('zh-CN')}</span>
                   )}
                 </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 {showAi && (
                   <>
                     <Button
@@ -284,30 +282,31 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                     </Button>
                   </>
                 )}
-                <Button
-                  variant={favSet.has(row.id) ? 'tonal' : 'outlined'}
-                  size="sm"
+                <IconButton
                   icon={favSet.has(row.id) ? 'bookmarkFill' : 'bookmark'}
-                  aria-pressed={favSet.has(row.id)}
-                  aria-label={favSet.has(row.id) ? `取消收藏 ${row.question.sourceLabel || row.id}` : `收藏 ${row.question.sourceLabel || row.id}`}
+                  label={favSet.has(row.id) ? '取消收藏' : '收藏'}
+                  active={favSet.has(row.id)}
+                  pressed={favSet.has(row.id)}
+                  size={18}
+                  class="!h-9 !w-9"
                   onClick={() => toggleQuestionFavorite(row.id)}
-                >
-                  {favSet.has(row.id) ? '已收藏' : '收藏'}
-                </Button>
-                <Button
+                />
+                <IconButton
+                  icon="playArrow"
+                  label="重做此题"
                   variant="tonal"
-                  size="sm"
+                  size={18}
+                  class="!h-9 !w-9"
                   onClick={() => navigate(`#/practice?ids=${encodeURIComponent(row.id)}`)}
-                >
-                  重做此题
-                </Button>
-                <Button
+                />
+                <IconButton
+                  icon={row.meta.resolved ? 'refresh' : 'taskAlt'}
+                  label={row.meta.resolved ? '重新复习' : '标记掌握'}
                   variant="outlined"
-                  size="sm"
+                  size={18}
+                  class="!h-9 !w-9"
                   onClick={() => toggleResolved(row.id, !row.meta.resolved)}
-                >
-                  {row.meta.resolved ? '重新复习' : '标记掌握'}
-                </Button>
+                />
               </div>
             </Card>
           ))}

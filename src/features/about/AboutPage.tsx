@@ -25,7 +25,7 @@ const FRIEND_LINKS: ReadonlyArray<FriendLink> = [
 export default function AboutPage() {
   return (
     <div class="space-y-6 md-enter">
-      <PageHeader title="关于" subtitle="知行学习（衍生维护版）· 项目信息、版权声明与开源致谢" />
+      <PageHeader title="关于" />
 
       <Card class="space-y-5" aria-labelledby="about-project-title">
         <section
@@ -119,12 +119,9 @@ export default function AboutPage() {
         </section>
 
         <section aria-labelledby="about-friends-title" class="space-y-3">
-          <div>
-            <h2 id="about-friends-title" class="text-[14px] font-semibold text-on-surface">
-              友链
-            </h2>
-            <p class="text-[12px] text-on-surface-variant">相关站点与学习资源推荐</p>
-          </div>
+          <h2 id="about-friends-title" class="text-[14px] font-semibold text-on-surface">
+            友链
+          </h2>
 
           <ul class="grid gap-3 sm:grid-cols-2">
             {FRIEND_LINKS.map(item => (
@@ -153,12 +150,9 @@ export default function AboutPage() {
 
         <section aria-labelledby="about-credits-title" class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 id="about-credits-title" class="text-[14px] font-semibold text-on-surface">
-                致谢与来源
-              </h2>
-              <p class="text-[12px] text-on-surface-variant">感谢以下开源项目、设计参考与题库贡献者</p>
-            </div>
+            <h2 id="about-credits-title" class="text-[14px] font-semibold text-on-surface">
+              致谢与来源
+            </h2>
             <a
               href="./THIRD-PARTY-LICENSES.txt"
               target="_blank"

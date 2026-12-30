@@ -54,8 +54,10 @@ import {
   ChoiceOptionList,
   Collapse,
   Disclosure,
+  IconButton,
   PageHeader,
   SegmentedButton,
+  Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
@@ -706,7 +708,16 @@ export default function AiPracticePage({
     <div class="space-y-5 md-enter">
       <PageHeader
         title="AI 出题"
-        subtitle="生成临时练习题或导入单道题目，仅存于本地临时区，不写入主题库、学习统计与云端同步"
+        info={{
+          title: '临时练习区说明',
+          content: (
+            <ul class="space-y-1.5 list-disc pl-5">
+              <li>AI 生成或导入的题目仅存于本地临时区，不写入主题库、学习统计与云端同步。</li>
+              <li>导入仅支持单道题目 JSON 格式，不支持数组或批量题库导入。</li>
+              <li>题目内部编号仅保留在 DOM 的 <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。</li>
+            </ul>
+          ),
+        }}
         actions={
           <Button
             variant="tonal"
@@ -721,73 +732,66 @@ export default function AiPracticePage({
 
       {/* Quick AI model & reasoning effort bar (when AI is ready) */}
       {showAi && (
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-low/60 px-3.5 py-2 text-[12px]">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="inline-flex items-center gap-1 font-medium text-on-surface-variant">
-              <Icon name="sparkle" size={14} class="text-primary" />
-              AI 参数
-            </span>
-            <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
-              <span>模型</span>
-              <select
-                aria-label="出题页切换 AI 模型"
-                disabled={generating}
-                value={encodeModelRef(aiStatus.settings.defaultModel)}
-                onChange={e => {
-                  const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
-                  if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
-                }}
-                class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
-              >
-                {usableModelGroups.map(group => (
-                  <optgroup key={group.provider.id} label={group.provider.name}>
-                    {group.models.map(m => (
-                      <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                        {m.id}
-                        {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                        {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            {activeAiHasReasoning ? (
-              <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
-                <span>思考强度</span>
-                <select
-                  aria-label="出题页切换思考强度"
-                  disabled={generating}
-                  value={aiStatus.settings.reasoningEffort}
-                  onChange={e =>
-                    saveAiSettings({
-                      ...aiStatus.settings,
-                      reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
-                    })
-                  }
-                  class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
-                >
-                  {AI_REASONING_EFFORT_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.shortLabel}
-                      {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-low/60 px-3 py-1.5 text-[12px]">
+          <div class="flex flex-wrap items-center gap-2">
+            <Tooltip label="AI 模型与思考强度">
+              <span class="inline-flex items-center text-primary">
+                <Icon name="sparkle" size={15} />
+              </span>
+            </Tooltip>
+            <select
+              aria-label="出题页切换 AI 模型"
+              title="切换 AI 模型"
+              disabled={generating}
+              value={encodeModelRef(aiStatus.settings.defaultModel)}
+              onChange={e => {
+                const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+                if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
+              }}
+              class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
+            >
+              {usableModelGroups.map(group => (
+                <optgroup key={group.provider.id} label={group.provider.name}>
+                  {group.models.map(m => (
+                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
+                      {m.id}
+                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
+                      {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
                     </option>
                   ))}
-                </select>
-              </label>
-            ) : (
-              <span class="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant">
-                当前模型无思考强度参数
-              </span>
+                </optgroup>
+              ))}
+            </select>
+            {activeAiHasReasoning && (
+              <select
+                aria-label="出题页切换思考强度"
+                title="切换思考强度"
+                disabled={generating}
+                value={aiStatus.settings.reasoningEffort}
+                onChange={e =>
+                  saveAiSettings({
+                    ...aiStatus.settings,
+                    reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                  })
+                }
+                class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
+              >
+                {AI_REASONING_EFFORT_OPTIONS.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.shortLabel}
+                    {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon="settings"
+            label="AI 设置"
+            size={16}
+            class="!h-7 !w-7"
             onClick={() => navigate('#/ai-settings')}
-            class="text-[11.5px] font-medium text-primary hover:underline cursor-pointer"
-          >
-            AI设置
-          </button>
+          />
         </div>
       )}
 
@@ -942,10 +946,9 @@ export default function AiPracticePage({
                     ) : refError ? (
                       <p class="text-[13px] text-error">{refError}</p>
                     ) : refQuestion ? (
-                      <div class="space-y-1.5 text-[13px]">
+                      <div class="space-y-1.5 text-[13px]" data-question-id={refQuestion.id}>
                         <div class="flex flex-wrap items-center gap-2">
                           <Chip tone="primary">参考原题</Chip>
-                          <span class="font-mono text-[12px] text-on-surface-variant">{refQuestion.id}</span>
                         </div>
                         <p class="text-on-surface line-clamp-3">
                           {stripHtmlToPlainText(refQuestion.stem) || '（图片题，将按视觉/OCR 路由自动处理）'}
@@ -1139,7 +1142,7 @@ export default function AiPracticePage({
 
       {/* Answering Area (reuses PracticeSessionView UX, plus unanswered answer reveal & single export) */}
       {currentQuestion ? (
-        <Card padding="lg" class="space-y-5">
+        <Card padding="lg" class="space-y-5" data-question-id={currentQuestion.id}>
           {/* Question header & actions */}
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -1158,12 +1161,21 @@ export default function AiPracticePage({
               )}
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <Button variant="outlined" size="sm" icon="exportDownload" onClick={handleExportCurrent}>
-                导出本题
-              </Button>
-              <Button variant="text" size="sm" onClick={() => void handleCopyCurrent()}>
-                复制 JSON
-              </Button>
+              <IconButton
+                icon="exportDownload"
+                label="导出本题 JSON"
+                variant="outlined"
+                size={18}
+                class="!h-8 !w-8"
+                onClick={handleExportCurrent}
+              />
+              <IconButton
+                icon="contentCopy"
+                label="复制 JSON"
+                size={18}
+                class="!h-8 !w-8"
+                onClick={() => void handleCopyCurrent()}
+              />
               {showAi && (
                 <Button
                   variant="tonal"
@@ -1278,31 +1290,26 @@ export default function AiPracticePage({
           {/* Subjective / Solution Answering Area */}
           {currentQuestion.type === 'solution' && (
             <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-on-surface-variant">
-                <span class="font-medium text-on-surface">作答区 / 解题思路草稿</span>
-                <div class="inline-flex rounded-full bg-surface-container p-0.5 text-[12px]">
-                  <button
-                    type="button"
+              <div class="flex items-center justify-end gap-1">
+                <div class="inline-flex rounded-full bg-surface-container p-0.5 gap-0.5">
+                  <IconButton
+                    icon="editNote"
+                    label="文字作答"
+                    size={18}
+                    active={solutionMode === 'text'}
+                    pressed={solutionMode === 'text'}
+                    class={`!h-8 !w-8 ${solutionMode === 'text' ? '!bg-surface-lowest !text-on-surface shadow-sm' : ''}`}
                     onClick={() => setSolutionMode('text')}
-                    class={`rounded-full px-3 py-1 font-medium cursor-pointer transition-colors ${
-                      solutionMode === 'text'
-                        ? 'bg-surface-lowest text-on-surface shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    文字作答
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon="draw"
+                    label="手写板"
+                    size={18}
+                    active={solutionMode === 'handwriting'}
+                    pressed={solutionMode === 'handwriting'}
+                    class={`!h-8 !w-8 ${solutionMode === 'handwriting' ? '!bg-surface-lowest !text-on-surface shadow-sm' : ''}`}
                     onClick={() => setSolutionMode('handwriting')}
-                    class={`rounded-full px-3 py-1 font-medium cursor-pointer transition-colors ${
-                      solutionMode === 'handwriting'
-                        ? 'bg-surface-lowest text-on-surface shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    手写板
-                  </button>
+                  />
                 </div>
               </div>
 
@@ -1310,7 +1317,7 @@ export default function AiPracticePage({
                 <textarea
                   value={currentResp.solutionDraft}
                   rows={5}
-                  placeholder="写下解题步骤、公式或论述要点（仅本地临时保留）…"
+                  placeholder="写下解题步骤或结论…"
                   onInput={e =>
                     patchResponse(currentQuestion.id, prev => ({
                       ...prev,
@@ -1330,7 +1337,7 @@ export default function AiPracticePage({
                   <HandwritingPad
                     questionId={currentQuestion.id}
                     height={280}
-                    placeholder="支持触控笔压感、鼠标与触控书写"
+                    placeholder="手写区"
                     onInkChange={setHasHandwriting}
                   />
                 </Suspense>
@@ -1345,9 +1352,14 @@ export default function AiPracticePage({
                 type="button"
                 onClick={() => setScratchpadOpen(v => !v)}
                 aria-expanded={scratchpadOpen}
-                class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-[12px] font-medium text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer transition-colors"
+                class={`md-press inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium cursor-pointer transition-colors ${
+                  scratchpadOpen
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-high hover:text-on-surface'
+                }`}
               >
-                <span>{scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}</span>
+                <Icon name="draw" size={16} />
+                <span>{scratchpadOpen ? '收起草稿纸' : '草稿纸'}</span>
                 <Icon name="chevronDown" size={14} class={`md-chevron ${scratchpadOpen ? 'rotate-180' : ''}`} />
               </button>
               <Collapse open={scratchpadOpen} lazy>
@@ -1362,7 +1374,7 @@ export default function AiPracticePage({
                     <HandwritingPad
                       questionId={currentQuestion.id}
                       height={220}
-                      placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
+                      placeholder="草稿区"
                       onInkChange={setHasHandwriting}
                     />
                   </Suspense>
@@ -1373,7 +1385,7 @@ export default function AiPracticePage({
 
           {/* Action Bar (with Unanswered Answer Reveal for ALL 4 types) */}
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/50 pt-3">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
               <Button
                 variant="outlined"
                 size="sm"
@@ -1383,21 +1395,23 @@ export default function AiPracticePage({
               >
                 上一题
               </Button>
-              <label class="inline-flex items-center gap-1.5 px-2 text-[13px] text-on-surface-variant cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={currentResp.uncertain}
-                  disabled={Boolean(currentResp.feedback)}
-                  onChange={e =>
-                    patchResponse(currentQuestion.id, prev => ({
-                      ...prev,
-                      uncertain: (e.target as HTMLInputElement).checked,
-                    }))
-                  }
-                  class="accent-primary"
-                />
-                拿不准
-              </label>
+              <IconButton
+                icon={currentResp.uncertain ? 'flagFill' : 'flag'}
+                label={currentResp.uncertain ? '取消拿不准标记' : '标记为拿不准'}
+                active={currentResp.uncertain}
+                pressed={currentResp.uncertain}
+                disabled={Boolean(currentResp.feedback)}
+                size={18}
+                class={`!h-9 !w-9 ${
+                  currentResp.uncertain ? '!bg-warning-container !text-on-warning-container' : ''
+                }`}
+                onClick={() =>
+                  patchResponse(currentQuestion.id, prev => ({
+                    ...prev,
+                    uncertain: !prev.uncertain,
+                  }))
+                }
+              />
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -1424,9 +1438,14 @@ export default function AiPracticePage({
                 </>
               ) : (
                 <>
-                  <Button variant="outlined" size="sm" icon="refresh" onClick={handleRedoCurrent}>
-                    重做本题
-                  </Button>
+                  <IconButton
+                    icon="refresh"
+                    label="重做本题"
+                    variant="outlined"
+                    size={18}
+                    class="!h-9 !w-9"
+                    onClick={handleRedoCurrent}
+                  />
                   {activeIdx + 1 < questions.length && (
                     <Button
                       variant="filled"

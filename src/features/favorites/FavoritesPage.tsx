@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   Chip,
+  IconButton,
   PageHeader,
   SegmentedButton,
   questionTypeChipTone,
@@ -147,7 +148,7 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
         : `当前筛选 ${questionRows.length} 题 · ${materialRows.length} 份资料`;
 
   const renderQuestionCard = (row: (typeof questionRows)[number]) => (
-    <Card key={row.id} padding="sm" class="flex flex-wrap items-center justify-between gap-3">
+    <Card key={row.id} data-question-id={row.id} padding="sm" class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0 flex-1 space-y-1">
         <div class="flex flex-wrap items-center gap-2">
           <Chip tone={questionTypeChipTone(row.question.type)}>
@@ -158,28 +159,28 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
             {row.chapterName ? ` · ${row.chapterName}` : ''}
           </span>
         </div>
-        <div class="flex flex-wrap items-center gap-3 text-[12px] text-on-surface-variant">
-          <span class="font-mono">{row.id}</span>
-          {row.question.sourceLabel && <span>{row.question.sourceLabel}</span>}
-        </div>
+        {row.question.sourceLabel && (
+          <div class="text-[12px] text-on-surface-variant">{row.question.sourceLabel}</div>
+        )}
       </div>
-      <div class="flex items-center gap-2">
-        <Button
+      <div class="flex items-center gap-1">
+        <IconButton
+          icon="playArrow"
+          label="打开练习"
           variant="tonal"
-          size="sm"
+          size={18}
+          class="!h-9 !w-9"
           onClick={() => navigate(`#/practice?ids=${encodeURIComponent(row.id)}`)}
-        >
-          打开练习
-        </Button>
-        <Button
-          variant="outlined"
-          size="sm"
+        />
+        <IconButton
           icon="bookmarkFill"
-          aria-pressed={true}
+          label="取消收藏"
+          active
+          pressed
+          size={18}
+          class="!h-9 !w-9"
           onClick={() => toggleQuestionFavorite(row.id)}
-        >
-          取消收藏
-        </Button>
+        />
       </div>
     </Card>
   );
@@ -196,23 +197,24 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
           {row.article.minutes ? <span>约 {row.article.minutes} 分钟</span> : <span>学习资料</span>}
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <Button
+      <div class="flex items-center gap-1">
+        <IconButton
+          icon="visibility"
+          label="阅读资料"
           variant="tonal"
-          size="sm"
+          size={18}
+          class="!h-9 !w-9"
           onClick={() => navigate(`#/knowledge/${encodeURIComponent(row.id)}`)}
-        >
-          阅读资料
-        </Button>
-        <Button
-          variant="outlined"
-          size="sm"
+        />
+        <IconButton
           icon="starFill"
-          aria-pressed={true}
+          label="取消收藏"
+          active
+          pressed
+          size={18}
+          class="!h-9 !w-9"
           onClick={() => toggleKnowledgeFavorite(row.id)}
-        >
-          取消收藏
-        </Button>
+        />
       </div>
     </Card>
   );
@@ -248,7 +250,6 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
     <div class="space-y-6 md-enter">
       <PageHeader
         title="我的收藏"
-        subtitle={`共收藏 ${questionFavCount} 道题目 · ${materialFavCount} 份资料`}
         actions={
           tab !== 'materials' && questionRows.length > 0 && (
             <Button

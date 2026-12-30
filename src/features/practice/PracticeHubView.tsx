@@ -35,9 +35,11 @@ import {
   Collapse,
   Dialog,
   Disclosure,
+  IconButton,
   LinearProgress,
   PageHeader,
   SegmentedButton,
+  Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
@@ -421,11 +423,6 @@ export default function PracticeHubView({
     <div class="space-y-6 md-enter">
       <PageHeader
         title="刷题练习"
-        subtitle={
-          subject
-            ? `${subject.name} · ${effectiveScopeSummary}（共 ${pool.length.toLocaleString()} 题，可评分 ${poolCounts.scorable.toLocaleString()} 题）`
-            : undefined
-        }
         actions={
           (aiStatus.ready || resumableSession) ? (
             <div class="flex flex-wrap items-center gap-2">
@@ -532,7 +529,6 @@ export default function PracticeHubView({
                 />
                 <span>{allSelected ? '全选章节（已全选）' : noneSelected ? '全选章节（未选）' : '全选章节（部分已选）'}</span>
               </label>
-              <span>支持单章或同科目多章组合</span>
             </div>
 
             <div
@@ -903,7 +899,7 @@ export default function PracticeHubView({
             </Button>
           </Card>
         ) : (
-          <Card padding="none" class="overflow-hidden">
+          <Card padding="none" class="overflow-visible">
             <div ref={listRef} class="divide-y divide-outline-variant/50">
               {pageRows.map((q: any, i: number) => {
                 const chapterName = bankIndex.chapters.get(q.subjectId)?.get(q.chapterId)?.name || '';
@@ -918,7 +914,8 @@ export default function PracticeHubView({
                 return (
                   <article
                     key={q.id}
-                    class={`flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:gap-3.5 sm:px-5 transition-colors ${
+                    data-question-id={q.id}
+                    class={`flex flex-col gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-start sm:gap-3.5 sm:px-5 transition-colors ${
                       isExcluded ? 'bg-surface-low/70 opacity-60' : 'hover:bg-surface-low/60'
                     }`}
                   >
@@ -958,7 +955,13 @@ export default function PracticeHubView({
                         {chapterName && <Chip wrap>{chapterName}</Chip>}
                         <Chip tone={questionTypeChipTone(q.type)}>{QUESTION_TYPE_LABELS[q.type] || q.type}</Chip>
                         {q.difficulty && <Chip>{DIFFICULTY_LABELS[q.difficulty] || q.difficulty}</Chip>}
-                        {q.previewHasImages && <Chip tone="warning">含图</Chip>}
+                        {q.previewHasImages && (
+                          <Tooltip label="包含题图">
+                            <span class="inline-flex items-center text-warning" aria-label="包含题图">
+                              <Icon name="image" size={16} />
+                            </span>
+                          </Tooltip>
+                        )}
                         {latest && (
                           <Chip tone={latest.correct && !latest.uncertain ? 'success' : 'error'}>
                             {latest.correct && !latest.uncertain ? '已答对' : latest.correct ? '拿不准' : '待巩固'}
@@ -967,23 +970,34 @@ export default function PracticeHubView({
                       </div>
                     </div>
 
-                    <div class="flex shrink-0 flex-wrap items-center gap-2 sm:pt-0.5">
-                      <Button
-                        variant={isFav ? 'tonal' : 'outlined'}
-                        size="sm"
+                    <div class="flex shrink-0 items-center gap-1 sm:pt-0.5">
+                      <IconButton
                         icon={isFav ? 'bookmarkFill' : 'bookmark'}
-                        aria-pressed={isFav}
-                        aria-label={isFav ? `取消收藏 ${qLabel}` : `收藏 ${qLabel}`}
+                        label={isFav ? `取消收藏 ${qLabel}` : `收藏 ${qLabel}`}
+                        active={isFav}
+                        pressed={isFav}
+                        size={18}
+                        tooltipPlacement={i === 0 ? 'bottom' : 'top'}
+                        class="!h-9 !w-9"
                         onClick={() => toggleQuestionFavorite(q.id)}
-                      >
-                        {isFav ? '已收藏' : '收藏'}
-                      </Button>
-                      <Button variant="outlined" size="sm" onClick={() => setPreviewMeta(q)}>
-                        预览
-                      </Button>
-                      <Button variant="tonal" size="sm" icon="play" onClick={() => handleStartSingle(q)}>
-                        练一练
-                      </Button>
+                      />
+                      <IconButton
+                        icon="visibility"
+                        label="预览"
+                        size={18}
+                        tooltipPlacement={i === 0 ? 'bottom' : 'top'}
+                        class="!h-9 !w-9"
+                        onClick={() => setPreviewMeta(q)}
+                      />
+                      <IconButton
+                        icon="playArrow"
+                        label="练一练"
+                        variant="tonal"
+                        size={18}
+                        tooltipPlacement={i === 0 ? 'bottom' : 'top'}
+                        class="!h-9 !w-9"
+                        onClick={() => handleStartSingle(q)}
+                      />
                     </div>
                   </article>
                 );
@@ -1063,19 +1077,14 @@ export default function PracticeHubView({
                 return (
                   <Card key={ch.id} class="flex flex-col justify-between gap-3">
                     <div class="space-y-2.5">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-semibold tracking-wider text-on-surface-variant uppercase">
-                          CHAPTER {String(idx + 1).padStart(2, '0')}
-                        </span>
+                      <div class="flex items-start justify-between gap-2">
+                        <h3 class="text-[15px] font-semibold text-on-surface leading-snug">{ch.name}</h3>
                         <Chip>{questions.length.toLocaleString()} 题</Chip>
                       </div>
 
-                      <div>
-                        <h3 class="text-[15px] font-semibold text-on-surface">{ch.name}</h3>
-                        <p class="mt-0.5 text-[12px] text-on-surface-variant">
-                          {children.length > 0 ? `${children.length} 个小节 · ` : ''}已练 {done} / {eligible.length} 题
-                        </p>
-                      </div>
+                      <p class="text-[12px] text-on-surface-variant tabular-nums">
+                        {children.length > 0 ? `${children.length} 个小节 · ` : ''}已练 {done} / {eligible.length} 题
+                      </p>
 
                       <LinearProgress value={done} max={Math.max(1, eligible.length)} label={`${ch.name} 练习进度`} />
                     </div>
@@ -1170,7 +1179,7 @@ export default function PracticeHubView({
         ) : previewError ? (
           <p class="py-4 text-[14px] text-error">{previewError}</p>
         ) : previewQuestion ? (
-          <div class="space-y-4">
+          <div class="space-y-4" data-question-id={previewQuestion.id}>
             <div class="flex flex-wrap items-center gap-2">
               <Chip tone={questionTypeChipTone(previewQuestion.type)}>
                 {QUESTION_TYPE_LABELS[previewQuestion.type] || previewQuestion.type}
@@ -1178,7 +1187,6 @@ export default function PracticeHubView({
               {previewQuestion.difficulty && (
                 <Chip>{DIFFICULTY_LABELS[previewQuestion.difficulty] || previewQuestion.difficulty}</Chip>
               )}
-              <span class="font-mono text-[11px] text-on-surface-variant">{previewQuestion.id}</span>
             </div>
 
             <div class="overflow-x-auto text-[15px] leading-relaxed text-on-surface">
@@ -1201,21 +1209,20 @@ export default function PracticeHubView({
               />
             )}
 
-            <div class="flex flex-wrap justify-end gap-2 border-t border-outline-variant/50 pt-3">
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant/50 pt-3">
               {(() => {
                 const isFav = favSet.has(previewQuestion.id);
                 const pLabel = previewMeta?.sourceLabel || previewQuestion.id;
                 return (
-                  <Button
-                    variant={isFav ? 'tonal' : 'outlined'}
-                    size="sm"
+                  <IconButton
                     icon={isFav ? 'bookmarkFill' : 'bookmark'}
-                    aria-pressed={isFav}
-                    aria-label={isFav ? `取消收藏 ${pLabel}` : `收藏 ${pLabel}`}
+                    label={isFav ? `取消收藏 ${pLabel}` : `收藏 ${pLabel}`}
+                    active={isFav}
+                    pressed={isFav}
+                    size={18}
+                    class="!h-9 !w-9"
                     onClick={() => toggleQuestionFavorite(previewQuestion.id)}
-                  >
-                    {isFav ? '已收藏' : '收藏'}
-                  </Button>
+                  />
                 );
               })()}
               <Button variant="outlined" size="sm" onClick={() => setPreviewMeta(null)}>

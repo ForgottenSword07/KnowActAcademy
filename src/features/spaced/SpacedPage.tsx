@@ -1,6 +1,6 @@
 import { useMemo } from 'preact/hooks';
 import { getBankIndex, spacedReview } from '@/domain/bank';
-import { Button, Card, Chip, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, IconButton, PageHeader } from '@/design-system/components';
 import { toggleQuestionFavorite, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
@@ -14,7 +14,15 @@ export default function SpacedPage({ navigate }: FeaturePageProps) {
     <div class="space-y-6 md-enter">
       <PageHeader
         title="间隔复习"
-        subtitle="基于遗忘曲线自动排期（1 / 3 / 7 / 14 / 30 / 60 天），复用历史作答记录计算"
+        info={{
+          title: '间隔复习排期说明',
+          content: (
+            <p>
+              基于遗忘曲线自动排期（1 / 3 / 7 / 14 / 30 / 60 天），复用历史作答记录计算。题目内部编号仅保留在 DOM 的{' '}
+              <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。
+            </p>
+          ),
+        }}
         actions={
           review.due.length > 0 && (
             <Button
@@ -59,7 +67,7 @@ export default function SpacedPage({ navigate }: FeaturePageProps) {
               const subject = q ? bankIndex.subjects.get(q.subjectId) : null;
               const chapter = q ? bankIndex.chapters.get(q.subjectId)?.get(q.chapterId) : null;
               return (
-                <div key={item.questionId} class="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div key={item.questionId} data-question-id={item.questionId} class="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div class="space-y-0.5 min-w-0">
                     <div class="flex items-center gap-2">
                       <Chip tone="warning">间隔 {item.intervalDays} 天</Chip>
@@ -68,26 +76,25 @@ export default function SpacedPage({ navigate }: FeaturePageProps) {
                         {chapter?.name ? ` · ${chapter.name}` : ''}
                       </span>
                     </div>
-                    <div class="text-[12px] text-on-surface-variant font-mono">{item.questionId}</div>
                   </div>
-                  <div class="flex shrink-0 items-center gap-2">
-                    <Button
-                      variant={favSet.has(item.questionId) ? 'tonal' : 'outlined'}
-                      size="sm"
+                  <div class="flex shrink-0 items-center gap-1">
+                    <IconButton
                       icon={favSet.has(item.questionId) ? 'bookmarkFill' : 'bookmark'}
-                      aria-pressed={favSet.has(item.questionId)}
-                      aria-label={favSet.has(item.questionId) ? `取消收藏 ${q?.sourceLabel || item.questionId}` : `收藏 ${q?.sourceLabel || item.questionId}`}
+                      label={favSet.has(item.questionId) ? '取消收藏' : '收藏'}
+                      active={favSet.has(item.questionId)}
+                      pressed={favSet.has(item.questionId)}
+                      size={18}
+                      class="!h-9 !w-9"
                       onClick={() => toggleQuestionFavorite(item.questionId)}
-                    >
-                      {favSet.has(item.questionId) ? '已收藏' : '收藏'}
-                    </Button>
-                    <Button
+                    />
+                    <IconButton
+                      icon="playArrow"
+                      label="复习此题"
                       variant="tonal"
-                      size="sm"
+                      size={18}
+                      class="!h-9 !w-9"
                       onClick={() => navigate(`#/practice?ids=${encodeURIComponent(item.questionId)}`)}
-                    >
-                      复习此题
-                    </Button>
+                    />
                   </div>
                 </div>
               );
@@ -104,10 +111,13 @@ export default function SpacedPage({ navigate }: FeaturePageProps) {
               const q = bankIndex.questions.get(item.questionId);
               const subject = q ? bankIndex.subjects.get(q.subjectId) : null;
               const daysLeft = Math.max(1, Math.ceil((item.dueAt - Date.now()) / 86400000));
+              const chapter = q ? bankIndex.chapters.get(q.subjectId)?.get(q.chapterId) : null;
               return (
-                <div key={item.questionId} class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[13px]">
+                <div key={item.questionId} data-question-id={item.questionId} class="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[13px]">
                   <span class="truncate">
-                    {subject?.name || ''} · <span class="font-mono text-[12px] text-on-surface-variant">{item.questionId}</span>
+                    {subject?.name || ''}
+                    {chapter?.name ? ` · ${chapter.name}` : ''}
+                    {q?.sourceLabel ? ` · ${q.sourceLabel}` : ''}
                   </span>
                   <div class="flex items-center gap-2">
                     <Chip>{item.streak} 连对</Chip>

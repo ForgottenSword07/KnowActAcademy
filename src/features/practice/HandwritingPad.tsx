@@ -2,7 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getStroke } from 'perfect-freehand';
-import { IconButton } from '@/design-system/components';
+import { IconButton, Tooltip } from '@/design-system/components';
+import { Icon } from '@/design-system/Icon';
 import { deleteInk, loadInk, saveInk, type InkStroke } from '@/infra/ink-store';
 import { deleteCloudInk, fetchCloudInk, pushCloudInk } from '@/infra/ink-sync';
 import { getInkSyncSession } from '@/infra/sync';
@@ -27,9 +28,9 @@ const MAX_SCALE = 3;
 const SPLIT_WIDTH_THRESHOLD = 660;
 
 const SIZES = [
-  { label: '细', value: 2.5 },
-  { label: '中', value: 4.5 },
-  { label: '粗', value: 7.5 },
+  { label: '细', value: 2.5, icon: 'penSize1' as const },
+  { label: '中', value: 4.5, icon: 'penSize3' as const },
+  { label: '粗', value: 7.5, icon: 'penSize5' as const },
 ] as const;
 
 function getSvgPathFromStroke(stroke: number[][]): string {
@@ -153,7 +154,7 @@ export function renderInkToDataUrl(
 export default function HandwritingPad({
   questionId,
   height = 280,
-  placeholder = '支持触控笔压感、鼠标与触控书写',
+  placeholder = '书写区域',
   questionHeader,
   onInkChange,
 }: HandwritingPadProps) {
@@ -570,7 +571,7 @@ export default function HandwritingPad({
     <div
       role="toolbar"
       aria-label="手写板工具栏"
-      class="pointer-events-auto absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border border-outline-variant/60 bg-surface-high/95 px-2 py-1 text-[12px] shadow-lg backdrop-blur-md"
+      class="pointer-events-auto absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 rounded-full border border-outline-variant/60 bg-surface-high/95 px-2 py-1 text-[12px] shadow-lg backdrop-blur-md"
     >
       <IconButton
         icon="edit"
@@ -600,34 +601,29 @@ export default function HandwritingPad({
       <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
 
       {SIZES.map(opt => (
-        <button
+        <IconButton
           key={opt.value}
-          type="button"
+          icon={opt.icon}
+          label={`笔触粗细：${opt.label}`}
+          size={18}
+          active={size === opt.value}
+          pressed={size === opt.value}
           onClick={() => setSize(opt.value)}
-          class={`md-press h-8 shrink-0 rounded-full px-2.5 text-[12px] font-medium cursor-pointer transition-colors ${
-            size === opt.value
-              ? 'bg-secondary-container text-on-secondary-container'
-              : 'text-on-surface-variant hover:bg-surface-container'
-          }`}
-        >
-          {opt.label}
-        </button>
+          class="!h-8 !w-8 shrink-0"
+        />
       ))}
 
       <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
 
-      <button
-        type="button"
+      <IconButton
+        icon="stylusNote"
+        label={penOnly ? '仅触控笔（已开启）' : '仅触控笔：忽略手指触控'}
+        size={18}
+        active={penOnly}
+        pressed={penOnly}
         onClick={() => setPenOnly(v => !v)}
-        class={`md-press h-8 shrink-0 rounded-full px-2.5 text-[12px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
-          penOnly
-            ? 'bg-tertiary-container text-on-tertiary-container'
-            : 'text-on-surface-variant hover:bg-surface-container'
-        }`}
-        title="开启后忽略手指触控，仅响应触控笔"
-      >
-        仅触控笔
-      </button>
+        class={`!h-8 !w-8 shrink-0 ${penOnly ? '!bg-tertiary-container !text-on-tertiary-container' : ''}`}
+      />
 
       <span class="mx-1 h-4 w-px shrink-0 bg-outline-variant/60" />
 
@@ -714,6 +710,7 @@ export default function HandwritingPad({
           icon="edit"
           label="画笔"
           size={18}
+          showTooltip={false}
           active={tool === 'pen'}
           onClick={() => setTool('pen')}
           class={`!h-8 !w-8 shrink-0 ${tool === 'pen' ? '!bg-primary !text-on-primary' : ''}`}
@@ -722,6 +719,7 @@ export default function HandwritingPad({
           icon="inkEraser"
           label="橡皮"
           size={18}
+          showTooltip={false}
           active={tool === 'eraser'}
           onClick={() => setTool('eraser')}
           class={`!h-8 !w-8 shrink-0 ${tool === 'eraser' ? '!bg-primary !text-on-primary' : ''}`}
@@ -730,6 +728,7 @@ export default function HandwritingPad({
           icon="dragPan"
           label="移动画布"
           size={18}
+          showTooltip={false}
           active={tool === 'pan'}
           onClick={() => setTool('pan')}
           class={`!h-8 !w-8 shrink-0 ${tool === 'pan' ? '!bg-primary !text-on-primary' : ''}`}
@@ -737,30 +736,26 @@ export default function HandwritingPad({
 
         <span class="my-0.5 h-px w-4 shrink-0 bg-outline-variant/60" />
 
-        <button
-          type="button"
+        <IconButton
+          icon={currentSizeMeta.icon}
+          label={`笔触粗细：${currentSizeMeta.label}（点击切换）`}
+          size={18}
+          showTooltip={false}
+          variant="tonal"
           onClick={cycleSize}
-          class="md-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-[11px] font-medium text-on-secondary-container cursor-pointer"
-          title={`笔触粗细：${currentSizeMeta.label}（点击切换）`}
-          aria-label={`笔触粗细：${currentSizeMeta.label}`}
-        >
-          {currentSizeMeta.label}
-        </button>
+          class="!h-8 !w-8 shrink-0"
+        />
 
-        <button
-          type="button"
+        <IconButton
+          icon="stylusNote"
+          label={penOnly ? '仅触控笔（已开启）' : '仅触控笔：忽略手指触控'}
+          size={18}
+          showTooltip={false}
+          active={penOnly}
+          pressed={penOnly}
           onClick={() => setPenOnly(v => !v)}
-          class={`md-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
-            penOnly
-              ? 'bg-tertiary-container text-on-tertiary-container'
-              : 'text-on-surface-variant hover:bg-surface-container'
-          }`}
-          title="仅触控笔（开启后忽略手指触控）"
-          aria-label="仅触控笔"
-          aria-pressed={penOnly}
-        >
-          仅笔
-        </button>
+          class={`!h-8 !w-8 shrink-0 ${penOnly ? '!bg-tertiary-container !text-on-tertiary-container' : ''}`}
+        />
 
         <span class="my-0.5 h-px w-4 shrink-0 bg-outline-variant/60" />
 
@@ -768,6 +763,7 @@ export default function HandwritingPad({
           icon={isFullscreen ? 'fullscreenExit' : 'fullscreen'}
           label={isFullscreen ? '退出全屏' : '全屏画布'}
           size={19}
+          showTooltip={false}
           active={isFullscreen}
           onClick={() => setIsFullscreen(v => !v)}
           class="!h-8 !w-8 shrink-0"
@@ -784,6 +780,7 @@ export default function HandwritingPad({
           icon="zoomIn"
           label="放大画布"
           size={18}
+          showTooltip={false}
           onClick={() => zoomBy(1.18)}
           class="!h-8 !w-8 shrink-0"
         />
@@ -799,6 +796,7 @@ export default function HandwritingPad({
           icon="zoomOut"
           label="缩小画布"
           size={18}
+          showTooltip={false}
           onClick={() => zoomBy(0.85)}
           class="!h-8 !w-8 shrink-0"
         />
@@ -809,6 +807,7 @@ export default function HandwritingPad({
           icon="undo"
           label="撤销"
           size={18}
+          showTooltip={false}
           disabled={!strokes.length}
           onClick={handleUndo}
           class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
@@ -817,6 +816,7 @@ export default function HandwritingPad({
           icon="redo"
           label="重做"
           size={18}
+          showTooltip={false}
           disabled={!redoStack.length}
           onClick={handleRedo}
           class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
@@ -825,6 +825,7 @@ export default function HandwritingPad({
           icon="delete"
           label="清空"
           size={18}
+          showTooltip={false}
           disabled={!strokes.length}
           onClick={handleClear}
           class="!h-8 !w-8 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
@@ -833,6 +834,7 @@ export default function HandwritingPad({
           icon="exportDownload"
           label="导出 PNG"
           size={18}
+          showTooltip={false}
           disabled={!strokes.length}
           onClick={handleExportPng}
           class="!h-8 !w-8 shrink-0 !text-primary disabled:opacity-35 disabled:cursor-not-allowed"
@@ -883,13 +885,27 @@ export default function HandwritingPad({
         )}
         {(strokes.length > 0 || savingLabel) && (
           <div
-            class={`pointer-events-none absolute top-2.5 rounded-full bg-surface-container/85 px-2.5 py-0.5 text-[11px] text-on-surface-variant backdrop-blur-sm ${
+            class={`absolute top-2.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-surface-container/85 px-2.5 py-0.5 text-[11px] text-on-surface-variant backdrop-blur-sm ${
               isSplit ? 'left-1/2 -translate-x-1/2' : 'right-3'
             }`}
           >
-            {strokes.length ? `共 ${strokes.length} 笔` : ''}
-            {strokes.length && savingLabel ? ' · ' : ''}
-            {savingLabel}
+            {strokes.length > 0 && <span class="tabular-nums pointer-events-none">{strokes.length} 笔</span>}
+            {savingLabel && (
+              <Tooltip label={savingLabel} placement="bottom">
+                <span class="inline-flex items-center text-on-surface-variant" aria-label={savingLabel}>
+                  <Icon
+                    name={
+                      savingLabel.includes('云端同步') && !savingLabel.includes('待')
+                        ? 'cloudDone'
+                        : savingLabel.includes('中') || savingLabel.includes('待')
+                          ? 'refresh'
+                          : 'save'
+                    }
+                    size={14}
+                  />
+                </span>
+              </Tooltip>
+            )}
           </div>
         )}
         {isSplit ? splitToolbars : horizontalToolbar}

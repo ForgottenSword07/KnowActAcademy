@@ -55,7 +55,30 @@ export type IconName =
   | 'zoomOut'
   | 'chevronDown'
   | 'formatListNumbered'
-  | 'shuffle';
+  | 'shuffle'
+  | 'visibility'
+  | 'playArrow'
+  | 'draw'
+  | 'editNote'
+  | 'stylus'
+  | 'stylusNote'
+  | 'penSize1'
+  | 'penSize3'
+  | 'penSize5'
+  | 'flag'
+  | 'flagFill'
+  | 'lightbulb'
+  | 'factCheck'
+  | 'taskAlt'
+  | 'contentCopy'
+  | 'settings'
+  | 'image'
+  | 'checkCircle'
+  | 'cancel'
+  | 'radioButtonUnchecked'
+  | 'save'
+  | 'cloudDone'
+  | 'help';
 
 export interface SearchItem {
   id: string;

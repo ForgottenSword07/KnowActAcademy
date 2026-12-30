@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { NAV_GROUP_LABELS, matchFeature, mobileTabFeatures, navFeaturesByGroup } from '@/registry';
 import type { NavGroup } from '@/registry/types';
 import { Icon } from '@/design-system/Icon';
-import { Button, IconButton } from '@/design-system/components';
+import { Button, IconButton, Tooltip } from '@/design-system/components';
 import { SearchDialog } from './SearchDialog';
 import { AppLauncherDialog } from './AppLauncherDialog';
 import { ThemeMenu } from './ThemeMenu';
@@ -173,22 +173,31 @@ export function AppShell({
             sidebarCollapsed ? 'justify-center' : 'px-2'
           }`}
         >
-          <div
-            title={sidebarCollapsed ? saveLabel : undefined}
-            aria-label={sidebarCollapsed ? saveLabel : undefined}
-            class="text-[12px] text-on-surface-variant flex items-center gap-1.5"
-          >
-            <span
-              class={`inline-block h-2 w-2 rounded-full ${
-                appState.saveStatus === 'saving'
-                  ? 'bg-warning animate-pulse'
-                  : appState.saveStatus === 'error' || appState.saveStatus === 'conflict'
-                    ? 'bg-error'
-                    : 'bg-success'
-              }`}
-            />
-            {!sidebarCollapsed && saveLabel}
-          </div>
+          <Tooltip label={saveLabel} placement="top">
+            <div
+              aria-label={saveLabel}
+              class="text-[12px] text-on-surface-variant flex items-center gap-1.5"
+            >
+              <Icon
+                name={
+                  appState.saveStatus === 'saving'
+                    ? 'refresh'
+                    : appState.saveStatus === 'error' || appState.saveStatus === 'conflict'
+                      ? 'warning'
+                      : 'save'
+                }
+                size={16}
+                class={
+                  appState.saveStatus === 'saving'
+                    ? 'text-warning animate-spin'
+                    : appState.saveStatus === 'error' || appState.saveStatus === 'conflict'
+                      ? 'text-error'
+                      : 'text-success'
+                }
+              />
+              {!sidebarCollapsed && <span>{saveLabel}</span>}
+            </div>
+          </Tooltip>
         </div>
       </aside>
 

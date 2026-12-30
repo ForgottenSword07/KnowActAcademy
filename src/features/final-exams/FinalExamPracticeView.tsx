@@ -29,7 +29,10 @@ import {
   Chip,
   ChoiceOptionList,
   Collapse,
+  IconButton,
+  InfoDialogButton,
   LinearProgress,
+  Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
@@ -486,10 +489,37 @@ export default function FinalExamPracticeView({
             第 {safeIdx + 1} / {questions.length} 题
             {paperTitle ? ` · ${paperTitle}` : ''}
           </span>
-          <span class="tabular-nums">
-            已答 {summary.answered} · 答对 {summary.correct} · 答错 {summary.wrong} · 未答 {summary.unanswered}
-            {summary.hasScores ? ` · 得分 ${summary.earnedScore} / ${summary.totalScore}` : ''}
-          </span>
+          <div class="flex flex-wrap items-center gap-3 tabular-nums">
+            <Tooltip label={`答对 ${summary.correct} 题`}>
+              <span class="inline-flex items-center gap-1 text-success" aria-label={`答对 ${summary.correct} 题`}>
+                <Icon name="checkCircle" size={15} />
+                {summary.correct}
+              </span>
+            </Tooltip>
+            <Tooltip label={`答错 ${summary.wrong} 题`}>
+              <span class="inline-flex items-center gap-1 text-error" aria-label={`答错 ${summary.wrong} 题`}>
+                <Icon name="cancel" size={15} />
+                {summary.wrong}
+              </span>
+            </Tooltip>
+            <Tooltip label={`未答 ${summary.unanswered} 题`}>
+              <span class="inline-flex items-center gap-1 text-on-surface-variant" aria-label={`未答 ${summary.unanswered} 题`}>
+                <Icon name="radioButtonUnchecked" size={15} />
+                {summary.unanswered}
+              </span>
+            </Tooltip>
+            {summary.hasScores && (
+              <span>得分 {summary.earnedScore} / {summary.totalScore}</span>
+            )}
+            <InfoDialogButton title="真题练习说明" size={16} class="!h-6 !w-6">
+              <ul class="space-y-1.5 list-disc pl-5">
+                <li>真题作答进度与草稿仅保存在本机浏览器，不写入主题库统计与云端同步。</li>
+                <li>快捷键：<code class="font-mono text-[12px]">A–H</code> 选选项，<code class="font-mono text-[12px]">Enter</code> 提交 / 下一题，<code class="font-mono text-[12px]">← / →</code> 切题，<code class="font-mono text-[12px]">Ctrl/Cmd + Enter</code> 展开解析。</li>
+                <li>标有「AI 参考」的题目，其参考答案与解析为 AI 推导内容，请结合教材或原卷核实。</li>
+                <li>题目内部编号仅保留在 DOM 的 <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。</li>
+              </ul>
+            </InfoDialogButton>
+          </div>
         </div>
         <LinearProgress
           value={sessionDone ? questions.length : summary.answered}
@@ -660,7 +690,7 @@ export default function FinalExamPracticeView({
           </div>
         </Card>
       ) : (
-        <Card padding="lg" class="space-y-5">
+        <Card padding="lg" class="space-y-5" data-question-id={question.id}>
           {/* Question Meta Header */}
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -670,13 +700,9 @@ export default function FinalExamPracticeView({
               </Chip>
               {question.score !== undefined && <Chip>{question.score} 分</Chip>}
               {question.difficulty && <Chip>{DIFFICULTY_LABELS[question.difficulty]}</Chip>}
-              {question.answerOrigin === 'ai' && <Chip tone="warning">AI 参考推导</Chip>}
+              {question.answerOrigin === 'ai' && <Chip tone="warning">AI 参考</Chip>}
               {isCurrentUnansweredFlag && <Chip tone="warning">未答</Chip>}
-              <span class="text-[11px] font-mono text-on-surface-variant">{question.id}</span>
             </div>
-            <span class="text-[12px] text-on-surface-variant">
-              本地独立作答进度
-            </span>
           </div>
 
           {/* Stem */}
@@ -736,31 +762,26 @@ export default function FinalExamPracticeView({
           {/* Solution Answering Area */}
           {question.type === 'solution' && (
             <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-on-surface-variant">
-                <span class="font-medium text-on-surface">作答区 / 解题思路草稿</span>
-                <div class="inline-flex rounded-full bg-surface-container p-0.5 text-[12px]">
-                  <button
-                    type="button"
+              <div class="flex items-center justify-end gap-1">
+                <div class="inline-flex rounded-full bg-surface-container p-0.5 gap-0.5">
+                  <IconButton
+                    icon="editNote"
+                    label="文字作答"
+                    size={18}
+                    active={solutionMode === 'text'}
+                    pressed={solutionMode === 'text'}
+                    class={`!h-8 !w-8 ${solutionMode === 'text' ? '!bg-surface-lowest !text-on-surface shadow-sm' : ''}`}
                     onClick={() => setSolutionMode('text')}
-                    class={`rounded-full px-3 py-1 font-medium cursor-pointer transition-colors ${
-                      solutionMode === 'text'
-                        ? 'bg-surface-lowest text-on-surface shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    文字作答
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon="draw"
+                    label="手写板"
+                    size={18}
+                    active={solutionMode === 'handwriting'}
+                    pressed={solutionMode === 'handwriting'}
+                    class={`!h-8 !w-8 ${solutionMode === 'handwriting' ? '!bg-surface-lowest !text-on-surface shadow-sm' : ''}`}
                     onClick={() => setSolutionMode('handwriting')}
-                    class={`rounded-full px-3 py-1 font-medium cursor-pointer transition-colors ${
-                      solutionMode === 'handwriting'
-                        ? 'bg-surface-lowest text-on-surface shadow-sm'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    手写板
-                  </button>
+                  />
                 </div>
               </div>
 
@@ -770,7 +791,7 @@ export default function FinalExamPracticeView({
                     value={solutionDraft}
                     readOnly={Boolean(feedback && feedback.correct !== null)}
                     rows={5}
-                    placeholder="在此写下你的解题步骤、关键公式或最终结论（仅保存在本机浏览器）…"
+                    placeholder="写下解题步骤或结论…"
                     onInput={e => setSolutionDraft((e.target as HTMLTextAreaElement).value)}
                     onKeyDown={e => {
                       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !feedback) {
@@ -780,10 +801,11 @@ export default function FinalExamPracticeView({
                     }}
                     class="w-full min-h-[120px] resize-y rounded-2xl border border-outline-variant bg-surface-lowest px-4 py-3 text-[15px] leading-relaxed text-on-surface outline-none focus:border-primary read-only:bg-surface-low read-only:text-on-surface-variant"
                   />
-                  <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
-                    <span>支持 Ctrl/Cmd + Enter 展开参考解析</span>
-                    <span class="tabular-nums">{solutionDraft.length} 字</span>
-                  </div>
+                  {solutionDraft.length > 0 && (
+                    <div class="flex justify-end text-[12px] text-on-surface-variant tabular-nums">
+                      {solutionDraft.length} 字
+                    </div>
+                  )}
                 </>
               ) : (
                 <Suspense
@@ -796,7 +818,7 @@ export default function FinalExamPracticeView({
                   <HandwritingPad
                     questionId={inkId}
                     height={300}
-                    placeholder="支持触控笔压感、鼠标与触控书写（自动保存在本机）"
+                    placeholder="手写区"
                     questionHeader={<RichHtml html={question.stem} />}
                     onInkChange={setHasHandwriting}
                   />
@@ -812,9 +834,14 @@ export default function FinalExamPracticeView({
                 type="button"
                 onClick={() => setScratchpadOpen(v => !v)}
                 aria-expanded={scratchpadOpen}
-                class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-[12px] font-medium text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer transition-colors"
+                class={`md-press inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium cursor-pointer transition-colors ${
+                  scratchpadOpen
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'bg-surface-container text-on-surface-variant hover:bg-surface-high hover:text-on-surface'
+                }`}
               >
-                <span>{scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}</span>
+                <Icon name="draw" size={16} />
+                <span>{scratchpadOpen ? '收起草稿纸' : '草稿纸'}</span>
                 <Icon name="chevronDown" size={14} class={`md-chevron ${scratchpadOpen ? 'rotate-180' : ''}`} />
               </button>
               <Collapse open={scratchpadOpen} lazy>
@@ -829,7 +856,7 @@ export default function FinalExamPracticeView({
                     <HandwritingPad
                       questionId={inkId}
                       height={240}
-                      placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
+                      placeholder="草稿区"
                       questionHeader={<RichHtml html={question.stem} />}
                       onInkChange={setHasHandwriting}
                     />
@@ -841,20 +868,20 @@ export default function FinalExamPracticeView({
 
           {/* Action Bar */}
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant/50">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
               <Button variant="outlined" size="sm" icon="arrowLeft" disabled={safeIdx === 0} onClick={goPrev}>
                 上一题
               </Button>
-              <label class="inline-flex items-center gap-1.5 text-[13px] text-on-surface-variant cursor-pointer select-none px-2">
-                <input
-                  type="checkbox"
-                  checked={uncertain}
-                  disabled={Boolean(feedback)}
-                  onChange={e => setUncertain((e.target as HTMLInputElement).checked)}
-                  class="accent-primary"
-                />
-                拿不准
-              </label>
+              <IconButton
+                icon={uncertain ? 'flagFill' : 'flag'}
+                label={uncertain ? '取消拿不准标记' : '标记为拿不准'}
+                active={uncertain}
+                pressed={uncertain}
+                disabled={Boolean(feedback)}
+                size={18}
+                class={`!h-9 !w-9 ${uncertain ? '!bg-warning-container !text-on-warning-container' : ''}`}
+                onClick={() => setUncertain(v => !v)}
+              />
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -890,9 +917,14 @@ export default function FinalExamPracticeView({
                 </>
               ) : (
                 <>
-                  <Button variant="outlined" size="sm" icon="refresh" onClick={redoCurrent}>
-                    重做本题
-                  </Button>
+                  <IconButton
+                    icon="refresh"
+                    label="重做本题"
+                    variant="outlined"
+                    size={18}
+                    class="!h-9 !w-9"
+                    onClick={redoCurrent}
+                  />
                   <Button
                     variant={feedback.correct === null ? 'tonal' : 'filled'}
                     icon="arrowRight"
@@ -911,73 +943,66 @@ export default function FinalExamPracticeView({
 
           {/* Inline AI Model & Reasoning Effort Quick Switcher */}
           {showAi && (
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-low/60 px-3.5 py-2 text-[12px]">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <span class="inline-flex items-center gap-1 font-medium text-on-surface-variant">
-                  <Icon name="sparkle" size={14} class="text-primary" />
-                  AI 参数
-                </span>
-                <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
-                  <span>模型</span>
-                  <select
-                    aria-label="真题答题页切换 AI 模型"
-                    value={encodeModelRef(aiStatus.settings.defaultModel)}
-                    onChange={e => {
-                      const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
-                      if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
-                    }}
-                    class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
-                  >
-                    {aiModelGroups.map(group => (
-                      <optgroup key={group.provider.id} label={group.provider.name}>
-                        {group.models.map(m => (
-                          <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                            {m.id}
-                            {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                            {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
-
-                {activeAiHasReasoning ? (
-                  <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
-                    <span>思考强度</span>
-                    <select
-                      aria-label="真题答题页切换思考强度"
-                      value={aiStatus.settings.reasoningEffort}
-                      onChange={e =>
-                        saveAiSettings({
-                          ...aiStatus.settings,
-                          reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
-                        })
-                      }
-                      class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
-                    >
-                      {AI_REASONING_EFFORT_OPTIONS.map(opt => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.shortLabel}
-                          {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-low/60 px-3 py-1.5 text-[12px]">
+              <div class="flex flex-wrap items-center gap-2">
+                <Tooltip label="AI 模型与思考强度">
+                  <span class="inline-flex items-center text-primary">
+                    <Icon name="sparkle" size={15} />
+                  </span>
+                </Tooltip>
+                <select
+                  aria-label="真题答题页切换 AI 模型"
+                  title="切换 AI 模型"
+                  value={encodeModelRef(aiStatus.settings.defaultModel)}
+                  onChange={e => {
+                    const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+                    if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
+                  }}
+                  class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
+                >
+                  {aiModelGroups.map(group => (
+                    <optgroup key={group.provider.id} label={group.provider.name}>
+                      {group.models.map(m => (
+                        <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
+                          {m.id}
+                          {m.capabilities.includes('vision') ? ' [视觉]' : ''}
+                          {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
                         </option>
                       ))}
-                    </select>
-                  </label>
-                ) : (
-                  <span class="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant">
-                    当前模型无思考强度参数
-                  </span>
+                    </optgroup>
+                  ))}
+                </select>
+
+                {activeAiHasReasoning && (
+                  <select
+                    aria-label="真题答题页切换思考强度"
+                    title="切换思考强度"
+                    value={aiStatus.settings.reasoningEffort}
+                    onChange={e =>
+                      saveAiSettings({
+                        ...aiStatus.settings,
+                        reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                      })
+                    }
+                    class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
+                  >
+                    {AI_REASONING_EFFORT_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.shortLabel}
+                        {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 )}
               </div>
 
-              <button
-                type="button"
+              <IconButton
+                icon="settings"
+                label="AI 设置"
+                size={16}
+                class="!h-7 !w-7"
                 onClick={() => onNavigate('#/ai-settings')}
-                class="text-[11.5px] font-medium text-primary hover:underline cursor-pointer"
-              >
-                配置
-              </button>
+              />
             </div>
           )}
 
@@ -1049,12 +1074,6 @@ export default function FinalExamPracticeView({
               {question.type === 'fill' && question.acceptedAnswers.length > 0 && (
                 <div class="text-[12.5px] text-on-surface-variant">
                   其他可接受写法：{question.acceptedAnswers.join(' / ')}
-                </div>
-              )}
-
-              {question.answerOrigin === 'ai' && (
-                <div class="text-[12.5px] text-on-warning-container">
-                  说明：本题参考答案与解析为 AI 推导内容，请结合教材或原卷核实。
                 </div>
               )}
 

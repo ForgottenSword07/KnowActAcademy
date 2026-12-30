@@ -75,7 +75,15 @@ export default function GpaPage() {
     <div class="space-y-6 md-enter">
       <PageHeader
         title="GPA 计算器"
-        subtitle={policy.subtitle}
+        info={{
+          title: 'GPA 计算规则',
+          content: (
+            <div class="space-y-2">
+              <p>{policy.subtitle}</p>
+              <p>每次考核填一行，同一门课的多次考核分行填写。未填完整或有误的行暂不计入。</p>
+            </div>
+          ),
+        }}
         actions={
           <SegmentedButton
             options={POLICY_OPTIONS}

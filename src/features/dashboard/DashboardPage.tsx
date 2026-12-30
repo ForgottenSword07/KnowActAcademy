@@ -46,7 +46,6 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const summary = useMemo(() => stats(state, Date.now(), bank), [state, bank]);
   const target = useMemo(() => dailyTarget(bank, state, Date.now(), summary.today), [bank, state, summary.today]);
-  const totalCounts = useMemo(() => questionCounts(bank.questions ?? []), [bank.questions]);
   const chapters = useMemo(() => topLevelChapters(activeSubject), [activeSubject]);
 
   const dateLabel = new Date().toLocaleDateString('zh-CN', {
@@ -60,7 +59,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
       <PageHeader
         emphasized
         title="学习概览"
-        subtitle={`${dateLabel} · ${bank.questions?.length ? `已加载 ${totalCounts.total.toLocaleString()} 道题目索引` : '题库准备中'}`}
+        subtitle={dateLabel}
         actions={
           <Button
             variant="filled"
@@ -96,15 +95,8 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
                   />
                 </span>
               </div>
-              <p class="text-[12px] leading-snug text-on-surface-variant sm:text-[12.5px] sm:leading-relaxed">
-                配置自带 API Key 后，可在刷题与错题页使用流式提示、批改、解析与追问。
-                <span class="hidden sm:inline">
-                  配置路径：左侧「系统」→「AI设置」（
-                  <a href="#/ai-settings" class="font-mono text-primary hover:underline">
-                    #/ai-settings
-                  </a>
-                  ）。
-                </span>
+              <p class="text-[12px] leading-snug text-on-surface-variant sm:text-[12.5px]">
+                配置自带 API Key 后即可使用流式提示、批改、解析与追问。
               </p>
             </div>
           </div>
@@ -144,7 +136,6 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
             <Chip tone={target.remaining === 0 ? 'success' : 'primary'}>
               {target.remaining === 0 ? '今日目标已达成' : '今日学习进度'}
             </Chip>
-            {bank.revision && <Chip>{bank.revision}</Chip>}
           </div>
           <div class="text-[28px] sm:text-[32px] font-bold tracking-tight text-on-surface tabular-nums">
             {target.completed} <span class="text-[18px] font-normal text-on-surface-variant">/ {target.goal} 题</span>

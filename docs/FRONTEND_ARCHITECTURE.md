@@ -158,5 +158,29 @@ npm run build:web    # 只构建 .vite-dist/
   - 宽屏（画布容器宽度 `>= 660px`）：底部居中单条 MD3 悬浮胶囊工具栏（Floating Toolbar），采用内置 Material Symbols SVG 图标与 `IconButton`。
   - 窄屏/移动端（`< 660px`）：自动拆分为画布左右两侧对称竖向悬浮胶囊（左侧为画笔/橡皮/移动/笔宽循环/仅触控笔/全屏；右侧为放大/缩放复位/缩小/撤销/重做/清空/导出 PNG），内联画布自动保底高度 `296px` 避免裁切。
 - **全屏与桌面端交互**：
+
+---
+
+## MD3 界面精简与题目卡设计规范
+
+新版前端遵循 Material Design 3 信息层级与精简原则，统一约束页面副标题、题目卡、工具栏和辅助说明：
+
+1. **信息分级处理**：
+   - **直接移除**：与页面标题、`SegmentedButton` 计数、控件形态本身重复的副标题与显而易见的提示语（如 `ChoiceOptionList` 中默认关闭 `showHint`，不再重复显示「单选题 · 请选择 1 项」）。
+   - **Material Symbols + MD3 Plain Tooltip**：高频、语义明确的操作与状态标签统一替换为**内联 Material Symbols Outlined SVG**（`viewBox="0 -960 960 960"`，100% 离线，零外部字体依赖），并配合 `Tooltip` / `IconButton` 呈现纯 CSS MD3 Plain Tooltip（`inverse-surface` / `inverse-on-surface`、`4px` 圆角、`hover` 与 `:focus-visible` 触发），同时保留 `aria-label` 与 `title`。
+   - **MD3 Dialog 承接次要说明**：对低频但必要的规则、边界、快捷键、隐私与引擎说明，统一通过 `InfoDialogButton` 或 `PageHeader.info` 收拢进标准 MD3 `Dialog`（`28px` 圆角、`surface-container-high`），按需展开。
+2. **图标与基础组件**：
+   - 新增或修改图标时，必须同步更新 `src/registry/types.ts`（`IconName`）与 `src/design-system/Icon.tsx`。
+   - 复用 `src/design-system/components.tsx` 中的 `Tooltip`、`IconButton`（支持 `variant`、`active`、`pressed`、`tooltipPlacement`）、`InfoDialogButton` 及 `PageHeader`（可选 `info`）。
+   - 在列表卡片容器中使用 Tooltip 时避免外层 `overflow-hidden` 裁切（可改用 `overflow-visible` + 首尾圆角，并为首行设置 `tooltipPlacement="bottom"`）。
+3. **题目编号仅作调试**：
+   - 题目内部编号（`question.id`）不在题目卡、列表行或预览弹窗中直接展示，仅作为 DOM 属性 `data-question-id={id}` 挂载，便于 DevTools 排查与定位。
+4. **AI 操作按钮保留简短说明**：
+   - 涉及 AI 调用与变式生成的按钮（如「给点提示」「AI 批改」「AI 等价复判」「AI 错题解析」「AI 详解 / 追问」「举一反三」「AI 解析」「再出一道变式」）**保留「图标 + 2–4 字简短说明」**，避免纯图标造成误点或语义歧义。
+   - 非 AI 的高频辅助操作（收藏、预览、练习/重做、标记掌握、文字/手写板切换、拿不准标记、导出/复制 JSON、仅触控笔、AI 参数栏「设置」入口）统一采用 `IconButton` + Tooltip；「草稿纸」开关保留 `draw` 图标 + 简短文字「草稿纸 / 收起草稿纸」及展开箭头，避免仅靠图标表义不清。
+5. **表单与状态精简**：
+   - 主观题作答区不再显示「作答区 / 解题思路草稿」标题行和重复的快捷键/记录规则提示（已移入页面 Info Dialog），仅在有输入时显示字数计数。
+   - AI 快捷参数条省略「AI 参数 / 模型 / 思考强度」前缀文字；当前模型不支持思考强度时直接隐藏对应下拉框，不显示占位提示。
+   - 破坏性操作（如清空本地/云端数据）的确认弹窗中仍必须保留完整警示信息。
   - 全屏通过 `createPortal(..., document.body)` 脱离页面 `.md-enter` 等层叠上下文，顶部固定保留可滚动题干区（`max-h-[26vh]`），下方铺满视口并锁定背景滚动。
   - 桌面端在 `<canvas>` 注册非 passive `wheel` 监听：滚轮/双指直接平移画布，`Shift + 滚轮` 横向滑动，`Ctrl/⌘ + 滚轮` 以光标为中心缩放，并支持鼠标中键拖拽平移。
