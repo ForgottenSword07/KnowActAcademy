@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 题库与资料扩充 | [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md) | 扩充新学科题库（课程包）、学习资料、历年期末真题、四六级资料、数学编辑层、R2 发布与 [AI Agent Skills 配置](CONTENT_EXPANSION.md#7-ai-agent-skills-配置与维护说明) |
 | 前端架构 | [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | 修改界面、新增功能页、了解 Vite 新版前端与 Cloudflare 拆分部署 |
-| 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 普通化学课程包现状与课程包构建细节 |
+| 课程包 | [COURSE_PACKS.md](COURSE_PACKS.md) | 普通化学、区域国别与跨文化沟通课程包现状与课程包构建细节 |
 | 开发记录 | [REVIEW.md](REVIEW.md) | 里程碑/架构级变更与验证基线（常规小改动看 `git log`）；旧版前端历史见 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md) |
 | 题库来源 | [题库转写说明.md](题库转写说明.md) | 了解 137 份 PDF 与 182 份 HTML 如何合并为 8,425 题 |
 | 题量 | [QUESTION_COUNTS.md](QUESTION_COUNTS.md) | 由 `scripts/count_questions.py` 生成，只统计数学主库 |

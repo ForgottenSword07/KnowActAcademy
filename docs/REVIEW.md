@@ -3,6 +3,15 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-30 课程包：区域国别与跨文化沟通
+
+基于 `tmp/区域国别与跨文化沟通/` 下 6 份 Unit Answer keys（Unit 1、2、3、5、6、9）新增课程包 `regional-intercultural`：
+
+- **入库范围**：仅录入判断题（23）、选择题（60）与 Blind Box 案例分析（36），共 **119 题**；Discussion Questions、Translation、Toolkit Reflection、Writing Task 等开放任务不入库。覆盖 6 个 Unit、24 个知识节点，无插图。
+- **答案键适配**：原文件为答案键而非完整试卷；缺失题干/选项的阅读与词汇选择题依据答案键中的答案、选项释义或解释整理还原，并在 `source.ref` 与 `pack.json` 的 `notes` 中注明。Unit 1 Vocabulary、Unit 5/9 Text A Reading Comprehension 因信息不足未入库；Unit 5 Knowledge Check 仅可还原 3 题；Unit 9 Knowledge Check 由情境匹配改写为概念定义匹配。
+- **数据口径**：数学主库保持 8,425 条不变；合并后站点题目索引 8,425 + 302 + 119 = **8,846** 条。同步更新 README（中英文）、`docs/COURSE_PACKS.md`、`docs/FRONTEND_ARCHITECTURE.md` 与 `AGENTS.md`。
+- 验证：`npm run check:bank`、`npm run typecheck`、`npm run test:python`（61 项）、`npm test`（242 项）、`npm run build:split`、`npm run verify:split` 全部通过。
+
 ## 2026-12-29 AI 跨学科提示词微调、AI 出题与单题临时导入/导出
 
 在现有 BYOK AI 助教基建上，完成跨学科提示词兼容微调与独立懒加载的 AI 出题模块（工具分组 `#/ai-practice`）：

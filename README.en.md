@@ -6,13 +6,13 @@
 
 **Doing is the beginning of knowing. Knowing completes doing.**
 
-Calculus · Linear Algebra · General Chemistry · CET-4 & CET-6
+Calculus · Linear Algebra · General Chemistry · Regional Studies & Intercultural Communication · CET-4 & CET-6
 
 [Getting Started](#getting-started) · [Run Locally](#run-locally) · [Upstream Live Site](https://pilotmiku.github.io/KnowActAcademy/#/) · [简体中文](README.md)
 
 </div>
 
-KnowAct Academy is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding a **General Chemistry** course pack, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
+KnowAct Academy is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding **General Chemistry** and **Regional Studies & Intercultural Communication** course packs, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
 
 You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default, so you can pick up where you left off.
 
@@ -25,6 +25,7 @@ You can practice section by section alongside your classes, or take a chapter di
 | Keep up with today's class | Open **Question Bank** (`#/practice`), pick a subject and section, and practice in order or filter by type and difficulty. |
 | Practice linear algebra with fresh numbers | Open **Linear Algebra Practice** (`#/linear-practice`) across 7 chapters and 70 templates, with per-blank grading and solutions. |
 | Practice general chemistry | In **Question Bank**, select **General Chemistry** (`#/practice?subject=chemistry`) for 302 written-response questions across 13 chapters. |
+| Practice regional studies & intercultural communication | In **Question Bank**, select **Regional Studies & Intercultural Communication** (`#/practice?subject=regional-intercultural`) for 119 true/false, multiple-choice, and Blind Box case-analysis questions across Units 1, 2, 3, 5, 6, and 9. |
 | Find what to review before an exam | Run a chapter diagnostic in **Exam Prep** (`#/prepare`), then set your exam date and daily time budget in **Review Calendar** (`#/calendar`). |
 | Retry mistakes | Filter by chapter or mistake type in **Mistake Book** (`#/review`), or check due items in **Spaced Review** (`#/spaced`). |
 | Take a full paper | Switch schools in **Past Finals** (`#/final-exams`, currently hosting 41 Northeastern University papers with a reserved Jinan University slot) to browse by year, or build weighted mock exams in **Mock Exams** (`#/exams`). |
@@ -73,7 +74,9 @@ The fixed math bank covers **17 chapters and 182 sections**. Counts below are by
 
 The 45 reference-only records have missing content or unverified answers and are excluded from grading, mastery, and review plans. The full bank has passed consistency scans; some formula transcriptions still await proofreading and most answers have not been independently recomputed.
 
-**General Chemistry** is bundled separately as a course pack: **302 written-response questions** reviewed from 328 source records (26 quarantined), covering **13 chapters and 41 knowledge nodes**. Reference answers are AI-derived and labeled in the UI—please verify them against your textbook. Including chemistry, the site contains **8,727 questions** in total.
+**General Chemistry** is bundled separately as a course pack: **302 written-response questions** reviewed from 328 source records (26 quarantined), covering **13 chapters and 41 knowledge nodes**. Reference answers are AI-derived and labeled in the UI—please verify them against your textbook.
+
+**Regional Studies & Intercultural Communication** is bundled as a course pack with **119 questions** (23 true/false, 60 multiple-choice, 36 Blind Box case-analysis) organized into 6 units and 24 knowledge nodes, based on the Unit 1, 2, 3, 5, 6, and 9 answer keys. Only true/false, multiple-choice, and case-analysis items were ingested; missing stems/options were reconstructed from the answer-key explanations where necessary. Including both course packs, the site contains **8,846 questions** in total.
 
 If you spot an issue, check **Question Quality** (`#/quality`). When reporting a problem, include the question ID, specific doubt, and your derivation or screenshot.
 
