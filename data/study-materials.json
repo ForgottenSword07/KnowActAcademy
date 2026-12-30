@@ -37,104 +37,28 @@
       "id": "ks-11afd287e05e"
     },
     {
-      "path": "question-bank/高等数学/原档/2009年高数I期末试卷（内招生）.pdf",
-      "category": "高等数学 · 原档",
-      "title": "2009-2010 学年度暨南大学高数 I 期末试卷（内招生）（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/2009年高数I期末试卷（内招生）.md",
-      "category": "高等数学 · 整理版",
-      "title": "2009-2010 学年度暨南大学高数 I 期末试卷（内招生）（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/2010年高数I期末试卷（内招生）.pdf",
-      "category": "高等数学 · 原档",
-      "title": "2010-2011 学年度暨南大学高数 I 期末试卷（内招生）（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/2010年高数I期末试卷（内招生）.md",
-      "category": "高等数学 · 整理版",
-      "title": "2010-2011 学年度暨南大学高数 I 期末试卷（内招生）（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/2010-2011 4学分高数I内招期末A.pdf",
-      "category": "高等数学 · 原档",
-      "title": "2010-2011 学年度暨南大学 4 学分高数 I 内招期末 A 卷（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/2010-2011 4学分高数I内招期末A.md",
-      "category": "高等数学 · 整理版",
-      "title": "2010-2011 学年度暨南大学 4 学分高数 I 内招期末 A 卷（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/2012年高数I期末试卷（内招生）.pdf",
-      "category": "高等数学 · 原档",
-      "title": "2012-2013 学年度暨南大学高数 I 期末试卷与参考答案（内招生）（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/2012年高数I期末试卷（内招生）.md",
-      "category": "高等数学 · 整理版",
-      "title": "2012-2013 学年度暨南大学高数 I 期末试卷与参考答案（内招生）（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/往届高数I期末试卷（外招生）.pdf",
-      "category": "高等数学 · 原档",
-      "title": "往届暨南大学高数 I 期末试卷与参考答案（外招生）（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/往届高数I期末试卷（外招生）.md",
-      "category": "高等数学 · 整理版",
-      "title": "往届暨南大学高数 I 期末试卷与参考答案（外招生）（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/自测题1更正.pdf",
-      "category": "高等数学 · 原档",
-      "title": "暨南大学高数 I 内招自测题 1（更正版）（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/自测题1更正.md",
-      "category": "高等数学 · 整理版",
-      "title": "暨南大学高数 I 内招自测题 1（更正版）（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/内招自测题2(更正）.pdf",
-      "category": "高等数学 · 原档",
-      "title": "暨南大学高数 I 内招自测题 2（更正版）（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/内招自测题2(更正）.md",
-      "category": "高等数学 · 整理版",
-      "title": "暨南大学高数 I 内招自测题 2（更正版）（整理版）"
-    },
-    {
-      "path": "question-bank/高等数学/原档/内招自测题3.pdf",
-      "category": "高等数学 · 原档",
-      "title": "暨南大学高数 I 内招自测题 3（原档 PDF）"
-    },
-    {
-      "path": "question-bank/高等数学/整理版/内招自测题3.md",
-      "category": "高等数学 · 整理版",
-      "title": "暨南大学高数 I 内招自测题 3（整理版）"
-    },
-    {
       "path": "question-bank/高等数学/原档/高数总结.pdf",
       "category": "高等数学 · 原档",
-      "title": "高等数学知识点总结（31 页）（原档 PDF）"
+      "title": "高等数学知识点总结（31 页）（原档 PDF）",
+      "id": "ks-4a74a14cfc33"
     },
     {
       "path": "question-bank/高等数学/整理版/高数总结.md",
       "category": "高等数学 · 整理版",
-      "title": "高等数学知识点总结（31 页）（整理版）"
+      "title": "高等数学知识点总结（31 页）（整理版）",
+      "id": "ks-9ddaa9e311fd"
     },
     {
       "path": "question-bank/高等数学/原档/高等数学公式.pdf",
       "category": "高等数学 · 原档",
-      "title": "高等数学常用公式汇总（原档 PDF）"
+      "title": "高等数学常用公式汇总（原档 PDF）",
+      "id": "ks-163183a0812e"
     },
     {
       "path": "question-bank/高等数学/整理版/高等数学公式.md",
       "category": "高等数学 · 整理版",
-      "title": "高等数学常用公式汇总（整理版）"
+      "title": "高等数学常用公式汇总（整理版）",
+      "id": "ks-2dedca0ad57e"
     }
   ]
 }

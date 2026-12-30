@@ -67,7 +67,7 @@ def load_inventory(root):
                     'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                 })
     candidates = {str(p.relative_to(root)) for p in root.rglob('*.pdf')
-                  if p.relative_to(root).parts[0] not in {'四六级原始资料', 'assets'}
+                  if p.relative_to(root).parts[0] not in {'四六级原始资料', 'assets', 'tmp'}
                   and p.relative_to(root).parts[:2] != ('dist', 'cet-papers')
                   and not any(part.startswith('.') or part in {'node_modules', 'artifacts', '_site'}
                              for part in p.relative_to(root).parts)}

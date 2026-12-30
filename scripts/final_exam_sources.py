@@ -15,6 +15,8 @@ DIRECTORY = 'question-bank/期末考试/'
 SCHOOLS_REGISTRY = 'data/final-exam-schools.json'
 SLUG_RE = re.compile(r'[a-z][a-z0-9-]*')
 YEAR_RE = re.compile(r'\d{4}-\d{4}')
+UNDATED_PREFIXES = ('past', 'selftest', 'mock', 'midterm')
+BODY_SLUG_RE = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
 SOURCE_ID = re.compile(r'[a-f0-9]{16}')
 PARTS = {'paper', 'answers', 'combined', 'solutions'}
 PRACTICE_PAPER_FORMAT = 'zhixing.final-exam-paper.v1'
@@ -42,6 +44,19 @@ PRACTICE_TYPE_ALIASES = {
     '计算题': 'solution',
 }
 RESERVED_QUESTION_IDS = {'__proto__', 'constructor', 'prototype'}
+
+
+def validate_paper_body_id(body_id, subject_id, year):
+    if not isinstance(body_id, str) or not body_id.startswith(f'{subject_id}-'):
+        return False
+    suffix = body_id[len(subject_id) + 1:]
+    if not BODY_SLUG_RE.fullmatch(suffix):
+        return False
+    if year:
+        if not isinstance(year, str) or not YEAR_RE.fullmatch(year):
+            return False
+        return suffix == year or suffix.startswith(f'{year}-')
+    return any(suffix == prefix or suffix.startswith(f'{prefix}-') for prefix in UNDATED_PREFIXES)
 
 
 def _non_empty_str(value):
@@ -304,7 +319,7 @@ def check_transcriptions(root, site):
             raise ValueError(f'期末真题目录学校未登记：{identity}/{school_id}')
         if (not isinstance(subject_id, str) or not SLUG_RE.fullmatch(subject_id)
                 or subject_id not in allowed_subjects
-                or not isinstance(year, str) or not YEAR_RE.fullmatch(year)):
+                or not isinstance(year, str) or (year and not YEAR_RE.fullmatch(year))):
             raise ValueError(f'期末真题目录科目或学年无效：{identity}')
         if identity.startswith(f'{school_id}-'):
             body_id = identity[len(school_id) + 1:]
@@ -312,7 +327,6 @@ def check_transcriptions(root, site):
             body_id = identity
         else:
             raise ValueError(f'期末真题目录缺少学校前缀：{identity}')
-        body_re = re.compile(rf'{re.escape(subject_id)}-\d{{4}}-\d{{4}}(?:-(?:spring|fall))?(?:-[ab])?')
         parts_meta = paper.get('parts')
         if not isinstance(parts_meta, dict):
             raise ValueError(f'期末真题目录 parts 无效：{identity}')
@@ -321,9 +335,8 @@ def check_transcriptions(root, site):
             raise ValueError(f'期末真题目录题量无效：{identity}')
         if 'title' in paper and not _non_empty_str(paper['title']):
             raise ValueError(f'期末真题目录标题无效：{identity}')
-        if (not body_re.fullmatch(body_id) or identity in seen_papers
+        if (not validate_paper_body_id(body_id, subject_id, year) or identity in seen_papers
                 or not SOURCE_ID.fullmatch(paper['revision'])
-                or not body_id.startswith(f'{subject_id}-{year}')
                 or paper['term'] not in {'', 'spring', 'fall'} or paper['version'] not in {'', 'A', 'B'}
                 or not parts_meta.keys() <= PARTS
                 or (not has_question_count and (not parts_meta or not {'paper', 'combined'}.intersection(parts_meta)))):

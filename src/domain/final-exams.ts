@@ -103,6 +103,13 @@ export interface SubjectOption {
   count: number;
 }
 
+export interface FinalExamSourceArchive {
+  sourceId: string;
+  label: string;
+  path: string;
+  kinds: string[];
+}
+
 export const FINAL_EXAM_SCHOOL_STORAGE_KEY = 'zhixing.final-exams.school.v1';
 export const FINAL_EXAM_PROGRESS_STORAGE_KEY = 'zhixing.final-exams.progress.v1';
 export const MAX_SAVED_FINAL_EXAM_PROGRESS = 50;
@@ -284,7 +291,7 @@ export function getAvailableSubjects(
 
 export function getAvailableYears(papers: FinalExamPaperMeta[], subject: string): string[] {
   const scope = subject ? papers.filter(p => p.subject === subject) : papers;
-  return [...new Set(scope.map(p => p.year))].sort().reverse();
+  return [...new Set(scope.map(p => p.year).filter(Boolean))].sort().reverse();
 }
 
 export function filterPapers(
@@ -298,13 +305,16 @@ export function filterPapers(
         (!subject || p.subject === subject) &&
         (!year || p.year === year),
     )
-    .sort(
-      (a, b) =>
+    .sort((a, b) => {
+      if (Boolean(a.year) !== Boolean(b.year)) return a.year ? -1 : 1;
+      return (
         b.year.localeCompare(a.year) ||
         a.subject.localeCompare(b.subject) ||
         a.term.localeCompare(b.term) ||
-        a.version.localeCompare(b.version),
-    );
+        a.version.localeCompare(b.version) ||
+        a.id.localeCompare(b.id)
+      );
+    });
 }
 
 export function formatPaperTitle(paper: FinalExamPaperMeta, subjectLabels: Record<string, string>): string {
@@ -327,6 +337,67 @@ export function isPracticeCapablePaper(paper: FinalExamPaperMeta): boolean {
 
 export function hasReadableParts(paper: FinalExamPaperMeta): boolean {
   return Object.values(paper.parts ?? {}).some(count => typeof count === 'number' && count > 0);
+}
+
+const SOURCE_ID_RE = /^[a-f0-9]{16}$/;
+const ARCHIVE_PART_ORDER = ['paper', 'combined', 'answers', 'solutions'] as const;
+
+export function getPageSourcePdfPath(sourceId: string, pageNumber?: number): string {
+  const id = String(sourceId ?? '').trim();
+  if (!SOURCE_ID_RE.test(id)) return '';
+  const suffix =
+    typeof pageNumber === 'number' && Number.isInteger(pageNumber) && pageNumber > 0
+      ? `#page=${pageNumber}`
+      : '';
+  return `./final-exam-source/${id}.pdf${suffix}`;
+}
+
+export function getPageScanImagePath(sourceId: string, pageNumber: number): string {
+  const id = String(sourceId ?? '').trim();
+  if (!SOURCE_ID_RE.test(id) || !Number.isInteger(pageNumber) || pageNumber < 1) return '';
+  return `./final-exam-source/${id}/${pageNumber}.webp`;
+}
+
+export function getPaperSourceArchives(rawBody: unknown): FinalExamSourceArchive[] {
+  if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) return [];
+  const parts = (rawBody as Record<string, any>).parts;
+  if (!parts || typeof parts !== 'object' || Array.isArray(parts)) return [];
+
+  const orderedKeys = [
+    ...ARCHIVE_PART_ORDER.filter(k => Object.hasOwn(parts, k)),
+    ...Object.keys(parts).filter(k => !(ARCHIVE_PART_ORDER as readonly string[]).includes(k)),
+  ];
+
+  const bySource = new Map<string, string[]>();
+  for (const kind of orderedKeys) {
+    const rawPart = parts[kind];
+    const pages = Array.isArray(rawPart) ? rawPart : rawPart?.pages;
+    if (!Array.isArray(pages)) continue;
+    for (const page of pages) {
+      const sourceId = typeof page?.source === 'string' ? page.source.trim() : '';
+      if (!SOURCE_ID_RE.test(sourceId)) continue;
+      const kinds = bySource.get(sourceId);
+      if (!kinds) bySource.set(sourceId, [kind]);
+      else if (!kinds.includes(kind)) kinds.push(kind);
+    }
+  }
+
+  const archives: FinalExamSourceArchive[] = [];
+  for (const [sourceId, kinds] of bySource.entries()) {
+    const hasCombined = kinds.includes('combined') || (kinds.includes('paper') && kinds.includes('answers'));
+    const label = hasCombined
+      ? '原档 PDF（含答案）'
+      : kinds.includes('answers') && !kinds.includes('paper')
+        ? '参考答案原档 PDF'
+        : '原档 PDF';
+    archives.push({
+      sourceId,
+      label,
+      path: `./final-exam-source/${sourceId}.pdf`,
+      kinds,
+    });
+  }
+  return archives;
 }
 
 const QUESTION_TYPE_ALIASES: Record<string, FinalExamQuestionType> = {

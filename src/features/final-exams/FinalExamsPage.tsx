@@ -6,6 +6,9 @@ import {
   formatSchoolSubtitle,
   getAvailableSubjects,
   getAvailableYears,
+  getPageScanImagePath,
+  getPageSourcePdfPath,
+  getPaperSourceArchives,
   getSchoolById,
   hasReadableParts,
   isPracticeCapablePaper,
@@ -22,6 +25,7 @@ import { resolveAssetURL } from '@/infra/app-base';
 import { normalizeStudySettings } from '@/infra/preferences';
 import { useAppState } from '@/state/store';
 import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Icon } from '@/design-system/Icon';
 import type { FeaturePageProps } from '@/registry/types';
 import FinalExamPracticeView from './FinalExamPracticeView';
 
@@ -70,6 +74,7 @@ function PaperReader({
   }, [paper.id, paper.revision]);
 
   const parsedQuestions = useMemo(() => normalizeFinalExamQuestions(data), [data]);
+  const sourceArchives = useMemo(() => getPaperSourceArchives(data), [data]);
   const readerPartKeys = useMemo(() => {
     if (!data?.parts || typeof data.parts !== 'object') return metaPartKeys;
     return Object.keys(data.parts).filter(key => {
@@ -159,6 +164,24 @@ function PaperReader({
         ]
           .filter(Boolean)
           .join(' · ')}
+        actions={
+          sourceArchives.length > 0 ? (
+            <div class="flex flex-wrap items-center gap-2">
+              {sourceArchives.map(archive => (
+                <a
+                  key={archive.sourceId}
+                  href={resolveAssetURL(archive.path)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="md-press inline-flex h-9 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] font-medium text-primary hover:bg-surface-container transition-colors"
+                >
+                  <Icon name="fileText" size={15} />
+                  <span>{archive.label}</span>
+                </a>
+              ))}
+            </div>
+          ) : undefined
+        }
       />
 
       {error ? (
@@ -196,10 +219,38 @@ function PaperReader({
               </p>
             </Card>
           )}
-          {pages.map((page: any, pIdx: number) => (
+          {pages.map((page: any, pIdx: number) => {
+            const pagePdfPath = getPageSourcePdfPath(page.source, page.number);
+            const pageScanPath =
+              activePart !== 'solutions' ? getPageScanImagePath(page.source, page.number) : '';
+            return (
             <Card key={pIdx} padding="lg" class="space-y-2">
-              <div class="text-[12px] font-medium text-on-surface-variant pb-2 border-b border-outline-variant/50">
-                第 {pIdx + 1} / {pages.length} 页
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant/50 text-[12px] font-medium text-on-surface-variant">
+                <span>第 {pIdx + 1} / {pages.length} 页</span>
+                {(pagePdfPath || pageScanPath) && (
+                  <div class="flex flex-wrap items-center gap-3">
+                    {pageScanPath && (
+                      <a
+                        href={resolveAssetURL(pageScanPath)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-primary hover:underline"
+                      >
+                        本页扫描图
+                      </a>
+                    )}
+                    {pagePdfPath && (
+                      <a
+                        href={resolveAssetURL(pagePdfPath)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-primary hover:underline"
+                      >
+                        原档 PDF（第 {page.number} 页）
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
               {(page.columns ?? []).map((col: any[], cIdx: number) => (
                 <div key={cIdx} class="space-y-1.5 text-[15px] leading-relaxed">
@@ -240,7 +291,8 @@ function PaperReader({
                 </div>
               ))}
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

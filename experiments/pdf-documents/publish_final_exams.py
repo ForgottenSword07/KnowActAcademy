@@ -23,6 +23,7 @@ from final_exam_sources import (
     SLUG_RE,
     YEAR_RE,
     load_exam_schools,
+    validate_paper_body_id,
     validate_practice_questions,
 )
 PRACTICE_PAPERS_DIR = ROOT / 'data/final-exam-papers'
@@ -50,11 +51,14 @@ COVER_LABELS = {
     'linear-2023-2024-fall': {'version': 'B'},
     'linear-2023-2024-spring': {'version': 'A'},
     'linear-2024-2025-fall': {'version': 'B'},
+    'jnu-calculus-2010-2011-4c-a': {'term': 'fall'},
 }
 # Source page numbers at which the separately printed answer key starts.
 SEPARATE_KEYS = {
     **{f'calculus-{year}-{year + 1}': 3 for year in range(2003, 2012)},
     'linear-2019-2020-fall': 2,
+    'jnu-calculus-selftest-1': 3,
+    'jnu-calculus-selftest-3': 4,
 }
 
 
@@ -62,6 +66,17 @@ def write_json(path, value):
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n')
     temporary.replace(path)
+
+
+# Optional parenthetical variant labels in filenames mapped to stable ASCII ID segments.
+VARIANT_SLUGS = {
+    '4学分': '4c',
+    '5学分': '5c',
+    '外招': 'ext',
+    '外招生': 'ext',
+    '内招': 'int',
+    '内招生': 'int',
+}
 
 
 def _compile_filename_parser(schools_cfg):
@@ -79,10 +94,14 @@ def _compile_filename_parser(schools_cfg):
             subject_map[alias] = subject_id
     prefix_pattern = '|'.join(re.escape(p) for p in sorted(prefix_map, key=len, reverse=True))
     subject_pattern = '|'.join(re.escape(a) for a in sorted(subject_map, key=len, reverse=True))
+    variant_pattern = '|'.join(re.escape(v) for v in sorted(VARIANT_SLUGS, key=len, reverse=True))
     school_group = f'(?P<school>{prefix_pattern})?' if prefix_pattern else ''
     pattern = re.compile(
-        rf'{school_group}(?P<subject>{subject_pattern})(?P<year>\d{{4}}-\d{{4}})'
-        r'(?P<term>春|秋季?)?期末试卷'
+        rf'{school_group}(?P<subject>{subject_pattern})'
+        r'(?:(?P<year>\d{4}-\d{4})|(?P<past>往届))?'
+        r'(?P<term>春|秋季?)?'
+        rf'(?:\((?P<variant>{variant_pattern})\))?'
+        r'(?P<kind>期末试卷|期中试卷|模拟试卷|自测题\d+)'
         r'(?:\((?P<leading>[AB])卷\))?(?P<role>参考答案|答案|\+答案|\(含答案\))?'
         r'(?:\((?P<trailing>[AB])卷\))?\.pdf'
     )
@@ -113,15 +132,34 @@ def read_pdf(path, schools_cfg=None):
     if not school_id:
         raise ValueError('未指定期末试卷所属学校：' + relative.as_posix())
     subject = subject_map[group['subject']]
+    year = group['year'] or ''
+    is_past = bool(group['past'])
+    kind = group['kind']
+    if kind == '期末试卷' and not year and not is_past:
+        raise ValueError('期末试卷文件名须包含学年或「往届」：' + path.name)
     term = {'春': 'spring', '秋': 'fall', '秋季': 'fall', None: ''}[group['term']]
     version = group['leading'] or group['trailing'] or ''
-    base_id = '-'.join(part for part in (subject, group['year'], term, version.lower()) if part)
+    variant_slug = VARIANT_SLUGS[group['variant']] if group['variant'] else ''
+    if kind == '期末试卷':
+        kind_slug = ''
+    elif kind == '期中试卷':
+        kind_slug = 'midterm'
+    elif kind == '模拟试卷':
+        kind_slug = 'mock'
+    elif kind.startswith('自测题'):
+        kind_slug = f"selftest-{kind[len('自测题'):]}"
+    else:
+        raise ValueError('未知的试卷类型：' + path.name)
+    base_parts = [subject, year or ('past' if is_past else ''), term, kind_slug, variant_slug, version.lower()]
+    base_id = '-'.join(part for part in base_parts if part)
+    if not validate_paper_body_id(base_id, subject, year):
+        raise ValueError(f'生成的试卷 ID 格式无效：{base_id}（{path.name}）')
     paper_id = base_id if schools_cfg['schoolsById'][school_id].get('legacyUnprefixedIds') else f'{school_id}-{base_id}'
     paper = {
         'id': paper_id,
         'school': school_id,
         'subject': subject,
-        'year': group['year'],
+        'year': year,
         'term': term,
         'version': version,
         **COVER_LABELS.get(paper_id, {}),
@@ -288,7 +326,7 @@ def load_practice_papers(schools_cfg, directory=None):
             raise ValueError(f'期末真题练习卷 id 重复：{identity}')
         school_id = data.get('school')
         subject_id = data.get('subject')
-        year = data.get('year')
+        year = data.get('year', '')
         term = data.get('term', '')
         version = data.get('version', '')
         title = data.get('title')
@@ -296,7 +334,7 @@ def load_practice_papers(schools_cfg, directory=None):
             raise ValueError(f'期末真题练习卷学校未登记：{identity}/{school_id}')
         if not isinstance(subject_id, str) or not SLUG_RE.fullmatch(subject_id) or subject_id not in subjects_by_id:
             raise ValueError(f'期末真题练习卷科目未登记：{identity}/{subject_id}')
-        if not isinstance(year, str) or not YEAR_RE.fullmatch(year):
+        if not isinstance(year, str) or (year and not YEAR_RE.fullmatch(year)):
             raise ValueError(f'期末真题练习卷学年无效：{identity}/{year}')
         if term not in {'', 'spring', 'fall'} or version not in {'', 'A', 'B'}:
             raise ValueError(f'期末真题练习卷学期或卷别无效：{identity}')
@@ -306,8 +344,7 @@ def load_practice_papers(schools_cfg, directory=None):
             body_id = identity
         else:
             raise ValueError(f'期末真题练习卷缺少学校前缀：{identity}')
-        body_re = re.compile(rf'{re.escape(subject_id)}-\d{{4}}-\d{{4}}(?:-(?:spring|fall))?(?:-[ab])?')
-        if not body_re.fullmatch(body_id) or not body_id.startswith(f'{subject_id}-{year}'):
+        if not validate_paper_body_id(body_id, subject_id, year):
             raise ValueError(f'期末真题练习卷 id 格式无效：{identity}')
         if title is not None and (not isinstance(title, str) or not title.strip()):
             raise ValueError(f'期末真题练习卷标题无效：{identity}')

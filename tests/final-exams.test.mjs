@@ -17,6 +17,9 @@ import {
   formatSchoolSubtitle,
   getAvailableSubjects,
   getAvailableYears,
+  getPageScanImagePath,
+  getPageSourcePdfPath,
+  getPaperSourceArchives,
   hasReadableParts,
   isPracticeCapablePaper,
   loadFinalExamProgress,
@@ -482,4 +485,74 @@ test('school preference helpers stay in sync and resolve priority across final-e
     if (prevStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevStorage;
   }
+});
+
+test('getPaperSourceArchives extracts deduplicated original PDF links and handles undated papers', () => {
+  const combinedArchives = getPaperSourceArchives({
+    id: 'jnu-calculus-2010-2011-a',
+    parts: {
+      combined: [
+        { source: '1111222233334444', number: 1 },
+        { source: '1111222233334444', number: 2 },
+      ],
+    },
+  });
+  assert.deepEqual(combinedArchives, [
+    {
+      sourceId: '1111222233334444',
+      label: '原档 PDF（含答案）',
+      path: './final-exam-source/1111222233334444.pdf',
+      kinds: ['combined'],
+    },
+  ]);
+
+  const splitSamePdf = getPaperSourceArchives({
+    id: 'calculus-2003-2004',
+    parts: {
+      paper: [{ source: 'aaaabbbbccccdddd', number: 1 }],
+      answers: [{ source: 'aaaabbbbccccdddd', number: 3 }],
+    },
+  });
+  assert.deepEqual(splitSamePdf, [
+    {
+      sourceId: 'aaaabbbbccccdddd',
+      label: '原档 PDF（含答案）',
+      path: './final-exam-source/aaaabbbbccccdddd.pdf',
+      kinds: ['paper', 'answers'],
+    },
+  ]);
+
+  const separatePdfs = getPaperSourceArchives({
+    id: 'calculus-2024-2025-b',
+    parts: {
+      paper: [{ source: '1234567890abcdef', number: 1 }],
+      answers: [{ source: 'fedcba0987654321', number: 1 }],
+    },
+  });
+  assert.deepEqual(
+    separatePdfs.map(a => [a.sourceId, a.label, a.path]),
+    [
+      ['1234567890abcdef', '原档 PDF', './final-exam-source/1234567890abcdef.pdf'],
+      ['fedcba0987654321', '参考答案原档 PDF', './final-exam-source/fedcba0987654321.pdf'],
+    ],
+  );
+
+  assert.equal(getPageSourcePdfPath('1234567890abcdef', 3), './final-exam-source/1234567890abcdef.pdf#page=3');
+  assert.equal(getPageSourcePdfPath('bad-id', 1), '');
+  assert.equal(getPageScanImagePath('1234567890abcdef', 2), './final-exam-source/1234567890abcdef/2.webp');
+  assert.equal(getPageScanImagePath('1234567890abcdef', 0), '');
+
+  const catalog = normalizeFinalExamCatalog({
+    schools: [{ id: 'jnu', name: '暨南大学' }],
+    papers: [
+      { id: 'jnu-calculus-selftest-2', school: 'jnu', subject: 'calculus', year: '', term: '', version: '', parts: { combined: 6 }, revision: '2222222222222222' },
+      { id: 'jnu-calculus-2010-2011-a', school: 'jnu', subject: 'calculus', year: '2010-2011', term: '', version: 'A', parts: { combined: 5 }, revision: '1111111111111111' },
+      { id: 'jnu-calculus-selftest-1', school: 'jnu', subject: 'calculus', year: '', term: '', version: '', parts: { paper: 2, answers: 4 }, revision: '3333333333333333' },
+    ],
+  });
+  assert.deepEqual(getAvailableYears(catalog.papers, 'calculus'), ['2010-2011']);
+  assert.deepEqual(
+    filterPapers(catalog.papers, { school: 'jnu' }).map(p => p.id),
+    ['jnu-calculus-2010-2011-a', 'jnu-calculus-selftest-1', 'jnu-calculus-selftest-2'],
+  );
 });

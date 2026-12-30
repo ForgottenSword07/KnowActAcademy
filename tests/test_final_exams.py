@@ -120,6 +120,29 @@ class FinalExamTests(unittest.TestCase):
                 self.assertEqual(paper['school'], 'jnu')
                 self.assertEqual(paper['id'], 'jnu-calculus-2023-2024')
 
+                jnu_4c = fake_source / 'jnu/暨大高数(上)2010-2011(4学分)期末试卷(A卷)(含答案).pdf'
+                self._make_blank_pdf(jnu_4c)
+                paper, _, role = read_pdf(jnu_4c, schools_cfg)
+                self.assertEqual(paper['id'], 'jnu-calculus-2010-2011-4c-a')
+                self.assertEqual(paper['year'], '2010-2011')
+                self.assertEqual(paper['version'], 'A')
+                self.assertEqual(role, 'combined')
+
+                jnu_past = fake_source / 'jnu/暨大高数(上)往届(外招)期末试卷(A卷)(含答案).pdf'
+                self._make_blank_pdf(jnu_past)
+                paper, _, role = read_pdf(jnu_past, schools_cfg)
+                self.assertEqual(paper['id'], 'jnu-calculus-past-ext-a')
+                self.assertEqual(paper['year'], '')
+                self.assertEqual(paper['version'], 'A')
+                self.assertEqual(role, 'combined')
+
+                jnu_st1 = fake_source / 'jnu/暨大高数(上)自测题1(含答案).pdf'
+                self._make_blank_pdf(jnu_st1)
+                paper, _, role = read_pdf(jnu_st1, schools_cfg)
+                self.assertEqual(paper['id'], 'jnu-calculus-selftest-1')
+                self.assertEqual(paper['year'], '')
+                self.assertEqual(role, 'combined')
+
                 mismatch = fake_source / 'jnu/东大线代2024-2025春期末试卷.pdf'
                 self._make_blank_pdf(mismatch)
                 with self.assertRaises(ValueError):
