@@ -64,7 +64,6 @@ import { Icon } from '@/design-system/Icon';
 import { showToast, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import type { AiTriggerRequest } from '@/shared/AiAssistantPanel';
-import { hasAiThreadForQuestion } from '@/shared/ai-thread-state';
 import { SafeAiText, useKatexReady } from '@/shared/SafeAiText';
 
 const HandwritingPad = lazy(() => import('@/shared/HandwritingPad'));
@@ -353,13 +352,7 @@ export default function AiPracticePage({
   const currentResp: TempResponse = currentQuestion ? (responses[currentQuestion.id] ?? EMPTY_RESPONSE) : EMPTY_RESPONSE;
 
   useEffect(() => {
-    setAiPanelOpen(
-      Boolean(
-        currentQuestion?.id &&
-          aiActiveTempQuestionIds.has(currentQuestion.id) &&
-          hasAiThreadForQuestion(currentQuestion.id),
-      ),
-    );
+    setAiPanelOpen(Boolean(currentQuestion?.id && aiActiveTempQuestionIds.has(currentQuestion.id)));
     setAiTrigger(null);
     setHasHandwriting(false);
     if (!currentQuestion?.id) return;
@@ -1590,6 +1583,9 @@ export default function AiPracticePage({
                   if (currentQuestion?.id) aiActiveTempQuestionIds.delete(currentQuestion.id);
                   setAiPanelOpen(false);
                   setAiTrigger(null);
+                }}
+                onThreadCleared={() => {
+                  if (currentQuestion?.id) aiActiveTempQuestionIds.delete(currentQuestion.id);
                 }}
               />
             </Suspense>

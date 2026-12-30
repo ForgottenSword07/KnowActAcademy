@@ -44,7 +44,6 @@ import { Icon } from '@/design-system/Icon';
 import { showToast } from '@/state/store';
 import type { AiMode } from '@/domain/ai-prompts';
 import type { AiTriggerRequest } from '@/shared/AiAssistantPanel';
-import { hasAiThreadForQuestion } from '@/shared/ai-thread-state';
 import { RichHtml } from '@/shared/RichHtml';
 
 const HandwritingPad = lazy(() => import('@/shared/HandwritingPad'));
@@ -254,7 +253,7 @@ export default function FinalExamPracticeView({
 
     setHasHandwriting(false);
     setAiTrigger(null);
-    setAiPanelOpen(Boolean(inkId && aiActiveInkIds.has(inkId) && hasAiThreadForQuestion(inkId)));
+    setAiPanelOpen(Boolean(inkId && aiActiveInkIds.has(inkId)));
 
     let alive = true;
     if (inkId) {
@@ -1268,6 +1267,9 @@ export default function FinalExamPracticeView({
                   if (inkId) aiActiveInkIds.delete(inkId);
                   setAiPanelOpen(false);
                   setAiTrigger(null);
+                }}
+                onThreadCleared={() => {
+                  if (inkId) aiActiveInkIds.delete(inkId);
                 }}
                 gradeOnly={aiDisabled}
               />

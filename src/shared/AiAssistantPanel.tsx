@@ -41,9 +41,6 @@ import {
 } from '@/domain/ai-prompts';
 import { renderInkToDataUrl } from './HandwritingPad';
 import { SafeAiText, useKatexReady } from './SafeAiText';
-import { hasAiThreadForQuestion, markAiThread, unmarkAiThread } from './ai-thread-state';
-
-export { hasAiThreadForQuestion };
 
 export interface AiTurn {
   id: string;
@@ -96,12 +93,17 @@ export interface AiAssistantPanelProps {
   onNavigateSettings: () => void;
   collapsible?: boolean;
   onClose?: () => void;
+  onThreadCleared?: () => void;
   gradeOnly?: boolean;
 }
 
 // Session-only in-memory caches (never persisted to study DB, backup, or cloud sync)
 const threadStore = new Map<string, AiThread>();
 const ocrCache = new Map<string, { text: string; modelLabel: string }>();
+
+export function hasAiThreadForQuestion(questionId: string): boolean {
+  return threadStore.has(questionId);
+}
 
 let turnSeq = 0;
 function nextTurnId(): string {
@@ -260,6 +262,7 @@ export default function AiAssistantPanel({
   onNavigateSettings,
   collapsible,
   onClose,
+  onThreadCleared,
   gradeOnly = false,
 }: AiAssistantPanelProps) {
   const canCollapse = Boolean(collapsible ?? onClose);
@@ -333,13 +336,8 @@ export default function AiAssistantPanel({
 
   const commitThread = (next: AiThread | null) => {
     if (!question?.id) return;
-    if (next) {
-      threadStore.set(question.id, next);
-      markAiThread(question.id);
-    } else {
-      threadStore.delete(question.id);
-      unmarkAiThread(question.id);
-    }
+    if (next) threadStore.set(question.id, next);
+    else threadStore.delete(question.id);
     setThread(next);
   };
 
@@ -865,6 +863,7 @@ export default function AiAssistantPanel({
     commitThread(null);
     setErrorBox(null);
     setBlockedMessage('');
+    onThreadCleared?.();
   };
 
   const quickChips = thread ? getQuickFollowupChips(thread.mode, thread.lastGradeResult?.verdict) : [];
@@ -932,7 +931,7 @@ export default function AiAssistantPanel({
               </>
             ) : (
               <Button
-                variant="tonal"
+                variant="text"
                 size="sm"
                 icon="chevronDown"
                 aria-expanded={false}
