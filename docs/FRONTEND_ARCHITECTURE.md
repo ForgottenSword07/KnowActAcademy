@@ -176,8 +176,8 @@ npm run build:web    # 只构建 .vite-dist/
 ### 限时与 AI 禁用
 
 - **自定义组题**：`#/compose` 配置区提供「限时」与「禁用 AI」开关，限时时长经 `minutes`、禁用 AI 经 `ai=off` 写入 Hash；启动会话后保存在 `session.scope.timeLimitMinutes` / `session.scope.aiDisabled`，退出会话时由组题模块还原配置 Hash。
-- **练习会话（`QuestionSessionView`）**：限时会话按 `session.startedAt` 显示倒计时，到期自动结束本组并禁止继续作答/补做，重练或换组后重新计时；`aiDisabled` 会隐藏提示、AI 批改、解析、举一反三、模型切换条与 AI 助手面板，且不加载懒加载 AI 面板。
-- **历年真题互动答题（`FinalExamPracticeView`）**：答题页顶部提供相同的限时与禁用 AI 开关，状态随独立进度存入 `zhixing.final-exams.progress.v1`（`timeLimitMinutes` / `timeStartedAt` / `aiDisabled`）；限时到期自动结束本卷，禁用 AI 时隐藏全部 AI 入口。
+- **练习会话（`QuestionSessionView`）**：限时会话按 `session.startedAt` 显示倒计时，到期自动结束本组并禁止继续作答/补做，重练或换组后重新计时；`aiDisabled` 会隐藏提示、AI 错题解析、AI 详解、举一反三与页面模型切换条，但保留「AI 批改」/「AI 等价复判」，AI 助手面板以 `gradeOnly` 模式按需加载（仅展示批改结果，不提供追问、展开详解等辅助入口）。
+- **历年真题互动答题（`FinalExamPracticeView`）**：答题页顶部提供相同的限时与禁用 AI 开关，状态随独立进度存入 `zhixing.final-exams.progress.v1`（`timeLimitMinutes` / `timeStartedAt` / `aiDisabled`）；限时到期自动结束本卷，禁用 AI 辅助时同样仅保留 AI 批改。
 
 ---
 

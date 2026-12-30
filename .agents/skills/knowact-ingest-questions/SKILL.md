@@ -40,7 +40,7 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
 - **扩展已有科目说明**：`--textbook-id` 不可为 `default`；导入脚本会自动为章节 ID 加 `<tb-id>-` 前缀防冲突，并保持题目 `source.format: "pack"`（数学主库 `dist/data/bank.json` 与证据映射零改动）。
 - **默认教材名称**：构建期 `compose_bank()` 会自动为原科目补全默认教材条目：`calculus` / `linear` → `NEUMath`（`school: "neu"`）、`chemistry` → `普通化学原理`，其余科目（如 `lab-safety`、`regional-intercultural`）→ `默认`。
-- **四级路由与组题拆分**：刷题页 `#/practice/:subjectId/:textbookId/:chapterId/:questionId` 为纯树形浏览（仅多教材科目显示教材切换条）；跨章节/跨教材自由组题位于独立模块 `#/compose`（支持按教材独立全选，并可开启限时与禁用 AI）。
+- **四级路由与组题拆分**：刷题页 `#/practice/:subjectId/:textbookId/:chapterId/:questionId` 为纯树形浏览（仅多教材科目显示教材切换条）；跨章节/跨教材自由组题位于独立模块 `#/compose`（支持按教材独立全选，并可开启限时与禁用 AI 辅助；禁用后仍保留 AI 批改）。
 
 ### 1.3 验证课程包测试
 ```sh

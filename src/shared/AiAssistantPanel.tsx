@@ -93,6 +93,7 @@ export interface AiAssistantPanelProps {
   onNavigateSettings: () => void;
   collapsible?: boolean;
   onClose?: () => void;
+  gradeOnly?: boolean;
 }
 
 // Session-only in-memory caches (never persisted to study DB, backup, or cloud sync)
@@ -261,6 +262,7 @@ export default function AiAssistantPanel({
   onNavigateSettings,
   collapsible,
   onClose,
+  gradeOnly = false,
 }: AiAssistantPanelProps) {
   const canCollapse = Boolean(collapsible ?? onClose);
   const aiStatus = useAiStatus();
@@ -269,7 +271,10 @@ export default function AiAssistantPanel({
   const activeMainTarget = useMemo(() => resolveModelTarget(settings, 'default'), [settings]);
   const activeHasReasoning = Boolean(activeMainTarget?.model.capabilities.includes('reasoning'));
 
-  const [thread, setThread] = useState<AiThread | null>(() => threadStore.get(question?.id) ?? null);
+  const [thread, setThread] = useState<AiThread | null>(() => {
+    const stored = question?.id ? threadStore.get(question.id) ?? null : null;
+    return gradeOnly && stored?.mode !== 'grade' ? null : stored;
+  });
   const [collapsed, setCollapsed] = useState<boolean>(
     () => Boolean(canCollapse && question?.id && collapsedStore.has(question.id)),
   );
@@ -304,9 +309,10 @@ export default function AiAssistantPanel({
     setFollowupInput('');
     setAttachHandwriting(false);
     setIncludeAnalysisImgs(false);
-    setThread(question?.id ? threadStore.get(question.id) ?? null : null);
+    const stored = question?.id ? threadStore.get(question.id) ?? null : null;
+    setThread(gradeOnly && stored?.mode !== 'grade' ? null : stored);
     setCollapsed(Boolean(canCollapse && question?.id && collapsedStore.has(question.id)));
-  }, [question?.id, canCollapse]);
+  }, [question?.id, canCollapse, gradeOnly]);
 
   // Abort on unmount
   useEffect(() => {
@@ -350,6 +356,7 @@ export default function AiAssistantPanel({
     opts: { hintLevel?: HintLevel; forceAttachHandwriting?: boolean; forceAnalysisImgs?: boolean } = {},
   ) => {
     if (!question?.id) return;
+    if (gradeOnly && mode !== 'grade') return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -605,6 +612,7 @@ export default function AiAssistantPanel({
     if (!trigger || !question?.id) return;
     if (trigger.seq === handledTriggerSeqRef.current) return;
     handledTriggerSeqRef.current = trigger.seq;
+    if (gradeOnly && trigger.mode !== 'grade') return;
     setPanelCollapsed(false);
 
     const existing = threadStore.get(question.id);
@@ -620,10 +628,10 @@ export default function AiAssistantPanel({
       return;
     }
     void executeAction(trigger.mode, { hintLevel: trigger.hintLevel });
-  }, [trigger?.seq, question?.id]);
+  }, [trigger?.seq, question?.id, gradeOnly]);
 
   const sendFollowup = async (rawMessage: string, overrideHintLevel?: HintLevel) => {
-    if (!question?.id || running) return;
+    if (!question?.id || running || gradeOnly) return;
     const cur = threadStore.get(question.id);
     if (!cur) return;
     const text = clampFollowupInput(rawMessage);
@@ -989,6 +997,12 @@ export default function AiAssistantPanel({
           )}
         </div>
 
+      {gradeOnly && (
+        <div class="rounded-xl border border-outline-variant/50 bg-surface-lowest/70 px-3 py-2 text-[12px] text-on-surface-variant">
+          已禁用 AI 辅助，仅保留 AI 批改。
+        </div>
+      )}
+
       {/* Hard gatekeeper banner */}
       {blockedMessage && (
         <div class="space-y-2.5 rounded-2xl border border-warning/50 bg-warning-container/45 p-3.5 text-[13px] text-on-warning-container">
@@ -1094,7 +1108,7 @@ export default function AiAssistantPanel({
       )}
 
       {/* Action / Follow-up area */}
-      {thread && !blockedMessage && (
+      {thread && !blockedMessage && !gradeOnly && (
         <div class="space-y-2.5 border-t border-outline-variant/40 pt-3">
           {/* Quick follow-up chips + hint level upgrade */}
           <div class="flex flex-wrap items-center gap-1.5">

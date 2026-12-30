@@ -267,7 +267,8 @@ export default function FinalExamPracticeView({
   }, [paper.id, paper.revision, question?.id, inkId]);
 
   const aiStatus = useAiStatus();
-  const showAi = aiStatus.ready && !aiDisabled;
+  const aiReady = aiStatus.ready;
+  const showAi = aiReady && !aiDisabled;
   const aiModelGroups = useMemo(
     () => (showAi ? listUsableModelGroups(aiStatus.settings) : []),
     [showAi, aiStatus.settings],
@@ -280,13 +281,14 @@ export default function FinalExamPracticeView({
 
   const triggerAi = useCallback(
     (mode: AiMode) => {
-      if (!showAi || !question || !inkId) return;
+      if (!question || !inkId) return;
+      if (mode === 'grade' ? !aiReady : !showAi) return;
       aiActiveInkIds.add(inkId);
       aiTriggerSeqRef.current += 1;
       setAiPanelOpen(true);
       setAiTrigger({ mode, seq: aiTriggerSeqRef.current });
     },
-    [showAi, question, inkId],
+    [aiReady, showAi, question, inkId],
   );
 
   const captureCurrentDraft = (): string | string[] => {
@@ -608,7 +610,7 @@ export default function FinalExamPracticeView({
                 剩余 {formatTimeRemaining(deadlineAt - now)}
               </span>
             )}
-            {aiDisabled && <Chip>AI 已禁用</Chip>}
+            {aiDisabled && <Chip>AI 已禁用 · 保留批改</Chip>}
           </div>
         </div>
       )}
@@ -645,7 +647,7 @@ export default function FinalExamPracticeView({
             <InfoDialogButton title="真题练习说明" size={16} class="!h-6 !w-6">
               <ul class="space-y-1.5 list-disc pl-5">
                 <li>真题作答进度与草稿仅保存在本机浏览器，不写入主题库统计与云端同步。</li>
-                <li>可在答题页开启限时或禁用 AI；限时结束时自动结束本卷作答，设置随本卷进度保存在本机。</li>
+                <li>可在答题页开启限时或禁用 AI 辅助（仍保留 AI 批改）；限时结束时自动结束本卷作答，设置随本卷进度保存在本机。</li>
                 <li>快捷键：<code class="font-mono text-[12px]">A–H</code> 选选项，<code class="font-mono text-[12px]">Enter</code> 提交 / 下一题，<code class="font-mono text-[12px]">← / →</code> 切题，<code class="font-mono text-[12px]">Ctrl/Cmd + Enter</code> 展开解析。</li>
                 <li>标有「AI 参考」的题目，其参考答案与解析为 AI 推导内容，请结合教材或原卷核实。</li>
                 <li>题目内部编号仅保留在 DOM 的 <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。</li>
@@ -1028,7 +1030,7 @@ export default function FinalExamPracticeView({
                   给点提示
                 </Button>
               )}
-              {showAi && !feedback && question.type === 'solution' && (
+              {aiReady && !feedback && question.type === 'solution' && (
                 <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
                   AI 批改
                 </Button>
@@ -1173,7 +1175,7 @@ export default function FinalExamPracticeView({
                 <div class="flex flex-wrap items-center gap-2">
                   {question.type === 'solution' && feedback.correct === null && (
                     <>
-                      {showAi && (
+                      {aiReady && (
                         <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
                           AI 批改
                         </Button>
@@ -1186,7 +1188,7 @@ export default function FinalExamPracticeView({
                       </Button>
                     </>
                   )}
-                  {showAi && question.type === 'fill' && feedback.correct === false && (
+                  {aiReady && question.type === 'fill' && feedback.correct === false && (
                     <Button variant="tonal" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
                       AI 等价复判
                     </Button>
@@ -1231,8 +1233,8 @@ export default function FinalExamPracticeView({
             </div>
           )}
 
-          {/* Lazy-loaded AI Assistant Panel */}
-          {showAi && aiPanelOpen && (
+          {/* Lazy-loaded AI Assistant Panel (grade-only when AI assistance is disabled) */}
+          {aiReady && aiPanelOpen && (!aiDisabled || aiTrigger?.mode === 'grade') && (
             <Suspense
               fallback={
                 <div class="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 text-[13px] text-on-surface-variant">
@@ -1262,6 +1264,7 @@ export default function FinalExamPracticeView({
                 onApplySelfGrade={selfGrade}
                 onNavigateSettings={() => onNavigate('#/ai-settings')}
                 onClose={() => setAiPanelOpen(false)}
+                gradeOnly={aiDisabled}
               />
             </Suspense>
           )}

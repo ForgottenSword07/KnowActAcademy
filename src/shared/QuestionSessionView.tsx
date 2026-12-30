@@ -156,8 +156,9 @@ export default function QuestionSessionView({
   }, [session.id]);
 
   const aiStatus = useAiStatus();
+  const aiReady = aiStatus.ready;
   const aiDisabled = Boolean(session.scope?.aiDisabled);
-  const showAi = aiStatus.ready && !aiDisabled;
+  const showAi = aiReady && !aiDisabled;
   const timeLimitMinutes = normalizeTimeLimitMinutes(session.scope?.timeLimitMinutes);
   const timed = Boolean(timeLimitMinutes);
   const deadlineAt = timed ? session.startedAt + (timeLimitMinutes as number) * 60000 : 0;
@@ -189,13 +190,14 @@ export default function QuestionSessionView({
 
   const triggerAi = useCallback(
     (mode: AiMode) => {
-      if (!showAi || !question?.id) return;
+      if (!question?.id) return;
+      if (mode === 'grade' ? !aiReady : !showAi) return;
       aiActiveQuestionIds.add(question.id);
       aiTriggerSeqRef.current += 1;
       setAiPanelOpen(true);
       setAiTrigger({ mode, seq: aiTriggerSeqRef.current });
     },
-    [showAi, question?.id],
+    [aiReady, showAi, question?.id],
   );
 
   // Keep latest savedResponse accessible when switching questions without resetting during edits
@@ -699,7 +701,7 @@ export default function QuestionSessionView({
                   剩余 {formatTimeRemaining(deadlineAt - now)}
                 </span>
               )}
-              {aiDisabled && <Chip>AI 已禁用</Chip>}
+              {aiDisabled && <Chip>AI 已禁用 · 保留批改</Chip>}
             </div>
             <div class="flex items-center gap-3 tabular-nums">
               <Tooltip label={`答对 ${displayCorrect} 题`}>
@@ -1218,7 +1220,7 @@ export default function QuestionSessionView({
                   给点提示
                 </Button>
               )}
-              {showAi && !feedback && question.type === 'solution' && (
+              {aiReady && !feedback && question.type === 'solution' && (
                 <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
                   AI 批改
                 </Button>
@@ -1347,7 +1349,7 @@ export default function QuestionSessionView({
                 <div class="flex flex-wrap items-center gap-2">
                   {question.type === 'solution' && feedback.correct === null && (
                     <>
-                      {showAi && (
+                      {aiReady && (
                         <Button variant="outlined" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
                           AI 批改
                         </Button>
@@ -1360,7 +1362,7 @@ export default function QuestionSessionView({
                       </Button>
                     </>
                   )}
-                  {showAi && question.type === 'fill' && feedback.correct === false && (
+                  {aiReady && question.type === 'fill' && feedback.correct === false && (
                     <Button variant="tonal" size="sm" icon="sparkle" onClick={() => triggerAi('grade')}>
                       AI 等价复判
                     </Button>
@@ -1430,8 +1432,8 @@ export default function QuestionSessionView({
             </div>
           )}
 
-          {/* Lazy-loaded AI Assistant Panel (strictly never rendered or fetched when AI is unconfigured/offline) */}
-          {showAi && aiPanelOpen && (
+          {/* Lazy-loaded AI Assistant Panel (grade-only when AI assistance is disabled) */}
+          {aiReady && aiPanelOpen && (!aiDisabled || aiTrigger?.mode === 'grade') && (
             <Suspense
               fallback={
                 <div class="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 text-[13px] text-on-surface-variant">
@@ -1462,6 +1464,7 @@ export default function QuestionSessionView({
                 onApplySelfGrade={selfGrade}
                 onNavigateSettings={() => onNavigate('#/ai-settings')}
                 onClose={() => setAiPanelOpen(false)}
+                gradeOnly={aiDisabled}
               />
             </Suspense>
           )}
