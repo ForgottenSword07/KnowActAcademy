@@ -43,6 +43,16 @@ def load_materials(root):
             if item['id'] in ids:
                 raise ValueError('学习资料 id 重复：' + item['id'])
             ids.add(item['id'])
+        if 'original' in item:
+            if not isinstance(item['original'], str) or not item['original'].strip():
+                raise ValueError('学习资料 original 须为非空路径：' + item['path'])
+            orig_rel = Path(item['original'])
+            orig_res = (root / orig_rel).resolve()
+            if (orig_rel.is_absolute() or item['original'] != orig_rel.as_posix()
+                    or '..' in orig_rel.parts or not orig_rel.parts or orig_rel.parts[0] != 'question-bank'
+                    or orig_res.suffix.lower() != '.pdf'
+                    or (root / 'question-bank').resolve() not in orig_res.parents):
+                raise ValueError('学习资料 original 须位于 question-bank 内且为 PDF：' + item['original'])
     return data['materials']
 
 

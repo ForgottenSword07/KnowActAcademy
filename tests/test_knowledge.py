@@ -63,10 +63,18 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_new_materials_preserve_all_word_text_tables_and_line_breaks(self):
         materials = json.loads((ROOT / 'data/study-materials.json').read_text())['materials']
+        paired_originals = {m['original'] for m in materials if m.get('original')}
         for material in materials:
             source = next(s for s in self.registry['sources'] if s['path'] == material['path'])
+            if source['type'] == 'pdf' and material['path'] in paired_originals:
+                linked = [a for a in self.data['articles'] if any(ref['id'] == source['id'] for ref in a['sources'])]
+                self.assertTrue(linked, f'Paired original PDF not linked: {material["path"]}')
+                continue
             article = next(a for a in self.data['articles'] if a['sources'][0]['id'] == source['id'])
             self.assertEqual(article['category'], material['category'])
+            if material.get('original'):
+                orig_source = next(s for s in self.registry['sources'] if s['path'] == material['original'])
+                self.assertTrue(any(ref['id'] == orig_source['id'] for ref in article['sources']))
             path = ROOT / source['path']
             if source['type'] == 'txt':
                 self.assertEqual(plain_text(article['html']), re.sub(r'\s+', ' ', path.read_text()).strip())

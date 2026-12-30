@@ -38,10 +38,12 @@ description: >-
    {
      "path": "question-bank/其他/示例讲义.md",
      "category": "课程讲义",
-     "title": "可选展示标题（不填则取去扩展名的文件名）"
+     "title": "可选展示标题（不填则取去扩展名的文件名）",
+     "original": "question-bank/其他/示例讲义.pdf"
    }
    ```
    - `category` 自动成为 `#/knowledge` 的新分组，**无需修改前端代码**。
+   - **原档与整理版统一（`original` 字段）**：同一份非试卷资料同时有整理版（`.md`）与原档（`.pdf`）时，**不要拆成「原档」「整理版」两个分类或两条独立资料**；保留原档 `.pdf` 登记（用于 `knowledge-source/` 发布与 ID 固化），在整理版条目上填写 `"original": "question-bank/.../原档.pdf"` 并统一 `category` 与 `title`，索引脚本会自动把原 PDF 挂载到整理版文章页内作为链接。
    - 已有条目**严禁修改 `id`**（格式 `ks-<12位hex>`），否则用户已读/收藏记录失效。
 3. 运行索引脚本并检查：
    ```sh

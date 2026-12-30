@@ -150,12 +150,20 @@ def build_knowledge(root=ROOT):
             body = path.read_text(encoding='utf-8-sig')
             rendered, headings = render_note(body)
         search_text = plain_text(rendered)
+        article_sources = [{'id': source['id']}]
+        orig_path = item.get('original')
+        if orig_path:
+            orig_source = source_by_path.get(orig_path)
+            if not orig_source or orig_source['type'] != 'pdf':
+                raise ValueError('Paired original PDF not registered in study materials: ' + orig_path)
+            paired_pdfs.add(orig_path)
+            article_sources.append({'id': orig_source['id'], 'page': 1})
         articles.append({'id': 'kp-' + source['id'][3:], 'title': item.get('title') or path.stem,
                          'category': item['category'], 'order': 50 + number,
                          'kind': 'note', 'body': body, 'html': rendered, 'headings': headings,
                          'searchText': search_text, 'excerpt': search_text[:105],
                          'minutes': max(1, math.ceil(len(search_text) / 450)),
-                         'sources': [{'id': source['id']}]})
+                         'sources': article_sources})
     for source in sources:
         if source['type'] == 'pdf' and source['path'] not in paired_pdfs:
             search_text = ' '.join(pdf_text[source['path']])

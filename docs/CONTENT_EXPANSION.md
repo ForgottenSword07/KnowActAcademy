@@ -183,6 +183,7 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
    - `path`：相对于仓库根目录的 POSIX 路径，必须在 `question-bank/` 内。
    - `category`：必填。新版前端 `src/infra/knowledge.ts` 会自动按 `category` 分组展示，**无需改前端代码**即可出现新分组。
+   - `original`：可选。当同一份非试卷资料同时存在整理版（`.md`）和原档（`.pdf`）时，在整理版条目中填写 `"original": "question-bank/.../原档.pdf"` 并保持两者 `category` 一致；`scripts/index_knowledge.py` 会自动将其合并为单条资料并在阅读页内提供「原 PDF · 第 1 页」链接，不再拆出独立的「原档 / 整理版」分类或重复条目。
    - `id`：首次登记可省略，运行索引脚本后会自动按路径哈希生成 `ks-<12位十六进制>`；建议把生成的 `id` 回写固化到 `data/study-materials.json`（之后不得修改已有资料的 `id`，否则收藏与已读记录会失联）。
 
 3. **各格式转换注意事项**：
