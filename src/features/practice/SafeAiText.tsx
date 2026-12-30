@@ -155,7 +155,15 @@ export function SafeAiText({
         if (tok.kind === 'inline-math') {
           return <KatexSpan key={i} expr={tok.expr} displayMode={false} />;
         }
-        return <span key={i}>{renderInlineFormatting(tok.value, `t-${i}`)}</span>;
+        let value = tok.value;
+        if (i > 0 && tokens[i - 1].kind === 'block-math' && value.startsWith('\n')) {
+          value = value.slice(1);
+        }
+        if (i < tokens.length - 1 && tokens[i + 1].kind === 'block-math' && value.endsWith('\n')) {
+          value = value.slice(0, -1);
+        }
+        if (!value) return null;
+        return <span key={i}>{renderInlineFormatting(value, `t-${i}`)}</span>;
       })}
     </div>
   );

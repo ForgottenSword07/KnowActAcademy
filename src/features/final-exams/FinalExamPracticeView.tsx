@@ -723,7 +723,7 @@ export default function FinalExamPracticeView({
                 options={question.options.map((opt, idx) => ({
                   value: opt.id,
                   label: OPTION_KEYS[idx] ?? opt.id,
-                  content: <RichHtml html={opt.text} class="text-[15px]" />,
+                  content: <RichHtml html={opt.text} class="text-[15px]" mathMode="option" />,
                 }))}
                 selectedValues={isMultiple ? multiSelected : selected ? [selected] : []}
                 correctValues={answerList}
@@ -819,7 +819,7 @@ export default function FinalExamPracticeView({
                     questionId={inkId}
                     height={300}
                     placeholder="手写区"
-                    questionHeader={<RichHtml html={question.stem} />}
+                    questionHeader={<RichHtml html={question.stem} mathMode="compact" />}
                     onInkChange={setHasHandwriting}
                   />
                 </Suspense>
@@ -857,7 +857,7 @@ export default function FinalExamPracticeView({
                       questionId={inkId}
                       height={240}
                       placeholder="草稿区"
-                      questionHeader={<RichHtml html={question.stem} />}
+                      questionHeader={<RichHtml html={question.stem} mathMode="compact" />}
                       onInkChange={setHasHandwriting}
                     />
                   </Suspense>

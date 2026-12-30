@@ -541,7 +541,7 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                       return {
                         value,
                         label: OPTION_KEYS[idx] ?? value,
-                        content: <RichHtml html={opt.text} class="text-[15px]" />,
+                        content: <RichHtml html={opt.text} class="text-[15px]" mathMode="option" />,
                       };
                     })}
                     selectedValues={selectedValues}

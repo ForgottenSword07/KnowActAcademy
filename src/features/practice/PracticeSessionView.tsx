@@ -779,7 +779,7 @@ export default function PracticeSessionView({
                   return {
                     value,
                     label: OPTION_KEYS[idx] ?? value,
-                    content: <RichHtml html={opt.text} class="text-[15px]" />,
+                    content: <RichHtml html={opt.text} class="text-[15px]" mathMode="option" />,
                   };
                 })}
                 selectedValues={isMultiple ? multiSelected : selected ? [selected] : []}
@@ -876,7 +876,7 @@ export default function PracticeSessionView({
                     questionId={question.id}
                     height={300}
                     placeholder="手写区"
-                    questionHeader={<RichHtml html={question.stem} />}
+                    questionHeader={<RichHtml html={question.stem} mathMode="compact" />}
                     onInkChange={setHasHandwriting}
                   />
                 </Suspense>
@@ -914,7 +914,7 @@ export default function PracticeSessionView({
                       questionId={question.id}
                       height={240}
                       placeholder="草稿区"
-                      questionHeader={<RichHtml html={question.stem} />}
+                      questionHeader={<RichHtml html={question.stem} mathMode="compact" />}
                       onInkChange={setHasHandwriting}
                     />
                   </Suspense>

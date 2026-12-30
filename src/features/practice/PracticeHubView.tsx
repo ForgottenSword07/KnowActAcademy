@@ -964,7 +964,7 @@ export default function PracticeHubView({
                       </button>
 
                       <div
-                        class="rich-content text-[13.5px] leading-relaxed text-on-surface-variant line-clamp-2 overflow-hidden"
+                        class="rich-content rich-excerpt text-[13.5px] leading-relaxed text-on-surface-variant line-clamp-2 overflow-hidden"
                         dangerouslySetInnerHTML={{ __html: excerptHtml }}
                       />
 
@@ -1252,7 +1252,7 @@ export default function PracticeHubView({
                   return {
                     value,
                     label: OPTION_KEYS[i] ?? opt.id ?? value,
-                    content: <RichHtml html={opt.text} class="text-[14px]" />,
+                    content: <RichHtml html={opt.text} class="text-[14px]" mathMode="option" />,
                   };
                 })}
                 selectedValues={[]}

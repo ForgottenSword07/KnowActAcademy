@@ -379,11 +379,29 @@
   margin-bottom: 0;
 }
 
+.rich-content .math-block {
+  margin: 0.5em 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
 .rich-content .katex-display {
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.25em 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rich-excerpt .katex-display {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  vertical-align: baseline;
+  overflow-x: visible;
 }
 
 .rich-content .katex {
