@@ -20,6 +20,7 @@ const SHELL_FILES = [
   '_headers',
   'config.json',
   'sw.js',
+  'THIRD-PARTY-LICENSES.txt',
   'favicon.ico',
   'favicon-dark.ico',
   'apple-touch-icon.png',

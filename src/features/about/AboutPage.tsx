@@ -152,11 +152,21 @@ export default function AboutPage() {
         </section>
 
         <section aria-labelledby="about-credits-title" class="space-y-3">
-          <div>
-            <h2 id="about-credits-title" class="text-[14px] font-semibold text-on-surface">
-              致谢与来源
-            </h2>
-            <p class="text-[12px] text-on-surface-variant">感谢以下开源项目、设计参考与题库贡献者</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="about-credits-title" class="text-[14px] font-semibold text-on-surface">
+                致谢与来源
+              </h2>
+              <p class="text-[12px] text-on-surface-variant">感谢以下开源项目、设计参考与题库贡献者</p>
+            </div>
+            <a
+              href="./THIRD-PARTY-LICENSES.txt"
+              target="_blank"
+              rel="noreferrer"
+              class="text-[13px] font-medium text-primary hover:underline"
+            >
+              查看第三方许可全文 ↗
+            </a>
           </div>
 
           <ul class="divide-y divide-outline-variant/50 text-[14px]">
@@ -223,6 +233,91 @@ export default function AboutPage() {
                 class="text-[13px] font-medium text-primary hover:underline"
               >
                 GitHub ↗
+              </a>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <div class="font-medium text-on-surface">Preact</div>
+                <div class="text-[12px] text-on-surface-variant">
+                  Jason Miller &amp; Preact Contributors · 轻量级前端组件框架（MIT 许可）
+                </div>
+              </div>
+              <a
+                href="https://github.com/preactjs/preact"
+                target="_blank"
+                rel="noreferrer"
+                class="text-[13px] font-medium text-primary hover:underline"
+              >
+                GitHub ↗
+              </a>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <div class="font-medium text-on-surface">Material Color Utilities &amp; Material Symbols</div>
+                <div class="text-[12px] text-on-surface-variant">
+                  Google LLC · Material Design 3 动态配色算法与内置矢量图标路径（Apache-2.0 许可）
+                </div>
+              </div>
+              <a
+                href="https://github.com/material-foundation/material-color-utilities"
+                target="_blank"
+                rel="noreferrer"
+                class="text-[13px] font-medium text-primary hover:underline"
+              >
+                GitHub ↗
+              </a>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <div class="font-medium text-on-surface">Tailwind CSS</div>
+                <div class="text-[12px] text-on-surface-variant">
+                  Tailwind Labs, Inc. · 实用优先 CSS 样式引擎（MIT 许可）
+                </div>
+              </div>
+              <a
+                href="https://github.com/tailwindlabs/tailwindcss"
+                target="_blank"
+                rel="noreferrer"
+                class="text-[13px] font-medium text-primary hover:underline"
+              >
+                GitHub ↗
+              </a>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <div class="font-medium text-on-surface">KaTeX</div>
+                <div class="text-[12px] text-on-surface-variant">
+                  Khan Academy &amp; Contributors · 浏览器端数学公式排版渲染（MIT 许可）
+                </div>
+              </div>
+              <a
+                href="https://github.com/KaTeX/KaTeX"
+                target="_blank"
+                rel="noreferrer"
+                class="text-[13px] font-medium text-primary hover:underline"
+              >
+                GitHub ↗
+              </a>
+            </li>
+
+            <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <div>
+                <div class="font-medium text-on-surface">Go (WebAssembly Runtime)</div>
+                <div class="text-[12px] text-on-surface-variant">
+                  The Go Authors · 线代随机出题引擎 WASM 运行时（BSD-3-Clause 许可）
+                </div>
+              </div>
+              <a
+                href="https://go.dev/"
+                target="_blank"
+                rel="noreferrer"
+                class="text-[13px] font-medium text-primary hover:underline"
+              >
+                go.dev ↗
               </a>
             </li>
 

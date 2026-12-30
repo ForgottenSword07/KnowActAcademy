@@ -37,6 +37,7 @@ const STATIC_FILES = new Set([
   '/apple-touch-icon.png',
   '/apple-touch-icon-dark.png',
   '/sw.js',
+  '/THIRD-PARTY-LICENSES.txt',
 ]);
 
 const MIME_TYPES: Record<string, string> = {
@@ -58,6 +59,7 @@ const MIME_TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.pdf': 'application/pdf',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 function serveExistingStaticData(): Plugin {
