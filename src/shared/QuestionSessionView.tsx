@@ -486,9 +486,18 @@ export default function QuestionSessionView({
       ? bankIndex.chapters.get(session.scope.subjectId)?.get(session.scope.chapterIds[0])
       : undefined;
   const isSectionPractice = Boolean(scopeChapter?.parentId);
-  const showProgress = !singleQuestion && (!isRandomSession || isSectionPractice);
+  // Compose random batches that did not select the whole pool keep progress and
+  // unanswered counts visible even for chapter/subject-wide scopes.
+  const isComposeLimitedRandom = Boolean(
+    session.scope?.origin === 'compose' &&
+      isRandomSession &&
+      session.batch &&
+      session.batch.rest.length > 0,
+  );
+  const showProgress =
+    !singleQuestion && (!isRandomSession || isSectionPractice || isComposeLimitedRandom);
   const showQuestionNav = !singleQuestion && !isRandomSession;
-  const showUnansweredCount = !singleQuestion && isSectionPractice;
+  const showUnansweredCount = !singleQuestion && (isSectionPractice || isComposeLimitedRandom);
   const batchLabel = session.batch && !isRandomSession ? ` · 第 ${session.batch.number} 组` : '';
   const modeLabel =
     isRandomSession ? '随机抽题' : session.mode === 'explicit' ? '定向练习' : '顺序刷题';
