@@ -1097,7 +1097,9 @@ export default function PracticeHubView({
         ) : previewQuestion ? (
           <div class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-              <Chip tone="primary">{QUESTION_TYPE_LABELS[previewQuestion.type] || previewQuestion.type}</Chip>
+              <Chip tone={previewQuestion.type === 'multiple' ? 'warning' : 'primary'}>
+                {QUESTION_TYPE_LABELS[previewQuestion.type] || previewQuestion.type}
+              </Chip>
               {previewQuestion.difficulty && (
                 <Chip>{DIFFICULTY_LABELS[previewQuestion.difficulty] || previewQuestion.difficulty}</Chip>
               )}
@@ -1115,7 +1117,13 @@ export default function PracticeHubView({
                     key={opt.id ?? i}
                     class="flex items-start gap-2.5 rounded-xl border border-outline-variant/60 bg-surface-low/50 px-3.5 py-2.5 text-[14px]"
                   >
-                    <span class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-highest text-[11px] font-semibold">
+                    <span
+                      class={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center text-[11px] font-semibold ${
+                        previewQuestion.type === 'multiple'
+                          ? 'rounded-md border border-outline/50 bg-surface-lowest'
+                          : 'rounded-full bg-surface-highest'
+                      }`}
+                    >
                       {OPTION_KEYS[i] ?? opt.id}
                     </span>
                     <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto" />

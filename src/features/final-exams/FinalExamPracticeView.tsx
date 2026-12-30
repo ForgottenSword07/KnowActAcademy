@@ -646,7 +646,9 @@ export default function FinalExamPracticeView({
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               {question.section && <Chip>{question.section}</Chip>}
-              <Chip tone="primary">{QUESTION_TYPE_LABELS[question.type] || '单选题'}</Chip>
+              <Chip tone={question.type === 'multiple' ? 'warning' : 'primary'}>
+                {QUESTION_TYPE_LABELS[question.type] || '单选题'}
+              </Chip>
               {question.score !== undefined && <Chip>{question.score} 分</Chip>}
               {question.difficulty && <Chip>{DIFFICULTY_LABELS[question.difficulty]}</Chip>}
               {question.answerOrigin === 'ai' && <Chip tone="warning">AI 参考推导</Chip>}
@@ -664,64 +666,98 @@ export default function FinalExamPracticeView({
           </div>
 
           {/* Options (single / multiple / boolean) */}
-          {question.options.length > 0 && (
-            <div
-              class="space-y-2.5"
-              role={question.type === 'multiple' ? 'group' : 'radiogroup'}
-              aria-label="选项"
-            >
-              {question.options.map((opt, idx) => {
-                const value = opt.id;
-                const label = OPTION_KEYS[idx] ?? value;
-                const isSelected =
-                  question.type === 'multiple' ? multiSelected.includes(value) : selected === value;
-                const answerList = Array.isArray(question.answer) ? question.answer : [question.answer];
-                const isRight = Boolean(feedback && answerList.includes(value));
-                const isWrong = Boolean(feedback && isSelected && !isRight);
+          {question.options.length > 0 && (() => {
+            const isMultiple = question.type === 'multiple';
+            return (
+              <div class="space-y-2.5">
+                {isMultiple && (
+                  <div class="flex items-center justify-between gap-2 text-[12px] text-on-surface-variant">
+                    <span>多选题 · 可选择多个选项</span>
+                    {!feedback && multiSelected.length > 0 && (
+                      <span class="font-medium text-primary tabular-nums">已选 {multiSelected.length} 项</span>
+                    )}
+                  </div>
+                )}
+                <div
+                  class="space-y-2.5"
+                  role={isMultiple ? 'group' : 'radiogroup'}
+                  aria-label="选项"
+                >
+                  {question.options.map((opt, idx) => {
+                    const value = opt.id;
+                    const label = OPTION_KEYS[idx] ?? value;
+                    const isSelected = isMultiple ? multiSelected.includes(value) : selected === value;
+                    const answerList = Array.isArray(question.answer) ? question.answer : [question.answer];
+                    const isRight = Boolean(feedback && answerList.includes(value));
+                    const isWrong = Boolean(feedback && isSelected && !isRight);
 
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    disabled={Boolean(feedback)}
-                    onClick={() => {
-                      if (question.type === 'multiple') {
-                        setMultiSelected(prev =>
-                          prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value],
-                        );
-                      } else {
-                        setSelected(value);
-                      }
-                    }}
-                    class={`md-press flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left cursor-pointer disabled:cursor-default ${
-                      isRight
-                        ? 'border-success bg-success-container/60 text-on-success-container'
-                        : isWrong
-                          ? 'border-error bg-error-container/60 text-on-error-container'
-                          : isSelected
-                            ? 'border-primary bg-primary-container/60 text-on-primary-container'
-                            : 'border-outline-variant/70 bg-surface-low/50 text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    <span
-                      class={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
-                        isRight
-                          ? 'bg-success text-on-success'
-                          : isWrong
-                            ? 'bg-error text-on-error'
-                            : isSelected
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-surface-highest text-on-surface-variant'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                    <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto text-[15px]" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role={isMultiple ? 'checkbox' : 'radio'}
+                        aria-checked={isSelected}
+                        disabled={Boolean(feedback)}
+                        onClick={() => {
+                          if (isMultiple) {
+                            setMultiSelected(prev =>
+                              prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value],
+                            );
+                          } else {
+                            setSelected(value);
+                          }
+                        }}
+                        class={`md-press flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left cursor-pointer disabled:cursor-default ${
+                          isRight
+                            ? 'border-success bg-success-container/60 text-on-success-container'
+                            : isWrong
+                              ? 'border-error bg-error-container/60 text-on-error-container'
+                              : isSelected
+                                ? 'border-primary bg-primary-container/60 text-on-primary-container'
+                                : 'border-outline-variant/70 bg-surface-low/50 text-on-surface hover:bg-surface-container'
+                        }`}
+                      >
+                        <span
+                          class={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center text-[12px] font-semibold ${
+                            isMultiple ? 'rounded-md border-2' : 'rounded-full'
+                          } ${
+                            isRight
+                              ? `${isMultiple ? 'border-transparent ' : ''}bg-success text-on-success`
+                              : isWrong
+                                ? `${isMultiple ? 'border-transparent ' : ''}bg-error text-on-error`
+                                : isSelected
+                                  ? `${isMultiple ? 'border-transparent ' : ''}bg-primary text-on-primary`
+                                  : isMultiple
+                                    ? 'border-outline/60 bg-surface-lowest text-on-surface-variant'
+                                    : 'bg-surface-highest text-on-surface-variant'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                        <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto text-[15px]" />
+                        {isMultiple && (
+                          <span
+                            aria-hidden="true"
+                            class={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors ${
+                              isRight
+                                ? 'border-success bg-success text-on-success'
+                                : isWrong
+                                  ? 'border-error bg-error text-on-error'
+                                  : isSelected
+                                    ? 'border-primary bg-primary text-on-primary'
+                                    : 'border-outline-variant bg-surface-lowest text-transparent'
+                            }`}
+                          >
+                            {(isSelected || isRight) && <Icon name="check" size={13} />}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Fill Input */}
           {question.type === 'fill' && (

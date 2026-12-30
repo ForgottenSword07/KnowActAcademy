@@ -24,6 +24,7 @@ import {
   type AiExamItemProgress,
 } from '@/infra/ai-exam-grader';
 import { resolveModelTarget, useAiStatus } from '@/infra/ai-config';
+import { Icon } from '@/design-system/Icon';
 import { loadInk } from '@/infra/ink-store';
 import { loadQuestionContent, loadedQuestion } from '@/infra/question-content';
 import {
@@ -511,7 +512,7 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
           ) : (
             <>
               <div class="flex flex-wrap items-center gap-2">
-                <Chip tone="primary">
+                <Chip tone={question.type === 'multiple' ? 'warning' : 'primary'}>
                   {QUESTION_TYPE_LABELS[question.type] || '题目'}
                 </Chip>
                 <span class="font-mono text-[11px] text-on-surface-variant">{question.id}</span>
@@ -520,48 +521,85 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
                 <RichHtml html={question.stem} class="text-[16px] leading-relaxed" />
               </div>
 
-              {Array.isArray(question.options) && question.options.length > 0 && (
-                <div class="space-y-2.5">
-                  {question.options.map((opt: any, idx: number) => {
-                    const value = opt.id ?? opt.label ?? OPTION_KEYS[idx];
-                    const selected =
-                      question.type === 'multiple'
-                        ? Array.isArray(currentAns) && currentAns.includes(value)
-                        : currentAns === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => {
-                          if (question.type === 'multiple') {
-                            const prevArr = Array.isArray(currentAns) ? currentAns : [];
-                            const nextArr = prevArr.includes(value)
-                              ? prevArr.filter((v: string) => v !== value)
-                              : [...prevArr, value];
-                            patchExam(e => ({ ...e, answers: { ...e.answers, [question.id]: nextArr } }));
-                          } else {
-                            patchExam(e => ({ ...e, answers: { ...e.answers, [question.id]: value } }));
-                          }
-                        }}
-                        class={`md-press flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left cursor-pointer ${
-                          selected
-                            ? 'border-primary bg-primary-container/60 text-on-primary-container'
-                            : 'border-outline-variant/70 bg-surface-low/50 text-on-surface hover:bg-surface-container'
-                        }`}
-                      >
-                        <span
-                          class={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${
-                            selected ? 'bg-primary text-on-primary' : 'bg-surface-highest text-on-surface-variant'
-                          }`}
-                        >
-                          {OPTION_KEYS[idx] ?? value}
-                        </span>
-                        <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto text-[15px]" />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {Array.isArray(question.options) && question.options.length > 0 && (() => {
+                const isMultiple = question.type === 'multiple';
+                const selectedCount = Array.isArray(currentAns) ? currentAns.length : 0;
+                return (
+                  <div class="space-y-2.5">
+                    {isMultiple && (
+                      <div class="flex items-center justify-between gap-2 text-[12px] text-on-surface-variant">
+                        <span>多选题 · 可选择多个选项</span>
+                        {selectedCount > 0 && (
+                          <span class="font-medium text-primary tabular-nums">已选 {selectedCount} 项</span>
+                        )}
+                      </div>
+                    )}
+                    <div
+                      class="space-y-2.5"
+                      role={isMultiple ? 'group' : 'radiogroup'}
+                      aria-label="选项"
+                    >
+                      {question.options.map((opt: any, idx: number) => {
+                        const value = opt.id ?? opt.label ?? OPTION_KEYS[idx];
+                        const selected = isMultiple
+                          ? Array.isArray(currentAns) && currentAns.includes(value)
+                          : currentAns === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            role={isMultiple ? 'checkbox' : 'radio'}
+                            aria-checked={selected}
+                            onClick={() => {
+                              if (isMultiple) {
+                                const prevArr = Array.isArray(currentAns) ? currentAns : [];
+                                const nextArr = prevArr.includes(value)
+                                  ? prevArr.filter((v: string) => v !== value)
+                                  : [...prevArr, value];
+                                patchExam(e => ({ ...e, answers: { ...e.answers, [question.id]: nextArr } }));
+                              } else {
+                                patchExam(e => ({ ...e, answers: { ...e.answers, [question.id]: value } }));
+                              }
+                            }}
+                            class={`md-press flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left cursor-pointer ${
+                              selected
+                                ? 'border-primary bg-primary-container/60 text-on-primary-container'
+                                : 'border-outline-variant/70 bg-surface-low/50 text-on-surface hover:bg-surface-container'
+                            }`}
+                          >
+                            <span
+                              class={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center text-[12px] font-semibold ${
+                                isMultiple ? 'rounded-md border-2' : 'rounded-full'
+                              } ${
+                                selected
+                                  ? `${isMultiple ? 'border-transparent ' : ''}bg-primary text-on-primary`
+                                  : isMultiple
+                                    ? 'border-outline/60 bg-surface-lowest text-on-surface-variant'
+                                    : 'bg-surface-highest text-on-surface-variant'
+                              }`}
+                            >
+                              {OPTION_KEYS[idx] ?? value}
+                            </span>
+                            <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto text-[15px]" />
+                            {isMultiple && (
+                              <span
+                                aria-hidden="true"
+                                class={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors ${
+                                  selected
+                                    ? 'border-primary bg-primary text-on-primary'
+                                    : 'border-outline-variant bg-surface-lowest text-transparent'
+                                }`}
+                              >
+                                {selected && <Icon name="check" size={13} />}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {question.type === 'fill' && (
                 <input
