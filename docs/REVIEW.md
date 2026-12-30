@@ -3,6 +3,13 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-31 高等数学新增教材「同济第八版·上册」扩展包
+
+- **新教材扩展包（`data/packs/calculus-tongji8/`）**：将同济大学数学科学学院《高等数学》第八版上册与《高等数学习题全解指导（配第八版）上册》两份扫描件逐页整理为 `tmp/tongji8-source/`，以 `--extends calculus --textbook-id tongji8 --textbook-name "高等数学（同济第八版·上册）"` 导入为 `calculus` 科目的新教材。共 **888 道解答题**：教材例题 **310 道**（含教材解答）与各节习题、总习题 **578 道**（含官方习题全解），覆盖第 1—7 章、46 节与 7 个总习题（53 个节级知识节点），含 **71 张**教材/习题解答插图；答案均为官方来源（`answerOrigin: official`），原书印刷笔误已在解析/NOTE 或 `pack.json` notes 中说明。
+- **验证脚本适配**：`scripts/verify_site.py` 放宽基础科目清单校验，允许扩展课程包为 `calculus` 等主库科目追加教材/章节/题量，同时继续校验科目 ID/名称与合并后的精确计数。
+- **数据口径**：数学主库保持 8,425 条不变；课程包并入 2,475 题（普通化学 302 + 普通化学·101计划 97 + 区域国别 119 + 实验室安全 1069 + 同济高数 888），合并后站点题目索引 **10,900** 条，课程包插图共 **97 张**（新增 71 张）；站点 `_site/` 120 文件 / 10.65 MiB，外部资产 `assets/` 3,003 文件 / 909.89 MiB。同步更新 `README.md`、`README.en.md`、`AGENTS.md`、`docs/COURSE_PACKS.md`、`docs/FRONTEND_ARCHITECTURE.md` 与 `tests/test_course_packs.py`。
+- **验证**：`npm run check:bank`、`npm run typecheck`、`npm test` **255 / 255**（含全部课程包 KaTeX 严格校验）、`npm run test:python` **70 / 70**、`npm run build:split` 与 `npm run verify:split` 全部通过（10,900 题，课程包插图 97 张）。
+
 ## 2026-12-31 普通化学新增教材「普通化学·101计划」扩展包
 
 - **新教材扩展包（`data/packs/chemistry-gc101/`）**：将 `tmp/general-chemistry-source/` 的 97 道半成品习题（杨娟主编，高等教育出版社，2025，“101计划”核心教材，第 2—7 章课后习题）适配为 `tmp/chemistry-gc101-source/`：按新书 6 章重建 22 个知识节点并重映射全部 `kp_ids`（第 2 章原子结构、第 3 章分子结构与晶体结构、第 4 章物质状态、第 5 章化学热力学、第 6 章化学平衡、第 7 章化学动力学），再以 `--extends chemistry --textbook-id gc101 --textbook-name "普通化学·101计划"` 导入为 `chemistry` 科目的新教材（章节 ID 前缀 `gc101-`，与默认教材「普通化学原理」按教材独立切换）。97 题均为解答题，原书未附参考答案，参考答案与解析统一标注 `answerOrigin: ai`；含习题 3.4、5.2 两张教材插图。

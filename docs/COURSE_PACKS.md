@@ -3,18 +3,21 @@
 > 更新：2026-12-31 · 相关提交 `a19eb5f`、`f064e63`、`5375ea6`、`c916d8c`、`b1736fc`
 > 如需完整的 JSON Schema 示例（覆盖单选/多选/判断/填空/解答题）以及学习资料、期末真题、四六级与 R2 发布的完整扩充指南，请一并参阅 [题库与资料库扩充指南](CONTENT_EXPANSION.md)。
 
-课程包用来在**不改动数学主库**（`dist/data/bank.json`）的前提下增加新科目。构建时由 `scripts/course_packs.py` 把 `data/packs/*/pack.json` 合并进站点题库。目前有四个课程包（其中 `chemistry-gc101` 为 `chemistry` 科目的新教材扩展包）：
+课程包用来在**不改动数学主库**（`dist/data/bank.json`）的前提下增加新科目。构建时由 `scripts/course_packs.py` 把 `data/packs/*/pack.json` 合并进站点题库。目前有五个课程包（其中 `chemistry-gc101` 与 `calculus-tongji8` 分别为 `chemistry`、`calculus` 科目的新教材扩展包）：
 
 | 课程包 | 课程代码 | 来源记录 | 并入 | 排除（隔离） | 章节 / 知识节点 | 插图 |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
 | `chemistry`（普通化学） | 019165 | 328 | 302 | 26 | 13 章 / 41 个节点 | 9 |
 | `chemistry-gc101`（普通化学·101计划） | 019165 | 97 | 97 | 0 | 6 章 / 22 个节点 | 2 |
+| `calculus-tongji8`（高等数学·同济第八版上册） | TONGJI8 | 888 | 888 | 0 | 7 章 / 53 个节点 | 71 |
 | `regional-intercultural`（区域国别与跨文化沟通） | RIC | 119 | 119 | 0 | 6 个 Unit / 24 个节点 | 0 |
 | `lab-safety`（实验室安全与环保） | LSEP | 1069 | 1069 | 0 | 6 章 / 19 个节点 | 15 |
 
 普通化学默认教材《普通化学原理》302 题均为解答题，`answerOrigin` 为 `ai`（AI 参考推导，界面会标注），不是官方评分答案。来源说明见 `pack.json` 的 `notes` 字段。
 
 普通化学通过多教材扩展包 `chemistry-gc101` 新增《普通化学·101计划》（杨娟主编，高等教育出版社，2025）第 2—7 章课后习题 **97 题**，覆盖第 2 章原子结构、第 3 章分子结构与晶体结构、第 4 章物质状态、第 5 章化学热力学、第 6 章化学平衡与第 7 章化学动力学（6 章、22 个知识节点），含习题 3.4、5.2 两张教材插图；原书未附参考答案，参考答案与解析均为 AI 推导并标注 `answerOrigin: ai`，在普通化学科目内与默认教材「普通化学原理」按教材独立切换。
+
+高等数学通过多教材扩展包 `calculus-tongji8` 新增《高等数学》第八版上册（同济大学数学科学学院编）：收录第 1—7 章的教材例题 **310 道**与各节习题、总习题 **578 道**，共 **888 道解答题**，按原书 7 章、46 节与 7 个总习题整理为 **53 个节级知识节点**，含教材/习题解答插图 **71 张**。例题解答取自教材，习题答案与完整解答取自《高等数学习题全解指导（配第八版）上册》，均为官方来源（`answerOrigin: official`）；原书部分印刷笔误已在对应解析或 `pack.json` 的 `notes` 字段注明。该教材在高等数学科目内与默认教材「NEUMath」按教材独立切换。
 
 区域国别与跨文化沟通收录 Unit 1、2、3、5、6、9 答案键中的判断题（23）、选择题（60）与 Blind Box 案例分析（36），不含 Discussion Questions、Translation、Toolkit Reflection 与 Writing Task。原文件为答案键而非完整试卷，部分题干/选项依据答案键解释整理还原，具体口径见 `pack.json` 的 `notes` 字段。
 
@@ -39,7 +42,7 @@
 - 题干、答案、解析中的 Markdown 由 `scripts/rich_markdown.py` 统一转为安全 HTML，单行/多行 LaTeX 公式（`$...$`、`$$...$$`、`\(...\)`、`\[...\]`）原样保留给 KaTeX 渲染（公式内换行不会被 `<br>` 切碎）。
 
 > [!NOTE]
-> 课程包源目录不在仓库中（交接时放在被 `.gitignore` 忽略的 `tmp/`，区域国别与跨文化沟通源目录为 `tmp/regional-intercultural-source/`，实验室安全与环保源目录为 `tmp/lab-safety-source/`，普通化学·101计划扩展包源目录为 `tmp/chemistry-gc101-source/`）。仓库只保存导入结果 `data/packs/<id>/`。如需重新导入，请保留一份源目录，并核对 `meta.json` 中 `sha256` 与源文件一致。
+> 课程包源目录不在仓库中（交接时放在被 `.gitignore` 忽略的 `tmp/`，区域国别与跨文化沟通源目录为 `tmp/regional-intercultural-source/`，实验室安全与环保源目录为 `tmp/lab-safety-source/`，普通化学·101计划扩展包源目录为 `tmp/chemistry-gc101-source/`，高等数学·同济第八版上册扩展包源目录为 `tmp/tongji8-source/`）。仓库只保存导入结果 `data/packs/<id>/`。如需重新导入，请保留一份源目录，并核对 `meta.json` 中 `sha256` 与源文件一致。
 
 ## 2. 导入
 
@@ -68,7 +71,7 @@ python scripts/import_course_pack.py <source> --id chemistry --symbol C
 ## 4. 题量口径
 
 - 数学主库：8,425 条记录（README 与 [QUESTION_COUNTS.md](QUESTION_COUNTS.md) 只统计这部分，`scripts/count_questions.py --check` 也只核对主库）。
-- 合并后站点题目索引：8,425 + 302 + 97 + 119 + 1069 = **10,012** 条（`verify_site.py` 输出与新版前端学习概览显示此数）。
+- 合并后站点题目索引：8,425 + 302 + 97 + 119 + 1069 + 888 = **10,900** 条（`verify_site.py` 输出与新版前端学习概览显示此数；课程包插图共 97 张）。
 - 数学证据、难度初评、独立复算等报告只覆盖数学主库，不包含课程包。
 
 ## 5. 测试
@@ -100,7 +103,7 @@ python scripts/import_course_pack.py tmp/chemistry-gc101-source --id chemistry-g
   --extends chemistry --textbook-id gc101 --textbook-name "普通化学·101计划"
 ```
 
-- `pack.json` 会写入 `extendsSubjectId`、`textbook`（及可选 `defaultTextbookName`），并自动为章节 ID 添加 `<textbook-id>-` 前缀防冲突；`chemistry` 当前包含默认教材「普通化学原理」与扩展教材「普通化学·101计划」。
+- `pack.json` 会写入 `extendsSubjectId`、`textbook`（及可选 `defaultTextbookName`），并自动为章节 ID 添加 `<textbook-id>-` 前缀防冲突；`chemistry` 当前包含默认教材「普通化学原理」与扩展教材「普通化学·101计划」，`calculus` 当前包含默认教材「NEUMath」与扩展教材「高等数学（同济第八版·上册）」。
 - 构建期 `compose_bank()` 会为各科目补全默认教材条目（`calculus` / `linear` → `NEUMath`，`chemistry` → `普通化学原理`，其余科目如 `lab-safety`、`regional-intercultural` → `默认`），再并入新教材章节与题目（保留 `source.format: "pack"`，`dist/question-evidence.mjs` 自动跳过）。
 - 练习页使用四级 Hash 路由 `#/practice/:subjectId/:textbookId/:chapterId/:questionId`（纯树形浏览，仅对多教材科目显示教材切换条，单教材科目无感直通）；跨章节与跨教材自由组题已拆出为独立一级模块 `#/compose`（`src/features/compose/`），支持按教材独立全选或全选本科目全部教材。
 - 轻量进度备份（`zhixing.progress-backup.v1`）允许在同为 `pdf-*` 的托管题库扩展后继续恢复，只要备份引用的全部 `questionId` 在当前题库中存在即可。

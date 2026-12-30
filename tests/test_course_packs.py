@@ -52,7 +52,14 @@ class CoursePackTests(unittest.TestCase):
         ])
         calc = next(s for s in merged['subjects'] if s['id'] == 'calculus')
         linear = next(s for s in merged['subjects'] if s['id'] == 'linear')
-        self.assertEqual(calc['textbooks'], [{'id': 'default', 'name': 'NEUMath', 'school': 'neu', 'isDefault': True}])
+        self.assertEqual(calc['textbooks'], [
+            {'id': 'default', 'name': 'NEUMath', 'school': 'neu', 'isDefault': True},
+            {'id': 'tongji8', 'name': '高等数学（同济第八版·上册）'},
+        ])
+        tongji_questions = [q for q in merged['questions'] if q.get('textbookId') == 'tongji8']
+        self.assertGreater(len(tongji_questions), 0)
+        self.assertTrue(all(q['subjectId'] == 'calculus' for q in tongji_questions))
+        self.assertTrue(all(q['source']['format'] == 'pack' for q in tongji_questions))
         self.assertEqual(linear['textbooks'], [{'id': 'default', 'name': 'NEUMath', 'school': 'neu', 'isDefault': True}])
         for sid in ('lab-safety', 'regional-intercultural'):
             subj = next(s for s in merged['subjects'] if s['id'] == sid)

@@ -111,7 +111,12 @@ def verify(assets_root: Path | None = None):
     assert manifest['coursePacks'] == report['coursePacks'] == packs_summary
     assert manifest['questions'] == len(merged_bank['questions'])
     assert report['baseQuestions'] == original_manifest['questions'] == len(bank['questions'])
-    assert manifest['subjects'][:len(bank['subjects'])] == original_manifest['subjects']
+    for entry, original in zip(manifest['subjects'], original_manifest['subjects']):
+        assert entry['id'] == original['id'] and entry['name'] == original['name']
+        # Extension packs may add textbooks/chapters/questions to a base subject
+        # (e.g. calculus + tongji8); merged_bank checks below verify exact counts.
+        assert entry['chapters'] >= original['chapters']
+        assert entry['questions'] >= original['questions']
     assert [s['id'] for s in manifest['subjects']] == [s['id'] for s in merged_bank['subjects']]
     for entry, subject in zip(manifest['subjects'], merged_bank['subjects']):
         assert entry['name'] == subject['name']
