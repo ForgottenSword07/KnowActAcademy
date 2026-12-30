@@ -23,6 +23,14 @@ class KnowledgeTests(unittest.TestCase):
         cls.data = json.loads((ROOT / 'dist/data/knowledge.json').read_text())
         cls.registry = json.loads((ROOT / 'data/knowledge-sources.json').read_text())
 
+    def test_render_note_preserves_math_delimiters_and_backslashes(self):
+        html, _ = render_note(
+            '## 数学\n\n行内 $x_1+y_2$ 与 $a<b$。\n\n$$\n\\begin{aligned}\na&=b\\\\\nc&=d\n\\end{aligned}\n$$')
+        self.assertIn('$x_1+y_2$', html)
+        self.assertIn('$a&lt;b$', html)
+        self.assertIn('a&amp;=b\\\\\nc&amp;=d', html)
+        self.assertNotIn('<em>', html)
+
     def test_every_source_is_registered_and_unchanged(self):
         catalog = json.loads((ROOT / 'data/catalog.json').read_text())
         math_paths = {d['path'] for s in catalog['subjects'] for c in s['chapters'] for d in c['documents']}

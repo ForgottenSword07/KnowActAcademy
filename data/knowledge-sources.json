@@ -1,5 +1,5 @@
 {
-  "revision": "knowledge-aec668d99785619f",
+  "revision": "knowledge-8a2a3f62ff6c3cff",
   "sources": [
     {
       "id": "ks-ccafc8830605",
@@ -335,8 +335,8 @@
       "path": "question-bank/高等数学/整理版/高数总结.md",
       "name": "高数总结.md",
       "type": "md",
-      "bytes": 80745,
-      "sha256": "9b191aafa16051d15aae762c0e98503311f1dbd1b62fbc343b4f9a9d2526311b"
+      "bytes": 86666,
+      "sha256": "5b64f446111918c38d388cd72e3c0d54c7a154fc66738231125785390d470f85"
     },
     {
       "id": "ks-031e9d892973",
