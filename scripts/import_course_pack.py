@@ -49,30 +49,42 @@ def figures_to_html(figures, pack_id, source_assets, target_assets, asset_manife
     return ''.join(parts)
 
 
-def build_chapters(taxonomy):
+def build_chapters(taxonomy, chapter_prefix='', textbook_id=None):
+    def map_id(raw_id):
+        if not chapter_prefix or raw_id.startswith(chapter_prefix):
+            return raw_id
+        return f'{chapter_prefix}{raw_id}'
+
     nodes = taxonomy['nodes']
     by_id = {n['id']: n for n in nodes}
+    id_map = {n['id']: map_id(n['id']) for n in nodes}
     chapters = []
     children_map = {}
     for n in nodes:
         if n['level'] == 1:
-            chapters.append({
-                'id': n['id'],
+            ch = {
+                'id': id_map[n['id']],
                 'name': f"{n['chapter_ref']} {n['name']}" if n.get('chapter_ref') else n['name'],
                 'children': [],
-            })
+            }
+            if textbook_id:
+                ch['textbookId'] = textbook_id
+            chapters.append(ch)
         elif n.get('parent_id'):
-            children_map.setdefault(n['parent_id'], []).append({
-                'id': n['id'],
+            child = {
+                'id': id_map[n['id']],
                 'name': n['name'],
-            })
+            }
+            if textbook_id:
+                child['textbookId'] = textbook_id
+            children_map.setdefault(id_map.get(n['parent_id'], map_id(n['parent_id'])), []).append(child)
     valid_ids = set()
     for ch in chapters:
         ch['children'] = children_map.get(ch['id'], [])
         valid_ids.add(ch['id'])
         for child in ch['children']:
             valid_ids.add(child['id'])
-    return chapters, valid_ids, by_id
+    return chapters, valid_ids, by_id, id_map
 
 
 def grading_fields(rec, qtype, figures):
@@ -114,9 +126,24 @@ def grading_fields(rec, qtype, figures):
     return options, answers if qtype == 'multiple' else value
 
 
-def import_pack(source_dir, pack_id, symbol='C', include_quarantined=False):
+def import_pack(
+    source_dir,
+    pack_id,
+    symbol='C',
+    include_quarantined=False,
+    extends_subject_id=None,
+    textbook_id=None,
+    textbook_name=None,
+    school=None,
+    default_textbook_name=None,
+):
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', pack_id):
         raise ValueError('课程包 ID 只能包含小写字母、数字和连字符，且不能以连字符开头')
+    if extends_subject_id is not None:
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', extends_subject_id):
+            raise ValueError('extends_subject_id 只能包含小写字母、数字和连字符')
+        if not textbook_id or not re.fullmatch(r'[a-z0-9][a-z0-9-]*', textbook_id) or textbook_id == 'default':
+            raise ValueError('扩展已有科目时必须提供合法的 --textbook-id（且不能为 default）')
     packs = ROOT / 'data' / 'packs'
     target = packs / pack_id
     if target.is_symlink() or (target.exists() and not (target / 'pack.json').is_file()):
@@ -127,7 +154,18 @@ def import_pack(source_dir, pack_id, symbol='C', include_quarantined=False):
     with tempfile.TemporaryDirectory(dir=packs.parent, prefix='.import-') as temp:
         staged = Path(temp) / 'new-pack'
         staged.mkdir()
-        stats = _write_pack(Path(source_dir), pack_id, symbol, include_quarantined, staged)
+        stats = _write_pack(
+            Path(source_dir),
+            pack_id,
+            symbol,
+            include_quarantined,
+            staged,
+            extends_subject_id=extends_subject_id,
+            textbook_id=textbook_id,
+            textbook_name=textbook_name,
+            school=school,
+            default_textbook_name=default_textbook_name,
+        )
         previous = Path(temp) / 'previous-pack'
         if target.exists():
             target.rename(previous)
@@ -140,13 +178,30 @@ def import_pack(source_dir, pack_id, symbol='C', include_quarantined=False):
         return stats
 
 
-def _write_pack(source_dir, pack_id, symbol, include_quarantined, out_dir):
+def _write_pack(
+    source_dir,
+    pack_id,
+    symbol,
+    include_quarantined,
+    out_dir,
+    extends_subject_id=None,
+    textbook_id=None,
+    textbook_name=None,
+    school=None,
+    default_textbook_name=None,
+):
     meta = json.loads((source_dir / 'meta.json').read_text(encoding='utf-8'))
     taxonomy = json.loads((source_dir / 'taxonomy.json').read_text(encoding='utf-8'))
     raw_lines = (source_dir / 'questions.jsonl').read_text(encoding='utf-8').splitlines()
     records = [json.loads(line) for line in raw_lines if line.strip()]
 
-    chapters, valid_chapter_ids, node_map = build_chapters(taxonomy)
+    target_subject_id = extends_subject_id or pack_id
+    chapter_prefix = f'{textbook_id}-' if extends_subject_id else ''
+    chapters, valid_chapter_ids, node_map, id_map = build_chapters(
+        taxonomy,
+        chapter_prefix=chapter_prefix,
+        textbook_id=textbook_id if extends_subject_id else None,
+    )
     target_assets = out_dir / 'assets'
     asset_manifest = {}
     source_assets = source_dir / 'assets'
@@ -163,7 +218,7 @@ def _write_pack(source_dir, pack_id, symbol, include_quarantined, out_dir):
             skipped_quarantined += 1
             continue
         kp_ids = (rec.get('tags') or {}).get('kp_ids') or []
-        chapter_id = next((k for k in kp_ids if k in valid_chapter_ids), chapters[0]['id'])
+        chapter_id = next((id_map[k] for k in kp_ids if k in id_map and id_map[k] in valid_chapter_ids), chapters[0]['id'])
         qtype = TYPE_MAP.get(rec.get('type'), 'solution')
         stem_html = md_to_html(rec['stem']['md']) + figures(rec['stem'])
         options, answer = grading_fields(rec, qtype, figures)
@@ -182,8 +237,9 @@ def _write_pack(source_dir, pack_id, symbol, include_quarantined, out_dir):
         ]))
         questions.append({
             'id': rec['id'],
-            'subjectId': pack_id,
+            'subjectId': target_subject_id,
             'chapterId': chapter_id,
+            **({'textbookId': textbook_id} if extends_subject_id else {}),
             'type': qtype,
             'stem': stem_html,
             'options': options,
@@ -212,7 +268,7 @@ def _write_pack(source_dir, pack_id, symbol, include_quarantined, out_dir):
     if not questions:
         raise ValueError('没有可导入的题目，已保留原课程包')
     subject = {
-        'id': pack_id,
+        'id': target_subject_id,
         'name': meta['name'],
         'description': meta.get('description', ''),
         'symbol': symbol,
@@ -233,6 +289,17 @@ def _write_pack(source_dir, pack_id, symbol, include_quarantined, out_dir):
             'assets': len(asset_manifest),
         },
     }
+    if extends_subject_id:
+        tb = {
+            'id': textbook_id,
+            'name': (textbook_name or meta['name']).strip(),
+        }
+        if school:
+            tb['school'] = school.strip()
+        pack_data['extendsSubjectId'] = extends_subject_id
+        pack_data['textbook'] = tb
+        if default_textbook_name:
+            pack_data['defaultTextbookName'] = default_textbook_name.strip()
     validate_pack(pack_data, out_dir)
     payload = json.dumps(pack_data, ensure_ascii=False, indent=2) + '\n'
     (out_dir / 'pack.json').write_text(payload, encoding='utf-8')
@@ -242,11 +309,26 @@ def _write_pack(source_dir, pack_id, symbol, include_quarantined, out_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', help='Directory containing meta.json, taxonomy.json, questions.jsonl, assets/')
-    parser.add_argument('--id', required=True, help='Subject/pack id (e.g. chemistry)')
+    parser.add_argument('--id', required=True, help='Subject/pack id (e.g. chemistry or calculus-jnu)')
     parser.add_argument('--symbol', default='C', help='Short symbol shown in the course card')
     parser.add_argument('--include-quarantined', action='store_true', help='Include quarantined records as non-scorable')
+    parser.add_argument('--extends', dest='extends_subject_id', default=None, help='Existing subject id to extend as a new textbook')
+    parser.add_argument('--textbook-id', default=None, help='Textbook slug (required when --extends is set)')
+    parser.add_argument('--textbook-name', default=None, help='Textbook display name (defaults to meta.name)')
+    parser.add_argument('--school', default=None, help='Optional school slug (e.g. neu, jnu)')
+    parser.add_argument('--default-textbook-name', default=None, help='Optional display name for the base subject default textbook')
     args = parser.parse_args()
-    stats = import_pack(args.source, args.id, symbol=args.symbol, include_quarantined=args.include_quarantined)
+    stats = import_pack(
+        args.source,
+        args.id,
+        symbol=args.symbol,
+        include_quarantined=args.include_quarantined,
+        extends_subject_id=args.extends_subject_id,
+        textbook_id=args.textbook_id,
+        textbook_name=args.textbook_name,
+        school=args.school,
+        default_textbook_name=args.default_textbook_name,
+    )
     print(json.dumps(stats, ensure_ascii=False, indent=2))
 
 

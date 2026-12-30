@@ -2,11 +2,16 @@ import { useMemo, useState } from 'preact/hooks';
 import {
   dailyTarget,
   getBankIndex,
+  hasMultipleTextbooks,
   questionCounts,
+  resolveActiveTextbookId,
+  resolveSubjectTextbooks,
   stats,
   subjectSymbol,
   topLevelChapters,
 } from '@/domain/bank';
+import { buildPracticePath } from '@/domain/practice';
+import { getSchoolLabel } from '@/domain/schools';
 import { Button, Card, Chip, IconButton, LinearProgress, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import {
@@ -14,7 +19,7 @@ import {
   setAiSetupPromptDismissed,
   useAiStatus,
 } from '@/infra/ai-config';
-import { setActiveSubject, useAppState } from '@/state/store';
+import { setActiveSubject, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
 export default function DashboardPage({ query, navigate }: FeaturePageProps) {
@@ -46,7 +51,13 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const summary = useMemo(() => stats(state, Date.now(), bank), [state, bank]);
   const target = useMemo(() => dailyTarget(bank, state, Date.now(), summary.today), [bank, state, summary.today]);
-  const chapters = useMemo(() => topLevelChapters(activeSubject), [activeSubject]);
+  const activeTextbookId = useMemo(
+    () => resolveActiveTextbookId(activeSubject, state.studySettings?.textbooks, state.studySettings?.school),
+    [activeSubject, state.studySettings?.textbooks, state.studySettings?.school],
+  );
+  const activeTextbooks = useMemo(() => resolveSubjectTextbooks(activeSubject), [activeSubject]);
+  const multiTextbook = hasMultipleTextbooks(activeSubject);
+  const chapters = useMemo(() => topLevelChapters(activeSubject, activeTextbookId), [activeSubject, activeTextbookId]);
 
   const dateLabel = new Date().toLocaleDateString('zh-CN', {
     month: 'long',
@@ -64,7 +75,14 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
           <Button
             variant="filled"
             icon="play"
-            onClick={() => navigate(`#/practice?subject=${encodeURIComponent(activeSubject?.id || '')}`)}
+            onClick={() =>
+              navigate(
+                buildPracticePath({
+                  subjectId: activeSubject?.id || '',
+                  textbookId: multiTextbook ? activeTextbookId : undefined,
+                }),
+              )
+            }
           >
             开始刷题
           </Button>
@@ -180,7 +198,10 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
             const active = subject.id === activeSubject?.id;
             const list = bankIndex.subjectQuestions?.get(subject.id) ?? [];
             const count = questionCounts(list).total;
-            const chCount = topLevelChapters(subject).length;
+            const chCount = topLevelChapters(
+              subject,
+              resolveActiveTextbookId(subject, state.studySettings?.textbooks, state.studySettings?.school),
+            ).length;
             return (
               <button
                 key={subject.id}
@@ -219,12 +240,55 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
       {/* Chapter List */}
       {activeSubject && (
         <section>
-          <div class="mb-3 flex items-center justify-between gap-2">
-            <h2 class="text-[16px] font-semibold text-on-surface">
-              {activeSubject.name} <span class="font-normal text-on-surface-variant">· 章节入口</span>
-            </h2>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-[16px] font-semibold text-on-surface">
+                {activeSubject.name} <span class="font-normal text-on-surface-variant">· 章节入口</span>
+              </h2>
+              {multiTextbook && (
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="选择教材">
+                  {activeTextbooks.map(tb => {
+                    const tbActive = tb.id === activeTextbookId;
+                    return (
+                      <button
+                        key={tb.id}
+                        type="button"
+                        aria-pressed={tbActive}
+                        onClick={() => {
+                          updateStudyState(
+                            prev => ({
+                              ...prev,
+                              studySettings: {
+                                ...(prev.studySettings ?? {}),
+                                textbooks: {
+                                  ...(prev.studySettings?.textbooks ?? {}),
+                                  [activeSubject.id]: tb.id,
+                                },
+                              },
+                            }),
+                            { immediate: true },
+                          );
+                        }}
+                        class={`md-press inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium cursor-pointer ${
+                          tbActive
+                            ? 'border-primary bg-primary-container text-on-primary-container'
+                            : 'border-outline-variant/60 bg-surface-lowest text-on-surface-variant hover:bg-surface-container'
+                        }`}
+                      >
+                        <span>{tb.shortName || tb.name}</span>
+                        {tb.school && <span class="text-[10.5px] opacity-75">· {getSchoolLabel(tb.school)}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <a
-              href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}&order=random`}
+              href={buildPracticePath({
+                subjectId: activeSubject.id,
+                textbookId: multiTextbook ? activeTextbookId : undefined,
+                order: 'random',
+              })}
               class="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
             >
               随机抽题
@@ -237,7 +301,11 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
               return (
                 <a
                   key={chapter.id}
-                  href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}&chapter=${encodeURIComponent(chapter.id)}`}
+                  href={buildPracticePath({
+                    subjectId: activeSubject.id,
+                    textbookId: activeTextbookId,
+                    focusedChapterId: chapter.id,
+                  })}
                   class="md-press flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3.5 hover:bg-surface-container transition-colors"
                 >
                   <div class="min-w-0">

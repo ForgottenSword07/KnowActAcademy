@@ -167,28 +167,43 @@ export function normalizeBank(input, { allowEmpty = false, allowCatalog = false 
     if (!Array.isArray(s.chapters))
       throw new Error(`科目「${s.name ?? id}」缺少 chapters`);
     const chapters = [];
-    function flatten(items, parentId = null) {
+    function flatten(items, parentId = null, parentTextbookId = null) {
       for (const c of items) {
         const cid = requireText(c.id ?? c.chapter_id ?? c.key, "章节 ID");
         const key = `${id}:${cid}`;
         if (chapterKeys.has(key)) throw new Error(`章节 ID 重复：${cid}`);
         chapterKeys.add(key);
+        const textbookId = string(c.textbookId) || parentTextbookId || "";
         chapters.push({
           id: cid,
           name: requireText(c.name ?? c.chapter_name ?? c.title, "章节名称"),
           parentId: c.parentId ?? parentId,
+          ...(textbookId ? { textbookId } : {}),
           questionCount: c.questionCount,
           documentId: c.documentId,
         });
-        if (Array.isArray(c.children)) flatten(c.children, cid);
+        if (Array.isArray(c.children)) flatten(c.children, cid, textbookId || null);
       }
     }
     flatten(s.chapters);
+    const textbooks = Array.isArray(s.textbooks)
+      ? s.textbooks
+          .filter((tb) => tb && typeof tb === "object" && string(tb.id) && string(tb.name))
+          .map((tb) => ({
+            id: string(tb.id),
+            name: string(tb.name),
+            ...(string(tb.shortName) ? { shortName: string(tb.shortName) } : {}),
+            ...(string(tb.school) ? { school: string(tb.school) } : {}),
+            ...(string(tb.description) ? { description: string(tb.description) } : {}),
+            ...(tb.isDefault === true ? { isDefault: true } : {}),
+          }))
+      : [];
     return {
       id,
       name: requireText(s.name ?? s.subject_name, "科目名称"),
       description: string(s.description),
       ...(s.symbol ? { symbol: string(s.symbol) } : {}),
+      ...(textbooks.length ? { textbooks } : {}),
       chapters,
     };
   });
@@ -272,6 +287,7 @@ export function normalizeBank(input, { allowEmpty = false, allowCatalog = false 
       id,
       subjectId,
       chapterId,
+      ...(string(q.textbookId) ? { textbookId: string(q.textbookId) } : {}),
       type,
       stem,
       options,
@@ -608,12 +624,20 @@ export function stats(state, now = Date.now(), bank = null) {
 export function validateBackup(input, installedBank = null) {
   if (![BACKUP_FORMAT, "shijie.backup.v1", COMPACT_BACKUP_FORMAT, PROGRESS_BACKUP_FORMAT].includes(input?.format))
     throw new Error("这不是知行学习或 Local-NEUMathe 兼容备份文件");
-  if (input.format === PROGRESS_BACKUP_FORMAT && (!installedBank || installedBank.managedBundle === false ||
-      !installedBank.revision || input.bankRevision !== installedBank.revision))
+  const isProgressBackup = input.format === PROGRESS_BACKUP_FORMAT;
+  if (
+    isProgressBackup &&
+    (!installedBank ||
+      installedBank.managedBundle === false ||
+      typeof installedBank.revision !== "string" ||
+      !installedBank.revision.startsWith("pdf-") ||
+      typeof input.bankRevision !== "string" ||
+      !input.bankRevision.startsWith("pdf-"))
+  )
     throw new Error('进度备份与当前题库版本不一致，请使用对应版本题库或完整备份');
-  let bank = normalizeBank(input.format === PROGRESS_BACKUP_FORMAT ? installedBank
+  let bank = normalizeBank(isProgressBackup ? installedBank
     : input.format === COMPACT_BACKUP_FORMAT ? expandBank(input.bank) : input.bank, {
-      allowEmpty: true, allowCatalog: input.format === PROGRESS_BACKUP_FORMAT && !!installedBank?.contentCatalog });
+      allowEmpty: true, allowCatalog: isProgressBackup && !!installedBank?.contentCatalog });
   if (installedBank?.questions.length && installedBank.managedBundle !== false &&
       installedBank.revision?.startsWith('pdf-') && bank.managedBundle !== false &&
       bank.revision?.startsWith('pdf-') && bank.revision !== installedBank.revision)
@@ -645,7 +669,11 @@ export function validateBackup(input, installedBank = null) {
     data.favorites.some((id) => !ids.has(id)) ||
     Object.entries(data.mistakes).some(([id, value]) => !ids.has(id) || !record(value))
   )
-    throw new Error("备份中的题目关联或答题记录不完整");
+    throw new Error(
+      isProgressBackup && input.bankRevision !== installedBank.revision
+        ? "进度备份与当前题库版本不一致，请使用对应版本题库或完整备份"
+        : "备份中的题目关联或答题记录不完整",
+    );
   if (
     data.exams.some(
       (e) =>

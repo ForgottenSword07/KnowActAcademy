@@ -45,6 +45,15 @@ class CoursePackTests(unittest.TestCase):
         self.assertEqual(len(merged['subjects']), base_subjects + len(summary))
         chem = next(s for s in merged['subjects'] if s['id'] == 'chemistry')
         self.assertEqual(chem['symbol'], 'C')
+        self.assertEqual(chem['textbooks'], [{'id': 'default', 'name': '普通化学原理', 'isDefault': True}])
+        calc = next(s for s in merged['subjects'] if s['id'] == 'calculus')
+        linear = next(s for s in merged['subjects'] if s['id'] == 'linear')
+        self.assertEqual(calc['textbooks'], [{'id': 'default', 'name': 'NEUMath', 'school': 'neu', 'isDefault': True}])
+        self.assertEqual(linear['textbooks'], [{'id': 'default', 'name': 'NEUMath', 'school': 'neu', 'isDefault': True}])
+        for sid in ('lab-safety', 'regional-intercultural'):
+            subj = next(s for s in merged['subjects'] if s['id'] == sid)
+            self.assertEqual(subj['textbooks'], [{'id': 'default', 'name': '默认', 'isDefault': True}])
+        self.assertNotIn('textbooks', next(s for s in base_bank['subjects'] if s['id'] == 'calculus'))
         chem_questions = [q for q in merged['questions'] if q['subjectId'] == 'chemistry']
         self.assertEqual(len(chem_questions), 302)
         self.assertTrue(all(q['type'] == 'solution' for q in chem_questions))
@@ -111,6 +120,108 @@ class CoursePackTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '答案与选项不匹配'):
                 import_course_pack.import_pack(source, 'demo')
             self.assertEqual(load_packs(tmp)[0][0]['questions'], questions)
+
+    def test_extension_pack_extends_existing_math_subject_without_mutating_base(self):
+        base_bank = json.loads((ROOT / 'dist/data/bank.json').read_text(encoding='utf-8'))
+        base_calc = next(s for s in base_bank['subjects'] if s['id'] == 'calculus')
+        base_chapter_count = len(base_calc['chapters'])
+        base_q_count = len(base_bank['questions'])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(import_course_pack, 'ROOT', Path(tmp)):
+            source = make_source(tmp)
+            (source / 'meta.json').write_text(json.dumps({'name': '微积分（暨大版）'}))
+            (source / 'taxonomy.json').write_text(json.dumps({
+                'nodes': [
+                    {'id': 'ch1', 'level': 1, 'name': '函数与极限'},
+                    {'id': 'ch1-1', 'level': 2, 'parent_id': 'ch1', 'name': '映射与函数'},
+                ],
+            }))
+            (source / 'questions.jsonl').write_text(json.dumps({
+                'id': 'jnu-calc-1',
+                'type': 'solve',
+                'stem': {'md': '求极限'},
+                'answer': {'md': '1'},
+                'solution': {'md': '代入计算'},
+                'tags': {'kp_ids': ['ch1-1']},
+            }))
+            import_course_pack.import_pack(
+                source,
+                'calculus-jnu',
+                symbol='∫',
+                extends_subject_id='calculus',
+                textbook_id='jnu',
+                textbook_name='微积分（暨大版）',
+                school='jnu',
+                default_textbook_name='高等数学（默认版）',
+            )
+            merged, summary = compose_bank(base_bank, tmp)
+            # Base bank must remain untouched
+            self.assertEqual(len(base_bank['questions']), base_q_count)
+            self.assertEqual(len(base_calc['chapters']), base_chapter_count)
+            self.assertNotIn('textbooks', base_calc)
+
+            calc = next(s for s in merged['subjects'] if s['id'] == 'calculus')
+            self.assertEqual([tb['id'] for tb in calc['textbooks']], ['default', 'jnu'])
+            self.assertEqual(calc['textbooks'][0]['name'], '高等数学（默认版）')
+            self.assertEqual(calc['textbooks'][1]['school'], 'jnu')
+            self.assertEqual(len(calc['chapters']), base_chapter_count + 1)
+            self.assertEqual(calc['chapters'][0]['textbookId'], 'default')
+            self.assertEqual(calc['chapters'][-1]['id'], 'jnu-ch1')
+            self.assertEqual(calc['chapters'][-1]['textbookId'], 'jnu')
+
+            added = next(q for q in merged['questions'] if q['id'] == 'jnu-calc-1')
+            self.assertEqual(added['subjectId'], 'calculus')
+            self.assertEqual(added['textbookId'], 'jnu')
+            self.assertEqual(added['chapterId'], 'jnu-ch1-1')
+            self.assertEqual(added['source']['format'], 'pack')
+            self.assertEqual(summary[0]['extendsSubjectId'], 'calculus')
+            self.assertEqual(summary[0]['textbookId'], 'jnu')
+
+            # Duplicate textbook ID is rejected
+            with self.assertRaisesRegex(ValueError, '教材 ID 冲突'):
+                import_course_pack.import_pack(
+                    source,
+                    'calculus-jnu-dup',
+                    extends_subject_id='calculus',
+                    textbook_id='jnu',
+                    textbook_name='重复教材',
+                )
+                compose_bank(base_bank, tmp)
+
+    def test_extension_pack_extends_standalone_chemistry_pack(self):
+        base_bank = json.loads((ROOT / 'dist/data/bank.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(import_course_pack, 'ROOT', Path(tmp)):
+            chem_src = make_source(tmp)
+            (chem_src / 'meta.json').write_text(json.dumps({'name': '普通化学'}))
+            (chem_src / 'questions.jsonl').write_text(json.dumps({
+                'id': 'chem-base-1', 'type': 'solve', 'stem': {'md': 'Base'},
+                'answer': {'md': 'A'}, 'solution': {'md': 'S'},
+            }))
+            import_course_pack.import_pack(chem_src, 'chemistry', symbol='C')
+
+            ext_src = Path(tmp) / 'ext-source'
+            ext_src.mkdir()
+            (ext_src / 'meta.json').write_text(json.dumps({'name': '普通化学（第二版）'}))
+            (ext_src / 'taxonomy.json').write_text(json.dumps({
+                'nodes': [{'id': 'chapter', 'level': 1, 'name': '化学热力学'}],
+            }))
+            (ext_src / 'questions.jsonl').write_text(json.dumps({
+                'id': 'chem-alt-1', 'type': 'solve', 'stem': {'md': 'Alt'},
+                'answer': {'md': 'B'}, 'solution': {'md': 'S2'},
+            }))
+            import_course_pack.import_pack(
+                ext_src,
+                'chemistry-alt',
+                symbol='C',
+                extends_subject_id='chemistry',
+                textbook_id='alt',
+                textbook_name='普通化学（第二版）',
+                school='jnu',
+            )
+            merged, _ = compose_bank(base_bank, tmp)
+            chem = next(s for s in merged['subjects'] if s['id'] == 'chemistry')
+            self.assertEqual([tb['id'] for tb in chem['textbooks']], ['default', 'alt'])
+            self.assertEqual(len(chem['chapters']), 2)
+            self.assertEqual(len([q for q in merged['questions'] if q['subjectId'] == 'chemistry']), 2)
 
 
 if __name__ == '__main__':

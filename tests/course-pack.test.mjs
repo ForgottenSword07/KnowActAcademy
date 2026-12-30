@@ -99,3 +99,42 @@ test('feedbackHTML labels AI-origin reference derivations transparently', async 
   assert.match(html, /AI 参考推导/);
   assert.match(html, /AI 参考答案/);
 });
+
+test('normalizeBank preserves subject textbooks and chapter/question textbookId', () => {
+  const raw = {
+    subjects: [
+      {
+        id: 'calculus',
+        name: '高等数学',
+        textbooks: [
+          { id: 'default', name: '默认版', isDefault: true },
+          { id: 'jnu', name: '微积分（暨大版）', school: 'jnu' },
+        ],
+        chapters: [
+          { id: 'c1', name: '第1章', textbookId: 'default' },
+          { id: 'jnu-c1', name: '第1章 函数', textbookId: 'jnu', children: [{ id: 'jnu-c1-1', name: '1.1 映射' }] },
+        ],
+      },
+    ],
+    questions: [
+      {
+        id: 'q1',
+        subjectId: 'calculus',
+        chapterId: 'jnu-c1-1',
+        textbookId: 'jnu',
+        type: 'solution',
+        stem: '<p>求极限</p>',
+        options: [],
+        answer: '<p>1</p>',
+        analysis: '<p>代入</p>',
+        source: { format: 'pack' },
+      },
+    ],
+    revision: 'pdf-1111222233334444',
+  };
+  const bank = normalizeBank(raw);
+  assert.deepEqual(bank.subjects[0].textbooks, raw.subjects[0].textbooks);
+  const child = bank.subjects[0].chapters.find(c => c.id === 'jnu-c1-1');
+  assert.equal(child.textbookId, 'jnu');
+  assert.equal(bank.questions[0].textbookId, 'jnu');
+});

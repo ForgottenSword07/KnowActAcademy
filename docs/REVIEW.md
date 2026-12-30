@@ -3,6 +3,23 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-30 习题多教材扩展管线、四级路由与进度恢复前向兼容
+
+在不改动 `dist/data/bank.json` 且不破坏数学证据映射（`dist/question-evidence.mjs`）的前提下，统一打通数学与化学（及未来任意学科）的多教材扩展与 `/科目/教材/章节/题目` 四级交互路径：
+
+- **构建期扩展包与默认教材命名（`scripts/course_packs.py`、`scripts/import_course_pack.py`、`scripts/pack_questions.py`）**：
+  - 支持 `extendsSubjectId` + `textbook`（CLI：`--extends`、`--textbook-id`、`--textbook-name`、`--school`、`--default-textbook-name`），自动为扩展包章节 ID 加 `<textbook-id>-` 前缀防冲突，保留题目 `source.format: "pack"`，`compose_bank()` 深拷贝科目避免修改 `base_bank`。
+  - 自动补齐默认教材名称：`calculus` / `linear` → `NEUMath`（`school: "neu"`）、`chemistry` → `普通化学原理`，`lab-safety` / `regional-intercultural` 及其余科目 → `默认`。
+  - `pack_questions.py` catalog 精简字段补传 `textbookId`。
+- **模型透传与进度恢复前向兼容（`dist/core.mjs`、`dist/preferences.mjs`）**：
+  - `normalizeBank` 透传 `subject.textbooks` 及章节/题目 `textbookId`；`normalizeStudySettings` 透传 `textbooks` 偏好映射（为空时省略以保持既有严格断言兼容）。
+  - 放宽 `validateBackup` 对 `zhixing.progress-backup.v1` 的 `bankRevision` 严格相等锁：同为 `pdf-*` 托管题库扩展后，只要备份引用的全部 `questionId` 在当前题库中存在即可恢复。
+- **四级路由与 UI（`src/domain/bank.ts`、`src/domain/practice.ts`、`src/features/practice/`、`dashboard/`、`exams/`）**：
+  - 新增 `resolveSubjectTextbooks`、`hasMultipleTextbooks`、`resolveActiveTextbookId`、`chaptersForTextbook`、`questionTextbookId` 与 `topLevelChapters(subject, textbookId?)`；`parsePracticeRoute` / `buildPracticePath` 支持 `#/practice/:subjectId/:textbookId/:chapterId/:questionId`，完全兼容 `?subject=&chapter=`、`?session=1` 与 `?ids=...`。
+  - 新增 `PracticeBreadcrumb`（四级面包屑始终展示当前教材名）；教材切换条仅在多教材科目显现（单教材科目无感直通）；支持单章下钻与单题直达 URL（切题同步更新 Hash）；同步适配学习概览与模拟考试页。
+- **文档与技能同步**：更新 `docs/COURSE_PACKS.md`、`docs/CONTENT_EXPANSION.md` 及 `.agents/skills/knowact-ingest-questions/`、`knowact-content-router/`。
+- **验证**：`npm run typecheck` 通过、`npm test` **255 / 255**（含新增 `tests/textbook-routing.test.mjs` 与扩展包/前向恢复用例）、`.venv/bin/python -m unittest discover -s tests -p "test_*.py"` **70 / 70**、`vite build` + `build_static.py --split-assets assets` + `verify_site.py --assets-root assets` 静态校验通过（9,915 道题：主库 8,425 + 课程包 1,490）。
+
 ## 2026-12-30 全项目多行/块级公式支持与渲染管线统一
 
 在保持 `dist/data/bank.json` 与 `bank.revision` 严格不可变的前提下，分 5 个阶段完成全站多行/块级公式（`$$...$$`、`\[...\]`）架构统一与体验升级：

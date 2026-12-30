@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { Suspense, lazy } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getBankIndex, judge, recordAttempt } from '@/domain/bank';
@@ -52,6 +53,8 @@ interface PracticeSessionViewProps {
   state: any;
   session: PracticeSession;
   canSwapBatch: boolean;
+  breadcrumb?: ComponentChildren;
+  onQuestionChange?: (questionId: string) => void;
   onUpdateSession: (updater: (prev: PracticeSession) => PracticeSession, immediate?: boolean) => void;
   onSwapBatch: () => void;
   onExitToHub: () => void;
@@ -63,6 +66,8 @@ export default function PracticeSessionView({
   state,
   session,
   canSwapBatch,
+  breadcrumb,
+  onQuestionChange,
   onUpdateSession,
   onSwapBatch,
   onExitToHub,
@@ -222,16 +227,19 @@ export default function PracticeSessionView({
   const jumpToIndex = (nextIdx: number) => {
     if (nextIdx < 0 || nextIdx >= session.questionIds.length) return;
     setSessionDone(false);
+    const nextId = session.questionIds[nextIdx];
     onUpdateSession(prev => ({
       ...prev,
       index: nextIdx,
     }));
+    if (nextId) onQuestionChange?.(nextId);
   };
 
   const goNext = () => {
     const isGradedBoolean = Boolean(feedback && typeof feedback.correct === 'boolean');
     const draft = captureCurrentDraft();
     const isLast = sessionIdx + 1 >= session.questionIds.length;
+    const nextId = !isLast ? session.questionIds[sessionIdx + 1] : undefined;
 
     onUpdateSession(
       prev => {
@@ -249,6 +257,8 @@ export default function PracticeSessionView({
 
     if (isLast) {
       setSessionDone(true);
+    } else if (nextId) {
+      onQuestionChange?.(nextId);
     }
   };
 
@@ -471,6 +481,7 @@ export default function PracticeSessionView({
 
   return (
     <div class="space-y-5 md-enter">
+      {breadcrumb}
       <PageHeader
         title="刷题练习"
         subtitle={headerSubtitle}

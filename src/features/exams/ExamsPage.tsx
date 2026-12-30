@@ -3,9 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   finishExam,
   getBankIndex,
+  hasMultipleTextbooks,
+  resolveActiveTextbookId,
+  resolveSubjectTextbooks,
   shuffle,
   topLevelChapters,
 } from '@/domain/bank';
+import { getSchoolLabel } from '@/domain/schools';
 import {
   chapterPoolCounts,
   createAiExam,
@@ -133,7 +137,13 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
     () => bank.subjects?.find((s: any) => s.id === subjectId) ?? bank.subjects?.[0],
     [bank.subjects, subjectId],
   );
-  const chapters = useMemo(() => topLevelChapters(subject), [subject]);
+  const activeTextbookId = useMemo(
+    () => resolveActiveTextbookId(subject, state.studySettings?.textbooks, state.studySettings?.school),
+    [subject, state.studySettings?.textbooks, state.studySettings?.school],
+  );
+  const textbooks = useMemo(() => resolveSubjectTextbooks(subject), [subject]);
+  const multiTextbook = hasMultipleTextbooks(subject);
+  const chapters = useMemo(() => topLevelChapters(subject, activeTextbookId), [subject, activeTextbookId]);
 
   const chapterCounts = useMemo(
     () =>
@@ -1192,6 +1202,45 @@ export default function ExamsPage({ navigate }: FeaturePageProps) {
         </div>
 
         <div class="space-y-2">
+          {multiTextbook && (
+            <div class="flex flex-wrap items-center gap-2 pb-1" role="group" aria-label="选择教材">
+              <span class="text-[12.5px] text-on-surface-variant">教材：</span>
+              {textbooks.map(tb => {
+                const tbActive = tb.id === activeTextbookId;
+                return (
+                  <button
+                    key={tb.id}
+                    type="button"
+                    aria-pressed={tbActive}
+                    onClick={() => {
+                      updateStudyState(
+                        prev => ({
+                          ...prev,
+                          studySettings: {
+                            ...(prev.studySettings ?? {}),
+                            textbooks: {
+                              ...(prev.studySettings?.textbooks ?? {}),
+                              [subject.id]: tb.id,
+                            },
+                          },
+                        }),
+                        { immediate: true },
+                      );
+                      setSelectedChapters([]);
+                    }}
+                    class={`md-press inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-medium cursor-pointer ${
+                      tbActive
+                        ? 'border-primary bg-primary-container text-on-primary-container'
+                        : 'border-outline-variant/60 bg-surface-low text-on-surface-variant hover:bg-surface-container'
+                    }`}
+                  >
+                    <span>{tb.shortName || tb.name}</span>
+                    {tb.school && <span class="text-[10.5px] opacity-75">· {getSchoolLabel(tb.school)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div class="text-[13px] text-on-surface-variant">
             限定章节（不选则覆盖全科目，已选 {selectedChapters.length} 章）
           </div>

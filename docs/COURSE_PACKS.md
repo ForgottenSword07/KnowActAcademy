@@ -59,8 +59,8 @@ python scripts/import_course_pack.py <source> --id chemistry --symbol C
 - 课程包插图复制到 `_site/course-pack-assets/<id>/`，`verify_site.py` 逐张校验 SHA-256 与图片可解码。
 - 离线清单（`scripts/offline_manifest.py`）包含课程包插图。
 
-> [!WARNING]
-> 修改或重新导入任何课程包都会改变站点题库的 `revision`。轻量进度备份需要同版本内置题库，发布前应在 README 或更新说明中提醒用户先导出完整备份。
+> [!NOTE]
+> 修改或重新导入任何课程包都会改变站点题库的 `revision`。`zhixing.progress-backup.v1` 轻量进度备份与云同步已支持在同为 `pdf-*` 的托管题库扩展后前向兼容恢复（只要不移除已有 `questionId` 且引用题目在当前题库中全部存在）。
 
 ## 4. 题量口径
 
@@ -88,7 +88,22 @@ npm run build:split && npm run verify:split
 
 本地单体预览可使用 `npm run build:next && npm run dev`。
 
-## 6. 新增一门课程的步骤
+## 7. 扩展已有科目（多教材切换）
+
+如需为**已有科目**（如数学主库 `calculus`/`linear` 或现有课程包 `chemistry`）新增另一本教材，而**不改动 `dist/data/bank.json`** 且**不破坏数学证据映射**，可在导入时使用扩展包参数：
+
+```sh
+python scripts/import_course_pack.py <source> --id calculus-jnu \
+  --extends calculus --textbook-id jnu --textbook-name "微积分（暨大版）" \
+  --school jnu --default-textbook-name "高等数学（默认版）"
+```
+
+- `pack.json` 会写入 `extendsSubjectId`、`textbook`（及可选 `defaultTextbookName`），并自动为章节 ID 添加 `<textbook-id>-` 前缀防冲突。
+- 构建期 `compose_bank()` 会为各科目补全默认教材条目（`calculus` / `linear` → `NEUMath`，`chemistry` → `普通化学原理`，其余科目如 `lab-safety`、`regional-intercultural` → `默认`），再并入新教材章节与题目（保留 `source.format: "pack"`，`dist/question-evidence.mjs` 自动跳过）。
+- 练习页使用四级 Hash 路由 `#/practice/:subjectId/:textbookId/:chapterId/:questionId`，仅对多教材科目显示教材切换条；单教材科目无感直通。
+- 轻量进度备份（`zhixing.progress-backup.v1`）允许在同为 `pdf-*` 的托管题库扩展后继续恢复，只要备份引用的全部 `questionId` 在当前题库中存在即可。
+
+## 8. 新增一门课程的步骤
 
 1. 准备源目录（第 1 节格式，完整 JSON 示例见 [CONTENT_EXPANSION.md](CONTENT_EXPANSION.md#1-新增学科题库课程包管线推荐主力路径)），确认图片都在 `assets/`。
 2. 运行导入命令，检查输出统计与 `data/packs/<id>/pack.json`。

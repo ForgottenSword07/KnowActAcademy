@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
+  chaptersForTextbook,
   getAttemptIndex,
   getBankIndex,
+  hasMultipleTextbooks,
   highlightedText,
   isScorable,
   questionCounts,
   questionExcerpt,
+  resolveSubjectTextbooks,
   subjectSymbol,
   topLevelChapters,
 } from '@/domain/bank';
+import { getSchoolLabel } from '@/domain/schools';
 import {
   PRACTICE_BATCH_PRESETS,
   PRACTICE_PAGE_SIZE,
   QUESTION_TYPE_LABELS,
   buildPracticeHubHash,
+  buildPracticePath,
   buildPracticeSession,
   chapterSelectionState,
   resolvePracticePool,
@@ -43,7 +48,8 @@ import {
   questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import { setActiveSubject, showToast, toggleQuestionFavorite } from '@/state/store';
+import { setActiveSubject, showToast, toggleQuestionFavorite, updateStudyState } from '@/state/store';
+import { PracticeBreadcrumb } from './PracticeBreadcrumb';
 import { RichHtml } from './RichHtml';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
@@ -115,8 +121,24 @@ export default function PracticeHubView({
     () => bank.subjects?.find((s: any) => s.id === parsedQuery.subjectId) ?? bank.subjects?.[0],
     [bank.subjects, parsedQuery.subjectId],
   );
-  const allChapters = useMemo<any[]>(() => subject?.chapters ?? [], [subject]);
-  const topChapters = useMemo(() => topLevelChapters(subject), [subject]);
+  const textbooks = useMemo(() => resolveSubjectTextbooks(subject), [subject]);
+  const multiTextbook = hasMultipleTextbooks(subject);
+  const activeTextbookId = parsedQuery.textbookId;
+  const focusedChapter = useMemo(
+    () =>
+      parsedQuery.focusedChapterId
+        ? (subject?.chapters ?? []).find((c: any) => c.id === parsedQuery.focusedChapterId) ?? null
+        : null,
+    [subject?.chapters, parsedQuery.focusedChapterId],
+  );
+  const allChapters = useMemo<any[]>(
+    () => chaptersForTextbook(subject, activeTextbookId),
+    [subject, activeTextbookId],
+  );
+  const topChapters = useMemo(
+    () => topLevelChapters(subject, activeTextbookId),
+    [subject, activeTextbookId],
+  );
   const chapterCols = useResponsiveColumns();
   const topChapterColumns = useMemo(() => {
     const cols: Array<Array<{ ch: any; idx: number }>> = Array.from(
@@ -220,6 +242,8 @@ export default function PracticeHubView({
   const updateHubQuery = (
     patch: Partial<{
       subjectId: string;
+      textbookId: string;
+      focusedChapterId: string;
       chapterIds: string[];
       count: number;
       order: PracticeOrder;
@@ -231,10 +255,26 @@ export default function PracticeHubView({
     }>,
   ) => {
     const nextSubjectId = patch.subjectId ?? subject?.id ?? '';
+    const isSubjectSwitch = Boolean(patch.subjectId && patch.subjectId !== subject?.id);
+    const nextTextbookId = isSubjectSwitch
+      ? patch.textbookId
+      : patch.textbookId ?? activeTextbookId;
+    const nextFocusedChapterId =
+      patch.focusedChapterId !== undefined
+        ? patch.focusedChapterId
+        : isSubjectSwitch || (patch.textbookId && patch.textbookId !== activeTextbookId)
+          ? ''
+          : parsedQuery.focusedChapterId;
     const nextHash = buildPracticeHubHash({
       subjectId: nextSubjectId,
+      ...(nextTextbookId && (multiTextbook || nextFocusedChapterId || patch.textbookId)
+        ? { textbookId: nextTextbookId }
+        : {}),
+      ...(nextFocusedChapterId ? { focusedChapterId: nextFocusedChapterId } : {}),
       chapterIds: patch.chapterIds ?? parsedQuery.chapterIds,
-      allTopChapterIds: patch.subjectId && patch.subjectId !== subject?.id ? undefined : topChapterIds,
+      allTopChapterIds: isSubjectSwitch || (patch.textbookId && patch.textbookId !== activeTextbookId)
+        ? undefined
+        : topChapterIds,
       count: patch.count ?? parsedQuery.count,
       order: patch.order ?? parsedQuery.order,
       view: patch.view ?? parsedQuery.view,
@@ -386,15 +426,14 @@ export default function PracticeHubView({
   };
 
   const handleStartSingle = (q: any) => {
-    const chapterName = bankIndex.chapters.get(q.subjectId)?.get(q.chapterId)?.name || '';
-    const session = buildPracticeSession([q.id], {
-      order: 'sequential',
-      batchSize: 0,
-      mode: 'explicit',
-      scope: buildCurrentScopeMeta(),
-      title: q.sourceLabel || `${subject?.name || ''}${chapterName ? ` · ${chapterName}` : ''}`,
-    });
-    if (session) onStartSession(session);
+    navigate(
+      buildPracticePath({
+        subjectId: q.subjectId || subject?.id || '',
+        textbookId: activeTextbookId,
+        focusedChapterId: q.chapterId,
+        focusedQuestionId: q.id,
+      }),
+    );
   };
 
   const handleStartChapter = (chapterId: string, chapterName: string) => {
@@ -439,6 +478,14 @@ export default function PracticeHubView({
 
   return (
     <div class="space-y-6 md-enter">
+      {(multiTextbook || focusedChapter) && (
+        <PracticeBreadcrumb
+          subject={subject}
+          textbookId={activeTextbookId}
+          focusedChapter={focusedChapter}
+          navigate={navigate}
+        />
+      )}
       <PageHeader
         title="刷题练习"
         actions={
@@ -503,6 +550,8 @@ export default function PracticeHubView({
                     setExpandedChapters([]);
                     updateHubQuery({
                       subjectId: s.id,
+                      textbookId: '',
+                      focusedChapterId: '',
                       chapterIds: [],
                       page: 1,
                     });
@@ -527,6 +576,94 @@ export default function PracticeHubView({
               );
             })}
           </div>
+
+          {/* Textbook Switcher (only shown when subject has >1 textbook) */}
+          {multiTextbook && (
+            <div class="flex flex-wrap items-center gap-2 pt-0.5" role="group" aria-label="选择教材">
+              <span class="text-[12px] font-medium text-on-surface-variant">教材</span>
+              {textbooks.map(tb => {
+                const tbActive = tb.id === activeTextbookId;
+                const tbChapters = chaptersForTextbook(subject, tb.id);
+                const tbChapterSet = new Set(tbChapters.map(c => c.id));
+                const tbCount = (bankIndex.subjectQuestions?.get(subject?.id) ?? []).filter(
+                  (q: any) => q.textbookId === tb.id || (!q.textbookId && tbChapterSet.has(q.chapterId)),
+                ).length;
+                return (
+                  <button
+                    key={tb.id}
+                    type="button"
+                    aria-pressed={tbActive}
+                    onClick={() => {
+                      updateStudyState(
+                        prev => ({
+                          ...prev,
+                          studySettings: {
+                            ...(prev.studySettings ?? {}),
+                            textbooks: {
+                              ...(prev.studySettings?.textbooks ?? {}),
+                              [subject.id]: tb.id,
+                            },
+                          },
+                        }),
+                        { immediate: true },
+                      );
+                      setExpandedChapters([]);
+                      navigate(buildPracticePath({ subjectId: subject.id, textbookId: tb.id }));
+                    }}
+                    class={`md-press inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-medium cursor-pointer ${
+                      tbActive
+                        ? 'border-secondary bg-secondary-container text-on-secondary-container'
+                        : 'border-outline-variant/60 bg-surface-lowest text-on-surface-variant hover:bg-surface-container'
+                    }`}
+                  >
+                    <span>{tb.name}</span>
+                    {tb.school && (
+                      <span class="rounded bg-surface-container/80 px-1.5 py-0.5 text-[10.5px] leading-none">
+                        {getSchoolLabel(tb.school)}
+                      </span>
+                    )}
+                    <span class="text-[11px] opacity-75 tabular-nums">{tbCount.toLocaleString()}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Focused Chapter Header (Level 3: /科目/教材/章节) */}
+          {focusedChapter && (
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/35 bg-primary-container/20 px-3.5 py-2.5">
+              <div class="min-w-0 flex items-center gap-2">
+                <IconButton
+                  icon="arrowLeft"
+                  label="返回教材目录"
+                  size={18}
+                  class="!h-8 !w-8"
+                  onClick={() =>
+                    navigate(
+                      buildPracticePath({
+                        subjectId: subject?.id || '',
+                        textbookId: activeTextbookId,
+                      }),
+                    )
+                  }
+                />
+                <div class="min-w-0">
+                  <div class="truncate text-[13.5px] font-semibold text-on-surface">{focusedChapter.name}</div>
+                  <div class="text-[11.5px] text-on-surface-variant tabular-nums">
+                    当前章节共 {scopePool.length.toLocaleString()} 题
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="tonal"
+                size="sm"
+                icon="play"
+                onClick={() => handleStartChapter(focusedChapter.id, focusedChapter.name)}
+              >
+                刷本章
+              </Button>
+            </div>
+          )}
 
           {/* Chapter Multi-Select Controls */}
           <div class="space-y-2.5">
@@ -611,6 +748,21 @@ export default function PracticeHubView({
                               {qCount}
                             </span>
                           </button>
+                          <IconButton
+                            icon="arrowRight"
+                            label={`进入${ch.name}`}
+                            size={15}
+                            class={`${isExpanded ? '-mt-0.5 ' : ''}shrink-0 !h-7 !w-7`}
+                            onClick={() =>
+                              navigate(
+                                buildPracticePath({
+                                  subjectId: subject?.id || '',
+                                  textbookId: activeTextbookId,
+                                  focusedChapterId: ch.id,
+                                }),
+                              )
+                            }
+                          />
                           {children.length > 0 && (
                             <button
                               type="button"

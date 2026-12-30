@@ -89,3 +89,23 @@ tmp/<pack-id>-source/
 - `answer.origin`：填写 `"ai"` 时，前端反馈会明确提示「AI 参考推导」。
 - Markdown 渲染：统一由 `scripts/rich_markdown.py` 编译，支持段落、无序/有序列表、表格、围栏代码块、加粗/斜体/行内代码；单行或多行 `$$...$$` / `\[...\]` 与行内 `\(...\)` / `$...$` 原样保留给 KaTeX（公式内换行不会被 `<br>` 切碎）。
 - `figures` 可挂在 `stem`、`options[i]`、`answer`、`solution` 任意部分，导入后自动复制到 `data/packs/<id>/assets/` 并生成 `<img src="./course-pack-assets/<id>/<file>">` 且写入离线清单。
+
+## 4. 扩展已有科目（多教材扩展包）
+
+导入已有科目（如 `calculus`、`linear`、`chemistry`）的新教材时，附加以下 CLI 参数：
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `--extends <subject-id>` | 扩展时必填 | 目标已有科目 ID（如 `calculus`、`chemistry`），需满足 `[a-z0-9][a-z0-9-]*` |
+| `--textbook-id <tb-id>` | 扩展时必填 | 新教材 slug，不可为 `default`；导入时自动给章节 ID 加 `<tb-id>-` 前缀防冲突 |
+| `--textbook-name <name>` | 可选 | 教材展示名，默认取 `meta.json` 的 `name` |
+| `--school <slug>` | 可选 | 关联学校 slug（如 `neu`、`jnu`），用于按 `studySettings.school` 自动匹配默认教材 |
+| `--default-textbook-name <name>` | 可选 | 覆盖目标科目原默认教材（`id: "default"`）的展示名 |
+
+生成后的 `pack.json` 额外包含：
+- `extendsSubjectId`：等于目标科目 ID（且 `subject.id` 与题目 `subjectId` 均等于该值）；
+- `textbook`：`{ "id", "name", "school"? }`；
+- `defaultTextbookName`（可选）；
+- 章节节点与每道题目均携带 `"textbookId": "<tb-id>"`，且题目保留 `"source": { "format": "pack", ... }`。
+
+构建期 `compose_bank()` 校验：目标科目必须存在、教材 ID 不能重复、章节 ID 与题号不能冲突，且不得修改 `base_bank` 原对象。

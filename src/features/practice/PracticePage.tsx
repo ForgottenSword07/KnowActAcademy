@@ -1,29 +1,37 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { topLevelChapters } from '@/domain/bank';
+import { getBankIndex, hasMultipleTextbooks, topLevelChapters } from '@/domain/bank';
 import {
   buildPracticeHubHash,
+  buildPracticePath,
   buildPracticeSession,
   isValidPracticeSession,
-  parsePracticeQuery,
+  parsePracticeRoute,
   resolvePracticePool,
   swapPracticeBatch,
   type PracticeSession,
 } from '@/domain/practice';
 import { Button, Card, PageHeader } from '@/design-system/components';
-import { showToast, updateStudyState, useAppState } from '@/state/store';
+import { setActiveSubject, showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
+import { PracticeBreadcrumb } from './PracticeBreadcrumb';
 import PracticeHubView from './PracticeHubView';
 import PracticeSessionView from './PracticeSessionView';
 
 const EXPLICIT_BATCH_LIMIT = 20;
 
-export default function PracticePage({ query, navigate }: FeaturePageProps) {
+export default function PracticePage({ path, query, navigate }: FeaturePageProps) {
   const { bank, state, activeSubjectId } = useAppState();
 
   const parsedQuery = useMemo(
-    () => parsePracticeQuery(query, bank, activeSubjectId),
-    [query, bank, activeSubjectId],
+    () => parsePracticeRoute(path, query, bank, activeSubjectId, state.studySettings),
+    [path, query, bank, activeSubjectId, state.studySettings],
   );
+
+  useEffect(() => {
+    if (parsedQuery.subjectId && parsedQuery.routeDepth !== 'root' && parsedQuery.subjectId !== activeSubjectId) {
+      setActiveSubject(parsedQuery.subjectId);
+    }
+  }, [parsedQuery.subjectId, parsedQuery.routeDepth, activeSubjectId]);
 
   // In-memory manual question exclusions per subject (persisted into session.scope.excludedIds when starting)
   const [excludedBySubject, setExcludedBySubject] = useState<Record<string, string[]>>({});
@@ -68,6 +76,62 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
     setExplicitSession(created);
   }, [idsKey, parsedQuery.order]);
 
+  // Local ephemeral chapter-navigation session for Level-4 direct question URLs (`#/practice/:s/:tb/:ch/:q`)
+  const directKey = parsedQuery.focusedQuestionId
+    ? `${parsedQuery.subjectId}|${parsedQuery.textbookId}|${parsedQuery.focusedChapterId}`
+    : '';
+  const [directSession, setDirectSession] = useState<PracticeSession | null>(null);
+
+  useEffect(() => {
+    if (!parsedQuery.focusedQuestionId || !parsedQuery.subjectId || !parsedQuery.focusedChapterId) {
+      setDirectSession(null);
+      return;
+    }
+    const chapterPool = resolvePracticePool(
+      bank,
+      state,
+      {
+        subjectId: parsedQuery.subjectId,
+        textbookId: parsedQuery.textbookId,
+        chapterIds: [parsedQuery.focusedChapterId],
+      },
+      { applyExclusions: false },
+    );
+    const poolIds = chapterPool.map((q: any) => q.id);
+    if (!poolIds.includes(parsedQuery.focusedQuestionId)) {
+      poolIds.unshift(parsedQuery.focusedQuestionId);
+    }
+    const targetIdx = Math.max(0, poolIds.indexOf(parsedQuery.focusedQuestionId));
+    setDirectSession(prev => {
+      if (
+        prev &&
+        prev.scope?.subjectId === parsedQuery.subjectId &&
+        prev.scope?.textbookId === parsedQuery.textbookId &&
+        prev.scope?.chapterIds?.[0] === parsedQuery.focusedChapterId &&
+        prev.questionIds.includes(parsedQuery.focusedQuestionId)
+      ) {
+        return prev.index === targetIdx ? prev : { ...prev, index: targetIdx };
+      }
+      const bankIndex = getBankIndex(bank);
+      const subjectName = bankIndex.subjects.get(parsedQuery.subjectId)?.name || '';
+      const chapterName = bankIndex.chapters.get(parsedQuery.subjectId)?.get(parsedQuery.focusedChapterId)?.name || '';
+      const created = buildPracticeSession(poolIds, {
+        order: 'sequential',
+        batchSize: 0,
+        mode: 'explicit',
+        scope: {
+          subjectId: parsedQuery.subjectId,
+          textbookId: parsedQuery.textbookId,
+          chapterIds: [parsedQuery.focusedChapterId],
+          order: 'sequential',
+          batchSize: 0,
+        },
+        title: `${subjectName}${chapterName ? ` · ${chapterName}` : ''}`,
+      });
+      return created ? { ...created, index: targetIdx } : null;
+    });
+  }, [directKey, parsedQuery.focusedQuestionId, bank]);
+
   if (!bank.questions?.length) {
     return (
       <div class="space-y-4">
@@ -104,6 +168,59 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
         }}
         onExitToHub={() =>
           navigate(buildPracticeHubHash({ subjectId: parsedQuery.subjectId }))
+        }
+        onNavigate={navigate}
+      />
+    );
+  }
+
+  // Mode 1.5: Direct Level-4 Question URL (`#/practice/:subjectId/:textbookId/:chapterId/:questionId`)
+  if (parsedQuery.focusedQuestionId && directSession) {
+    const bankIndex = getBankIndex(bank);
+    const subjectMeta = bankIndex.subjects.get(parsedQuery.subjectId);
+    const chapterMeta = bankIndex.chapters.get(parsedQuery.subjectId)?.get(parsedQuery.focusedChapterId);
+    const activeQId = directSession.questionIds[directSession.index] ?? parsedQuery.focusedQuestionId;
+    const activeQMeta = bankIndex.questions.get(activeQId);
+
+    return (
+      <PracticeSessionView
+        bank={bank}
+        state={state}
+        session={directSession}
+        canSwapBatch={false}
+        breadcrumb={
+          <PracticeBreadcrumb
+            subject={subjectMeta}
+            textbookId={parsedQuery.textbookId}
+            focusedChapter={chapterMeta}
+            focusedQuestion={activeQMeta}
+            questionPosition={{ index: directSession.index, total: directSession.questionIds.length }}
+            navigate={navigate}
+          />
+        }
+        onQuestionChange={nextQuestionId => {
+          if (!nextQuestionId || nextQuestionId === parsedQuery.focusedQuestionId) return;
+          navigate(
+            buildPracticePath({
+              subjectId: parsedQuery.subjectId,
+              textbookId: parsedQuery.textbookId,
+              focusedChapterId: parsedQuery.focusedChapterId,
+              focusedQuestionId: nextQuestionId,
+            }),
+          );
+        }}
+        onUpdateSession={updater => {
+          setDirectSession(prev => (prev ? updater(prev) : prev));
+        }}
+        onSwapBatch={() => {}}
+        onExitToHub={() =>
+          navigate(
+            buildPracticePath({
+              subjectId: parsedQuery.subjectId,
+              textbookId: parsedQuery.textbookId,
+              focusedChapterId: parsedQuery.focusedChapterId,
+            }),
+          )
         }
         onNavigate={navigate}
       />
@@ -157,10 +274,12 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
         }));
       }
       const targetSubject = bank.subjects?.find((s: any) => s.id === (scope?.subjectId || parsedQuery.subjectId));
-      const allTopChapterIds = topLevelChapters(targetSubject).map(c => c.id);
+      const targetTextbookId = scope?.textbookId || parsedQuery.textbookId;
+      const allTopChapterIds = topLevelChapters(targetSubject, targetTextbookId).map(c => c.id);
       navigate(
         buildPracticeHubHash({
           subjectId: scope?.subjectId || parsedQuery.subjectId,
+          ...(hasMultipleTextbooks(targetSubject) ? { textbookId: targetTextbookId } : {}),
           chapterIds: scope?.chapterIds,
           allTopChapterIds,
           count: scope?.batchSize,
@@ -186,7 +305,7 @@ export default function PracticePage({ query, navigate }: FeaturePageProps) {
     );
   }
 
-  // Mode 3: Practice Main Hub (`#/practice`)
+  // Mode 3: Practice Main Hub (`#/practice`, `#/practice/:subjectId`, `#/practice/:subjectId/:textbookId`, `#/practice/:subjectId/:textbookId/:chapterId`)
   const handleStartSession = (session: PracticeSession) => {
     updateStudyState(
       prev => ({ ...prev, practice: session }),

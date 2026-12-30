@@ -4,13 +4,27 @@ export function applyGlassTint(value = defaultGlassTint) {
 }
 
 export const defaultStudySettings = () => ({ fontSize: "normal", lineSpacing: "normal", focus: false, motion: "system", fullscreen: "auto" });
+const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+function normalizeTextbookPreferences(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entries = {};
+  for (const [subjectId, textbookId] of Object.entries(value)) {
+    if (typeof subjectId !== "string" || typeof textbookId !== "string") continue;
+    const s = subjectId.trim();
+    const t = textbookId.trim();
+    if (SLUG_RE.test(s) && SLUG_RE.test(t)) entries[s] = t;
+  }
+  return Object.keys(entries).length ? entries : null;
+}
 export function normalizeStudySettings(value) {
+  const textbooks = normalizeTextbookPreferences(value?.textbooks);
   return { fontSize: ["normal", "large", "larger"].includes(value?.fontSize) ? value.fontSize : "normal",
     lineSpacing: value?.lineSpacing === "relaxed" ? "relaxed" : "normal", focus: value?.focus === true,
     ...(Number.isInteger(value?.glassTint) && value.glassTint >= 0 && value.glassTint <= 100
       ? { glassTint:value.glassTint } : {}),
     ...(typeof value?.school === "string" && /^[a-z][a-z0-9-]*$/.test(value.school.trim())
       ? { school: value.school.trim() } : {}),
+    ...(textbooks ? { textbooks } : {}),
     motion: value?.motion === "reduced" ? "reduced" : "system",
     fullscreen: ["layout", "native"].includes(value?.fullscreen) ? value.fullscreen : "auto" };
 }

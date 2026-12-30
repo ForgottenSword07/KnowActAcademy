@@ -1,10 +1,15 @@
 import {
+  DEFAULT_TEXTBOOK_ID,
   changeScope,
+  chapterTextbookId,
+  chaptersForTextbook,
   createPractice,
   descendants,
   filterPracticeStatus,
   filterQuestions,
   getBankIndex,
+  resolveActiveTextbookId,
+  resolveSubjectTextbooks,
   shuffle,
   topLevelChapters,
 } from '@/domain/bank';
@@ -33,6 +38,7 @@ export interface ChapterNode {
 
 export interface PracticeScope {
   subjectId: string;
+  textbookId?: string;
   chapterIds: string[];
   type?: string;
   search?: string;
@@ -84,8 +90,14 @@ export interface PracticeSessionSummary {
   wrongIndices: number[];
 }
 
+export type PracticeRouteDepth = 'root' | 'subject' | 'textbook' | 'chapter' | 'question';
+
 export interface ParsedPracticeQuery {
   subjectId: string;
+  textbookId: string;
+  focusedChapterId: string;
+  focusedQuestionId: string;
+  routeDepth: PracticeRouteDepth;
   chapterIds: string[];
   count: number;
   order: PracticeOrder;
@@ -534,25 +546,92 @@ export function summarizePracticeSession(session: PracticeSession, _bank?: any):
   };
 }
 
-export function parsePracticeQuery(
+function safeDecodeSegment(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function parsePracticeRoute(
+  path: string,
   query: URLSearchParams,
   bank: any,
   fallbackSubjectId: string,
+  studySettings?: { textbooks?: Record<string, string>; school?: string } | null,
 ): ParsedPracticeQuery {
   const subjects: any[] = bank?.subjects ?? [];
-  const requestedSubject = query.get('subject') || '';
+  const rawSegments = String(path || '/practice')
+    .replace(/^\/practice\/?/, '')
+    .split('/')
+    .filter(Boolean)
+    .map(safeDecodeSegment);
+  const [segSubject, segTextbook, segChapter, segQuestion] = rawSegments;
+
+  const requestedSubject = segSubject || query.get('subject') || '';
   const validSubject =
     subjects.find(s => s.id === requestedSubject) ??
     subjects.find(s => s.id === fallbackSubjectId) ??
     subjects[0];
   const subjectId = validSubject?.id || '';
-  const chapters: ChapterNode[] = validSubject?.chapters ?? [];
+  const allSubjectChapters: ChapterNode[] = validSubject?.chapters ?? [];
+  const subjectChapterMap = new Map(allSubjectChapters.map((c: any) => [c.id, c]));
+  const textbooks = resolveSubjectTextbooks(validSubject);
+  const validTextbookIds = new Set(textbooks.map(tb => tb.id));
 
-  const topChapterIds = topLevelChapters(validSubject).map(c => c.id);
+  let textbookId =
+    segTextbook && validTextbookIds.has(segTextbook)
+      ? segTextbook
+      : query.get('textbook') && validTextbookIds.has(query.get('textbook')!)
+        ? query.get('textbook')!
+        : resolveActiveTextbookId(validSubject, studySettings?.textbooks, studySettings?.school);
+
+  const questionMap = bank?.questions?.length ? getBankIndex(bank).questions : null;
+  let focusedChapterId = '';
+  let focusedQuestionId = '';
+
+  if (segChapter && subjectChapterMap.has(segChapter)) {
+    focusedChapterId = segChapter;
+    const chObj: any = subjectChapterMap.get(segChapter);
+    const chTb = chapterTextbookId(chObj);
+    if (validTextbookIds.has(chTb)) {
+      textbookId = chTb;
+    }
+  }
+
+  if (segQuestion && questionMap?.has(segQuestion)) {
+    const qObj = questionMap.get(segQuestion);
+    if (!subjectId || qObj.subjectId === subjectId) {
+      focusedQuestionId = segQuestion;
+      if (!focusedChapterId || !subjectChapterMap.has(focusedChapterId)) {
+        focusedChapterId = qObj.chapterId;
+      }
+      const qTb = qObj.textbookId || chapterTextbookId(subjectChapterMap.get(qObj.chapterId) as any);
+      if (validTextbookIds.has(qTb)) {
+        textbookId = qTb;
+      }
+    }
+  }
+
+  const routeDepth: PracticeRouteDepth = focusedQuestionId
+    ? 'question'
+    : focusedChapterId
+      ? 'chapter'
+      : segTextbook && validTextbookIds.has(segTextbook)
+        ? 'textbook'
+        : segSubject && subjects.some(s => s.id === segSubject)
+          ? 'subject'
+          : 'root';
+
+  const textbookChapters = chaptersForTextbook(validSubject, textbookId);
+  const topChapterIds = topLevelChapters(validSubject, textbookId).map(c => c.id);
   const hasExplicitChapterParam =
     query.has('chapter') || query.has('chapters') || query.has('scopeChapter');
   let chapterIds: string[];
-  if (query.get('chapters') === 'none') {
+  if (focusedChapterId) {
+    chapterIds = [focusedChapterId];
+  } else if (query.get('chapters') === 'none') {
     chapterIds = [];
   } else if (hasExplicitChapterParam) {
     const rawChapterIds: string[] = [];
@@ -572,7 +651,9 @@ export function parsePracticeQuery(
         /* Ignore malformed legacy scopeChapter param */
       }
     }
-    chapterIds = normalizeSelectedChapters(chapters, rawChapterIds);
+    // Scope to current textbook chapters; fall back to all subject chapters if an old deep link pointed to another textbook
+    const scopedMatches = normalizeSelectedChapters(textbookChapters, rawChapterIds);
+    chapterIds = scopedMatches.length > 0 ? scopedMatches : normalizeSelectedChapters(allSubjectChapters, rawChapterIds);
   } else {
     chapterIds = topChapterIds;
   }
@@ -598,7 +679,6 @@ export function parsePracticeQuery(
     rawStatus === 'unseen' || rawStatus === 'unmastered' || rawStatus === 'fragile' ? rawStatus : '';
   const search = query.get('q') || '';
 
-  const questionMap = bank?.questions?.length ? getBankIndex(bank).questions : null;
   const idsParam = query.get('ids') || '';
   const explicitIds = uniqueStrings(
     idsParam
@@ -611,6 +691,10 @@ export function parsePracticeQuery(
 
   return {
     subjectId,
+    textbookId: textbookId || DEFAULT_TEXTBOOK_ID,
+    focusedChapterId,
+    focusedQuestionId,
+    routeDepth,
     chapterIds,
     count,
     order,
@@ -624,8 +708,19 @@ export function parsePracticeQuery(
   };
 }
 
-export function buildPracticeHubHash(params: {
+export function parsePracticeQuery(
+  query: URLSearchParams,
+  bank: any,
+  fallbackSubjectId: string,
+): ParsedPracticeQuery {
+  return parsePracticeRoute('/practice', query, bank, fallbackSubjectId);
+}
+
+export interface PracticePathParams {
   subjectId?: string;
+  textbookId?: string;
+  focusedChapterId?: string;
+  focusedQuestionId?: string;
   chapterIds?: string[];
   allTopChapterIds?: string[];
   count?: number;
@@ -635,7 +730,65 @@ export function buildPracticeHubHash(params: {
   type?: string;
   status?: PracticeStatusFilter;
   search?: string;
-}): string {
+}
+
+export function buildPracticePath(params: PracticePathParams): string {
+  const segments = ['practice'];
+  if (params.subjectId) {
+    segments.push(encodeURIComponent(params.subjectId));
+    const tb = params.textbookId || (params.focusedChapterId || params.focusedQuestionId ? DEFAULT_TEXTBOOK_ID : '');
+    if (tb) {
+      segments.push(encodeURIComponent(tb));
+      if (params.focusedChapterId) {
+        segments.push(encodeURIComponent(params.focusedChapterId));
+        if (params.focusedQuestionId) {
+          segments.push(encodeURIComponent(params.focusedQuestionId));
+        }
+      }
+    }
+  }
+  const sp = new URLSearchParams();
+  if (!params.focusedChapterId && params.chapterIds !== undefined) {
+    const allIds = params.allTopChapterIds ?? [];
+    const selectedSet = new Set(params.chapterIds);
+    const isAllSelected =
+      allIds.length > 0 &&
+      params.chapterIds.length === allIds.length &&
+      allIds.every(id => selectedSet.has(id));
+    if (params.chapterIds.length === 0) {
+      sp.set('chapters', 'none');
+    } else if (!isAllSelected) {
+      if (params.chapterIds.length === 1) {
+        sp.set('chapter', params.chapterIds[0]);
+      } else {
+        sp.set('chapters', params.chapterIds.join(','));
+      }
+    }
+  }
+  if (params.count !== undefined && params.count !== 10) {
+    sp.set('count', String(params.count));
+  }
+  if (params.order === 'random') {
+    sp.set('order', 'random');
+  }
+  if (params.view === 'chapters') {
+    sp.set('view', 'chapters');
+  }
+  if (params.page !== undefined && params.page > 1) {
+    sp.set('page', String(params.page));
+  }
+  if (params.type) sp.set('type', params.type);
+  if (params.status) sp.set('status', params.status);
+  if (params.search) sp.set('q', params.search);
+  const qs = sp.toString();
+  const base = `#/${segments.join('/')}`;
+  return qs ? `${base}?${qs}` : base;
+}
+
+export function buildPracticeHubHash(params: PracticePathParams): string {
+  if (params.textbookId || params.focusedChapterId || params.focusedQuestionId) {
+    return buildPracticePath(params);
+  }
   const sp = new URLSearchParams();
   if (params.subjectId) sp.set('subject', params.subjectId);
   if (params.chapterIds !== undefined) {

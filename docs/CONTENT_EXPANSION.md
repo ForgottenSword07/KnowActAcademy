@@ -12,7 +12,7 @@
 
 | 你想扩充的内容 | 对应入口 | 推荐管线 | 主要改动/生成路径 | 进 Git？ | 改变 `bank.revision`？ | 需同步 R2？ |
 | --- | --- | --- | --- | --- | --- | --- |
-| **新增一门学科题库**（如普化、大物、离散等） | `#/practice`、`#/exams`、`#/spaced` | 课程包管线（`import_course_pack.py`） | `data/packs/<id>/pack.json` + `assets/` | **是** | **是**（合并出新 `pdf-*`） | **是** |
+| **新增学科题库 / 已有科目扩展新教材**（如普化、高数新教材等） | `#/practice`、`#/exams`、`#/spaced` | 课程包管线（`import_course_pack.py`，扩展时加 `--extends`） | `data/packs/<id>/pack.json` + `assets/` | **是** | **是**（合并出新 `pdf-*`；不删 ID 时进度恢复前向兼容） | **是** |
 | **新增学习资料 / 讲义 / 总结 / 公式汇总（非试卷类）** | `#/knowledge` | 知识库索引（`index_knowledge.py`） | `question-bank/...` + `data/study-materials.json` + `data/knowledge-sources.json` + `dist/data/knowledge.json` | 登记表进 Git，原件与 `dist/data/` 不进 Git | 否 | **是** |
 | **新增/编辑数学小节知识卡** | `#/knowledge` | 小节卡片生成（`section_knowledge.py`） | `data/section-knowledge.json` → `dist/section-knowledge.mjs` | **是** | 否 | 否（前端壳随 Pages 发布） |
 | **新增历年期末 / 模拟 / 自测真题试卷（含原档链接）** | `#/final-exams` | 期末卷发布（`publish_final_exams.py`） | `question-bank/期末考试/` + `experiments/pdf-documents/final-exam-reviewed/` + `data/final-exam-papers/` + `data/final-exam-sources.json` + `dist/final-exams/` | 校对稿、结构化卷与来源登记进 Git，PDF 与 `dist/final-exams/` 不进 Git | 否 | **是** |
@@ -135,11 +135,18 @@ tmp/<pack-id>-source/
 
 ```sh
 source .venv/bin/activate
+# 新增独立学科
 python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symbol P
+
+# 为已有科目扩展新教材（calculus / linear / chemistry 等）
+python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symbol ∫ \
+  --extends calculus --textbook-id jnu --textbook-name "微积分（暨大版）" \
+  --school jnu --default-textbook-name "NEUMath"
 ```
 
 - `--id`：仅允许 `[a-z0-9][a-z0-9-]*`，不得与数学主库（`calculus`、`linear`）或已有课程包重复。
 - `--symbol`：科目卡片短符号（如 `C`、`P`）。
+- `--extends` / `--textbook-id` / `--textbook-name` / `--school` / `--default-textbook-name`：扩展已有科目为多教材（`--textbook-id` 不能为 `default`；章节 ID 自动加 `<textbook-id>-` 前缀；构建期默认教材名：`calculus` / `linear` → `NEUMath`、`chemistry` → `普通化学原理`，其余科目 → `默认`）。
 - 脚本采用**原子替换**：先在临时目录生成并通过 `validate_pack` 校验所有题号、章节引用与图片 SHA-256，全部通过才替换 `data/packs/<id>/`。
 
 导入完成后：
@@ -149,7 +156,7 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
 > [!WARNING]
 > **课程包的两个边界**：
-> 1. 新增或重导课程包会改变站点 `revision`，轻量进度备份依赖同版本题库，发布前建议在更新说明中提醒用户导出完整备份。
+> 1. 新增或重导课程包会改变站点 `revision`；`zhixing.progress-backup.v1` 轻量进度备份与云同步已支持在同为 `pdf-*` 的托管题库扩展后前向兼容恢复（只要不删已有 `questionId` 且引用题目全部存在）。
 > 2. 数学小节知识卡（`data/section-knowledge.json`）只覆盖数学主库小节；课程包的知识点讲义建议走第 2 节「学习资料库」补充。
 
 ---

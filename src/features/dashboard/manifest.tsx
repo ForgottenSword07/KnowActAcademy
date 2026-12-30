@@ -1,5 +1,12 @@
 import type { FeatureModule } from '@/registry/types';
-import { subjectSymbol, topLevelChapters } from '@/domain/bank';
+import {
+  chapterTextbookId,
+  hasMultipleTextbooks,
+  resolveSubjectTextbooks,
+  subjectSymbol,
+  topLevelChapters,
+} from '@/domain/bank';
+import { buildPracticePath } from '@/domain/practice';
 
 export const dashboardFeature: FeatureModule = {
   id: 'dashboard',
@@ -22,13 +29,21 @@ export const dashboardFeature: FeatureModule = {
         });
       }
       if (query) {
+        const multiTb = hasMultipleTextbooks(subject);
+        const tbMap = new Map(resolveSubjectTextbooks(subject).map(tb => [tb.id, tb.shortName || tb.name]));
         for (const ch of topLevelChapters(subject)) {
           if (ch.name.toLowerCase().includes(query)) {
+            const tbId = chapterTextbookId(ch);
+            const tbLabel = multiTb ? tbMap.get(tbId) : '';
             items.push({
               id: `chapter:${subject.id}:${ch.id}`,
               title: ch.name,
-              subtitle: `${subject.name} · 开始练习`,
-              href: `#/practice?subject=${encodeURIComponent(subject.id)}&chapter=${encodeURIComponent(ch.id)}`,
+              subtitle: `${subject.name}${tbLabel ? ` · ${tbLabel}` : ''} · 开始练习`,
+              href: buildPracticePath({
+                subjectId: subject.id,
+                textbookId: tbId,
+                focusedChapterId: ch.id,
+              }),
               icon: 'play' as const,
             });
           }

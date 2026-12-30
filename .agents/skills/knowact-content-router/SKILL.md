@@ -32,7 +32,7 @@ description: >-
 | 目标内容与页面 | 加载 Skill | 核心管线 |
 | --- | --- | --- |
 | **资料**：非试卷类的课程讲义、知识点总结、公式汇总、指南、电子书、习概配对笔记、四六级写译笔记（`#/knowledge`、`#/cet` 笔记；**严禁收录任何试卷或其原档**） | [knowact-ingest-materials](../knowact-ingest-materials/SKILL.md) | `data/study-materials.json` + `index_knowledge.py` / `build_cet_notes.py` |
-| **试题**：按题刷题/组卷/间隔复习的固定逐题库（新学科或补充课程包，`#/practice`、`#/exams`、`#/spaced`） | [knowact-ingest-questions](../knowact-ingest-questions/SKILL.md) | `import_course_pack.py` → `data/packs/<id>/` |
+| **试题**：按题刷题/组卷/间隔复习的固定逐题库（新学科或已有科目新教材扩展包 `--extends`，`#/practice`、`#/exams`、`#/spaced`） | [knowact-ingest-questions](../knowact-ingest-questions/SKILL.md) | `import_course_pack.py` → `data/packs/<id>/` |
 | **套题**：历年期末/期中真题、模拟卷、自测卷及其原档与互动答题卷（`#/final-exams`）、英语四六级真题套卷与听力套题（`#/cet`） | [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md) | `publish_final_exams.py`（`final-exam-reviewed/` + `data/final-exam-papers/` + `final-exam-source/` 原档链接） / `import_cet.py` + `build_cet_listening_sets.py` |
 | **非破坏性增强层**：针对已有题库补写解析、清晰公式覆盖、数学小节知识卡、难度校准与质量复核（不改原题 ID 与 `revision`） | [knowact-ingest-overlays](../knowact-ingest-overlays/SKILL.md) | `supplemental_analysis.py` / `readable_formulas.py` / `section_knowledge.py` / `question_difficulty.py` 等 |
 

@@ -23,6 +23,17 @@ test('bundled backups shrink while progress-only restores require the matching b
   assert.ok(Buffer.byteLength(JSON.stringify(light)) < 2000);
   assert.equal(validateBackup(full).bank.questions.length, bank.questions.length);
   assert.deepEqual(validateBackup(light, bank).state, state);
-  assert.throws(() => validateBackup(light, { ...bank, revision: 'pdf-0000' }), /版本不一致/);
+  // Expanding a managed pdf-* bundle keeps older progress backups restorable when all referenced IDs exist.
+  const expanded = {
+    ...bank,
+    revision: 'pdf-0000111122223333',
+    questions: [...bank.questions, { ...bank.questions[0], id: 'extra-pack-q1' }],
+  };
+  assert.deepEqual(validateBackup(light, expanded).state, state);
+  // A progress backup referencing a question missing from the target bank is still rejected.
+  const missingState = emptyState(); missingState.favorites.push('nonexistent-q');
+  const missingLight = { ...light, state: missingState };
+  assert.throws(() => validateBackup(missingLight, expanded), /版本不一致/);
+  assert.throws(() => validateBackup(light, { ...bank, managedBundle: false }), /版本不一致/);
   assert.throws(() => validateBackup(light), /版本不一致/);
 });
