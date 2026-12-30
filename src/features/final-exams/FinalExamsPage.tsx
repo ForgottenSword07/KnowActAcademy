@@ -268,6 +268,13 @@ function PaperReader({
                         </figure>
                       );
                     }
+                    if (line.length === 1 && line[0][0] === 'd') {
+                      return (
+                        <div key={lIdx} class="math-block my-2 overflow-x-auto">
+                          {`\\[${line[0][1]}\\]`}
+                        </div>
+                      );
+                    }
                     const standalone = line.length === 1 && line[0][0] !== 't';
                     return (
                       <p key={lIdx} class={standalone ? 'my-2 overflow-x-auto' : 'my-1'}>

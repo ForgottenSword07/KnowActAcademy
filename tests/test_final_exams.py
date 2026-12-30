@@ -23,14 +23,14 @@ from final_exam_sources import (
     validate_practice_questions,
 )
 import publish_final_exams
-from publish_final_exams import load_practice_papers, read_columns, read_formulas, read_pdf
+from publish_final_exams import compile_practice_questions, load_practice_papers, read_columns, read_formulas, read_pdf
 
 
 class FinalExamTests(unittest.TestCase):
     def content(self, columns):
         # Compare captions and image dimensions across different WebP encoders.
         def normalize(token):
-            self.assertIn(token[0], {'m', 't', 'fig'})
+            self.assertIn(token[0], {'m', 'd', 't', 'fig'})
             if token[0] != 'fig':
                 return token
             with Image.open(BytesIO(b64decode(token[2], validate=True))) as image:
@@ -360,3 +360,116 @@ class FinalExamTests(unittest.TestCase):
             (site / 'data/final-exams.json').write_text(json.dumps(bad_catalog))
             with self.assertRaises(ValueError):
                 check_transcriptions(root, site)
+
+    def test_multiline_display_math_and_practice_compilation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / 'page.md'
+            md.write_text('\n'.join([
+                '前文 $a=1$。',
+                '$$x^2+y^2=1$$',
+                '$$',
+                '\\begin{align*}',
+                'a &= b \\\\',
+                'c &< d',
+                '\\end{align*}',
+                '$$',
+                '设 $$z=2$$ 成立。',
+            ]))
+            cols = read_columns(md)
+            lines = cols[0]
+            self.assertEqual(lines[0], [['t', '前文 '], ['m', 'a=1'], ['t', '。']])
+            self.assertEqual(lines[1], [['d', 'x^2+y^2=1']])
+            self.assertEqual(lines[2], [['d', '\\begin{align*}\na &= b \\\\\nc &< d\n\\end{align*}']])
+            self.assertEqual(lines[3], [['t', '设 ']])
+            self.assertEqual(lines[4], [['d', 'z=2']])
+            self.assertEqual(lines[5], [['t', ' 成立。']])
+
+            # align* succeeds in display mode ('d')
+            read_formulas([cols], use_ocr=False)
+
+            # align* fails when forced into inline mode ('m' alongside text)
+            bad_inline = [[[['t', '式 '], ['m', '\\begin{align*}a&=b\\end{align*}']]]]
+            with self.assertRaisesRegex(ValueError, '行内公式'):
+                read_formulas([bad_inline], use_ocr=False)
+
+            # Unclosed $$ raises ValueError
+            unclosed = Path(tmp) / 'unclosed.md'
+            unclosed.write_text('$$\na = b\n')
+            with self.assertRaisesRegex(ValueError, '公式分隔符错误'):
+                read_columns(unclosed)
+
+        # check_transcriptions accepts valid 'd' line and rejects mixed/empty 'd'
+        schools_cfg = load_exam_schools(ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = root / 'dist'
+            (root / 'data').mkdir(parents=True)
+            (site / 'data').mkdir(parents=True)
+            (site / 'final-exams').mkdir(parents=True)
+            (root / 'data/final-exam-schools.json').write_text(
+                (ROOT / 'data/final-exam-schools.json').read_text()
+            )
+            pdf_path = root / 'question-bank/期末考试/jnu/高数(上)2024-2025秋期末试卷.pdf'
+            self._make_blank_pdf(pdf_path)
+            digest = sha256(pdf_path.read_bytes()).hexdigest()
+            (root / 'data/final-exam-sources.json').write_text(json.dumps({
+                'format': 'zhixing.final-exam-sources.v1',
+                'sources': [{'path': 'question-bank/期末考试/jnu/高数(上)2024-2025秋期末试卷.pdf', 'sha256': digest, 'pages': 1}],
+            }))
+
+            def write_and_check(lines):
+                body = {
+                    'id': 'jnu-calculus-2024-2025-fall',
+                    'parts': {'paper': [{'source': digest[:16], 'number': 1, 'reviewed': True, 'columns': [lines]}]},
+                }
+                payload = (json.dumps(body, ensure_ascii=False, separators=(',', ':')) + '\n').encode()
+                rev = sha256(payload).hexdigest()[:16]
+                (site / 'final-exams' / f'jnu-calculus-2024-2025-fall.{rev}.json').write_bytes(payload)
+                (site / 'data/final-exams.json').write_text(json.dumps({
+                    'format': 'zhixing.final-exams.v1',
+                    'defaultSchool': 'neu',
+                    'schools': [{'id': s['id'], 'name': s['name']} for s in schools_cfg['schools']],
+                    'subjects': {k: v['name'] for k, v in schools_cfg['subjects'].items()},
+                    'papers': [{
+                        'id': 'jnu-calculus-2024-2025-fall',
+                        'school': 'jnu',
+                        'subject': 'calculus',
+                        'year': '2024-2025',
+                        'term': 'fall',
+                        'version': '',
+                        'parts': {'paper': 1},
+                        'revision': rev,
+                    }],
+                }))
+                return check_transcriptions(root, site)
+
+            self.assertEqual(write_and_check([[['d', 'x=1']]]), {'papers': 1, 'sources': 1, 'pages': 1})
+            with self.assertRaises(ValueError):
+                write_and_check([[['t', 'a'], ['d', 'x=1']]])
+            with self.assertRaises(ValueError):
+                write_and_check([[['d', '   ']]])
+
+        # compile_practice_questions escapes <, preserves multi-line $$, and keeps objective keys raw
+        compiled = compile_practice_questions([
+            {
+                'id': 's1',
+                'type': 'single',
+                'stem': '若 $x<0$，则？',
+                'options': [{'id': 'A', 'text': '$x<1$'}, {'id': 'B', 'text': '$x>1$'}],
+                'answer': 'A',
+                'analysis': '$$\n\\begin{align*}\na &= b \\\\\nc &< d\n\\end{align*}\n$$',
+            },
+            {
+                'id': 'p1',
+                'type': 'solution',
+                'stem': '求解 $f(x)$。',
+                'answer': '$$\nx = 1\n$$',
+                'analysis': '推导见上。',
+            },
+        ], 'demo-paper')
+        self.assertIn('$x&lt;0$', compiled[0]['stem'])
+        self.assertEqual(compiled[0]['answer'], 'A')
+        self.assertEqual(compiled[0]['options'][0], {'id': 'A', 'text': '<p>$x&lt;1$</p>'})
+        self.assertIn('<div class="math-block">$$', compiled[0]['analysis'])
+        self.assertNotIn('<br>', compiled[0]['analysis'])
+        self.assertIn('<div class="math-block">$$\nx = 1\n$$</div>', compiled[1]['answer'])

@@ -206,22 +206,23 @@ def render_block_markdown(md_text: str) -> str:
                 blocks.append(f'<div class="math-block">{html.escape(stripped, quote=False)}</div>')
                 i += 1
                 continue
-            math_lines = [line]
-            i += 1
-            closed = False
-            while i < total:
-                math_lines.append(lines[i])
-                if lines[i].strip().endswith(closer):
-                    closed = True
-                    i += 1
-                    break
+            if _has_open_display_math(stripped) is not None:
+                math_lines = [line]
                 i += 1
-            if not closed:
-                label = '$$' if opener == '$$' else '\\['
-                raise ValueError(f'未闭合的 {label} 公式块')
-            block = '\n'.join(math_lines).strip()
-            blocks.append(f'<div class="math-block">{html.escape(block, quote=False)}</div>')
-            continue
+                closed = False
+                while i < total:
+                    math_lines.append(lines[i])
+                    if lines[i].strip().endswith(closer):
+                        closed = True
+                        i += 1
+                        break
+                    i += 1
+                if not closed:
+                    label = '$$' if opener == '$$' else '\\['
+                    raise ValueError(f'未闭合的 {label} 公式块')
+                block = '\n'.join(math_lines).strip()
+                blocks.append(f'<div class="math-block">{html.escape(block, quote=False)}</div>')
+                continue
 
         # Markdown table
         if '|' in line and i + 1 < total and is_table_sep(lines[i + 1]):

@@ -371,8 +371,9 @@ def check_transcriptions(root, site):
                 for column in page['columns']:
                     for line in column:
                         for mode, value, *fallback in line:
-                            if (mode not in {'t', 'm', 'r', 'u', 'fig'} or not isinstance(value, str)
+                            if (mode not in {'t', 'm', 'd', 'r', 'u', 'fig'} or not isinstance(value, str)
                                     or mode == 'fig' and (len(line) != 1 or not value.strip())
+                                    or mode == 'd' and (len(line) != 1 or not value.strip())
                                     or page.get('reviewed') and mode in {'r', 'u'}
                                     or len(fallback) != (1 if mode in {'u', 'fig'} else 0)
                                     or fallback and (len(fallback[0]) > 500_000

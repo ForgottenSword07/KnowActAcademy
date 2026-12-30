@@ -20,12 +20,14 @@ if str(ROOT / 'scripts') not in sys.path:
     sys.path.insert(0, str(ROOT / 'scripts'))
 from final_exam_sources import (
     PRACTICE_PAPER_FORMAT,
+    PRACTICE_TYPE_ALIASES,
     SLUG_RE,
     YEAR_RE,
     load_exam_schools,
     validate_paper_body_id,
     validate_practice_questions,
 )
+from rich_markdown import extract_math_spans, render_block_markdown
 PRACTICE_PAPERS_DIR = ROOT / 'data/final-exam-papers'
 # The printed cover sometimes supplies labels omitted by the filename.
 COVER_LABELS = {
@@ -195,42 +197,206 @@ def source_figure(source, page_number, caption, box):
     return ['fig', caption, b64encode(output.getvalue()).decode('ascii')]
 
 
+def _tokenize_inline_line(text, path_name, line_number):
+    tokens = text.split('$')
+    if len(tokens) % 2 == 0 or not all(tokens[1::2]):
+        raise ValueError(f'公式分隔符错误：{path_name}:{line_number}')
+    return [['m' if index % 2 else 't', token]
+            for index, token in enumerate(tokens) if token]
+
+
 def read_columns(path, source=None, page_number=None):
     lines = []
-    for number, line in enumerate(path.read_text().splitlines(), 1):
-        if not line.strip():
+    raw_lines = path.read_text().splitlines()
+    idx = 0
+    total = len(raw_lines)
+    while idx < total:
+        line = raw_lines[idx]
+        line_number = idx + 1
+        stripped = line.strip()
+        if not stripped:
+            idx += 1
             continue
         if line.startswith('!['):
             figure = re.fullmatch(r'!\[([^\]]+)\]\(pdf:(\d+,\d+,\d+,\d+)\)', line)
             if not figure or not source:
-                raise ValueError(f'插图标记无效：{path.name}:{number}')
+                raise ValueError(f'插图标记无效：{path.name}:{line_number}')
             lines.append([source_figure(source, page_number, *figure.groups())])
+            idx += 1
             continue
-        tokens = line.split('$')
-        if len(tokens) % 2 == 0 or not all(tokens[1::2]):
-            raise ValueError(f'公式分隔符错误：{path.name}:{number}')
-        lines.append([['m' if index % 2 else 't', token]
-                      for index, token in enumerate(tokens) if token])
+        if stripped == '$$':
+            start_number = line_number
+            idx += 1
+            block = []
+            closed = False
+            while idx < total:
+                if raw_lines[idx].strip() == '$$':
+                    closed = True
+                    idx += 1
+                    break
+                block.append(raw_lines[idx])
+                idx += 1
+            if not closed:
+                raise ValueError(f'公式分隔符错误：{path.name}:{start_number}')
+            latex = '\n'.join(block).strip()
+            if not latex:
+                raise ValueError(f'公式分隔符错误：{path.name}:{start_number}')
+            lines.append([['d', latex]])
+            continue
+        if stripped.startswith('$$'):
+            if stripped.endswith('$$') and len(stripped) > 4 and '$$' not in stripped[2:-2]:
+                latex = stripped[2:-2].strip()
+                if not latex:
+                    raise ValueError(f'公式分隔符错误：{path.name}:{line_number}')
+                lines.append([['d', latex]])
+                idx += 1
+                continue
+            start_number = line_number
+            block = [stripped[2:]]
+            idx += 1
+            closed = False
+            while idx < total:
+                cur = raw_lines[idx]
+                if cur.strip().endswith('$$'):
+                    tail = cur.strip()[:-2]
+                    if tail:
+                        block.append(tail)
+                    closed = True
+                    idx += 1
+                    break
+                block.append(cur)
+                idx += 1
+            if not closed:
+                raise ValueError(f'公式分隔符错误：{path.name}:{start_number}')
+            latex = '\n'.join(block).strip()
+            if not latex:
+                raise ValueError(f'公式分隔符错误：{path.name}:{start_number}')
+            lines.append([['d', latex]])
+            continue
+        if '$$' in line:
+            parts = line.split('$$')
+            if len(parts) % 2 == 0 or not all(p.strip() for p in parts[1::2]):
+                raise ValueError(f'公式分隔符错误：{path.name}:{line_number}')
+            for part_index, part in enumerate(parts):
+                if part_index % 2:
+                    lines.append([['d', part.strip()]])
+                elif part.strip():
+                    lines.append(_tokenize_inline_line(part, path.name, line_number))
+            idx += 1
+            continue
+        lines.append(_tokenize_inline_line(line, path.name, line_number))
+        idx += 1
     if not lines:
         raise ValueError('转写内容为空：' + path.name)
     return [lines]
+
+
+def _run_check_latex(inline_texts, display_texts):
+    payload = {
+        'inline': sorted(inline_texts),
+        'display': sorted(display_texts),
+    }
+    render = subprocess.run(
+        ['node', str(ROOT / 'experiments/pdf-documents/check_latex.cjs')],
+        input=json.dumps(payload, ensure_ascii=False), capture_output=True, text=True, check=True)
+    return json.loads(render.stdout)
 
 
 def read_formulas(reviewed, use_ocr):
     formulas = {}
     if use_ocr:
         formulas = {row['id']: row for row in map(json.loads, (CACHE / 'formulas.jsonl').read_text().splitlines())}
-    reviewed_math = {token[1] for page in reviewed for column in page for line in column
-                     for token in line if token[0] == 'm'}
-    normal = sorted(reviewed_math | {row['text'] for row in formulas.values() if row['text'] and not row['truncated']})
-    render = subprocess.run(
-        ['node', str(ROOT / 'experiments/pdf-documents/check_latex.cjs')],
-        input=json.dumps(normal, ensure_ascii=False), capture_output=True, text=True, check=True)
-    errors = json.loads(render.stdout)
-    for text in sorted(reviewed_math):
-        if errors[text]:
-            raise ValueError(f'人工编写的公式存在 LaTeX 语法错误：{text}，{errors[text]}')
-    return formulas, errors
+    reviewed_inline = set()
+    reviewed_display = set()
+    for page in reviewed:
+        for column in page:
+            for line in column:
+                standalone = len(line) == 1
+                for token in line:
+                    mode, text = token[0], token[1]
+                    if mode == 'd' or (mode == 'm' and standalone):
+                        reviewed_display.add(text)
+                    elif mode == 'm':
+                        reviewed_inline.add(text)
+    ocr_inline = {row['text'] for row in formulas.values() if row['text'] and not row['truncated']}
+    errors = _run_check_latex(reviewed_inline | ocr_inline, reviewed_display)
+    for text in sorted(reviewed_inline):
+        if errors['inline'][text]:
+            raise ValueError(f'人工编写的行内公式存在 LaTeX 语法错误：{text}，{errors["inline"][text]}')
+    for text in sorted(reviewed_display):
+        if errors['display'][text]:
+            raise ValueError(f'人工编写的块级公式存在 LaTeX 语法错误：{text}，{errors["display"][text]}')
+    return formulas, errors['inline']
+
+
+def compile_practice_questions(questions, identity):
+    """Compile Markdown+LaTeX fields in practice paper questions and validate all math with KaTeX."""
+    inline_math = set()
+    display_math = set()
+    compiled = []
+
+    def collect(md_text):
+        for is_display, expr in extract_math_spans(md_text or '', is_html=False):
+            (display_math if is_display else inline_math).add(expr)
+
+    for raw_item in questions:
+        q = dict(raw_item['question']) if isinstance(raw_item.get('question'), dict) else dict(raw_item)
+        raw_type = q.get('type', q.get('question_type'))
+        qtype = PRACTICE_TYPE_ALIASES.get(raw_type.strip()) if isinstance(raw_type, str) else 'solution'
+
+        stem_key = 'stem' if 'stem' in q else ('title' if 'title' in q else 'content')
+        raw_stem = q.get(stem_key, '')
+        collect(raw_stem)
+        q[stem_key] = render_block_markdown(raw_stem)
+
+        analysis_key = 'analysis' if 'analysis' in q else ('explanation' if 'explanation' in q else ('solution' if 'solution' in q else 'analysis'))
+        raw_analysis = q.get(analysis_key)
+        if isinstance(raw_analysis, str) and raw_analysis.strip():
+            collect(raw_analysis)
+            q[analysis_key] = render_block_markdown(raw_analysis)
+
+        if 'options' in q or 'choices' in q:
+            opt_key = 'options' if 'options' in q else 'choices'
+            raw_opts = q[opt_key]
+            if isinstance(raw_opts, dict):
+                raw_opts = [{'id': k, 'text': v} for k, v in raw_opts.items()]
+            if isinstance(raw_opts, list):
+                new_opts = []
+                for j, opt in enumerate(raw_opts):
+                    if isinstance(opt, str):
+                        collect(opt)
+                        new_opts.append({'id': chr(65 + j), 'text': render_block_markdown(opt)})
+                    elif isinstance(opt, dict):
+                        opt_copy = dict(opt)
+                        text_key = 'text' if 'text' in opt_copy else ('content' if 'content' in opt_copy else 'label')
+                        raw_opt_text = opt_copy.get(text_key, '')
+                        collect(raw_opt_text)
+                        opt_copy[text_key] = render_block_markdown(raw_opt_text)
+                        new_opts.append(opt_copy)
+                    else:
+                        new_opts.append(opt)
+                q[opt_key] = new_opts
+
+        if qtype == 'solution':
+            ans_key = 'answer' if 'answer' in q else ('correct_answer' if 'correct_answer' in q else None)
+            if ans_key is not None:
+                raw_ans = q[ans_key]
+                ans_text = '\n'.join(str(v) for v in raw_ans) if isinstance(raw_ans, list) else (raw_ans if isinstance(raw_ans, str) else '')
+                if ans_text.strip():
+                    collect(ans_text)
+                    q[ans_key] = render_block_markdown(ans_text)
+
+        compiled.append({**raw_item, 'question': q} if isinstance(raw_item.get('question'), dict) else q)
+
+    if inline_math or display_math:
+        errors = _run_check_latex(inline_math, display_math)
+        for text, err in errors['inline'].items():
+            if err:
+                raise ValueError(f'练习卷 {identity} 行内公式存在 LaTeX 语法错误：{text}，{err}')
+        for text, err in errors['display'].items():
+            if err:
+                raise ValueError(f'练习卷 {identity} 块级公式存在 LaTeX 语法错误：{text}，{err}')
+    return compiled
 
 
 def original_formula(identity):
@@ -401,7 +567,8 @@ def main():
             modes = Counter(token[0] for column in columns for line in column for token in line)
             counts['figures'] += modes['fig']
             counts['textBlocks'] += modes['t']
-            counts['renderableFormulas'] += modes['m'] + modes['r']
+            counts['renderableFormulas'] += modes['m'] + modes['d'] + modes['r']
+            counts['displayFormulas'] += modes['d']
             counts['uncertainFormulas'] += modes['r']
             counts['unrenderableFormulas'] += modes['u']
             parts.setdefault(kind, []).append(page)
@@ -433,7 +600,7 @@ def main():
         body = {'id': identity, 'parts': bodies[identity]}
         extra_meta = {}
         if identity in practice_papers:
-            questions = practice_papers[identity]['questions']
+            questions = compile_practice_questions(practice_papers[identity]['questions'], identity)
             body['questions'] = questions
             extra_meta['questionCount'] = len(questions)
             counts['practicePapers'] += 1
