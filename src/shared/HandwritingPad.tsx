@@ -26,6 +26,76 @@ const MIN_SCALE = 0.5;
 const MAX_SCALE = 3;
 /** Split horizontal pill into left/right vertical MD3 pills when canvas is narrower than this */
 const SPLIT_WIDTH_THRESHOLD = 660;
+const INLINE_HEIGHT_STORAGE_KEY = 'zhixing:handwriting-pad-height:v1';
+const MIN_INLINE_HEIGHT = 180;
+const MAX_INLINE_HEIGHT = 1200;
+
+function loadStoredInlineHeight(): number | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(INLINE_HEIGHT_STORAGE_KEY);
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n)
+      ? Math.min(MAX_INLINE_HEIGHT, Math.max(MIN_INLINE_HEIGHT, Math.round(n)))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredInlineHeight(nextHeight: number | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (nextHeight === null) {
+      window.localStorage.removeItem(INLINE_HEIGHT_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(INLINE_HEIGHT_STORAGE_KEY, String(nextHeight));
+    }
+  } catch {
+    /* Ignore storage quota / privacy mode errors */
+  }
+}
+
+function getFullscreenElement(): Element | null {
+  if (typeof document === 'undefined') return null;
+  const doc = document as Document & { webkitFullscreenElement?: Element | null };
+  return document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+}
+
+function requestNativeFullscreen(): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement as HTMLElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+  };
+  try {
+    if (typeof root.requestFullscreen === 'function') {
+      void root.requestFullscreen().catch(() => {
+        /* Fall back to in-page CSS fullscreen if rejected (e.g. iframe policy) */
+      });
+    } else if (typeof root.webkitRequestFullscreen === 'function') {
+      root.webkitRequestFullscreen();
+    }
+  } catch {
+    /* Fall back to in-page CSS fullscreen */
+  }
+}
+
+function exitNativeFullscreen(): void {
+  if (typeof document === 'undefined' || !getFullscreenElement()) return;
+  const doc = document as Document & {
+    webkitExitFullscreen?: () => Promise<void> | void;
+  };
+  try {
+    if (typeof document.exitFullscreen === 'function') {
+      void document.exitFullscreen().catch(() => {});
+    } else if (typeof doc.webkitExitFullscreen === 'function') {
+      doc.webkitExitFullscreen();
+    }
+  } catch {
+    /* Ignore errors when exiting fullscreen */
+  }
+}
 
 const SIZES = [
   { label: '细', value: 2.5, icon: 'penSize1' as const },
@@ -167,6 +237,10 @@ export default function HandwritingPad({
   const activePointerRef = useRef<number | null>(null);
   const currentStrokeRef = useRef<InkStroke | null>(null);
   const panStartRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const resizeStartRef = useRef<{ pointerId: number; startY: number; startHeight: number; latestHeight: number } | null>(
+    null,
+  );
+  const enteredNativeFsRef = useRef(false);
 
   const [strokes, setStrokes] = useState<InkStroke[]>([]);
   const [redoStack, setRedoStack] = useState<InkStroke[][]>([]);
@@ -174,6 +248,8 @@ export default function HandwritingPad({
   const [size, setSize] = useState<number>(4.5);
   const [penOnly, setPenOnly] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
+  const [customInlineHeight, setCustomInlineHeight] = useState<number | null>(() => loadStoredInlineHeight());
   const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
   const [loaded, setLoaded] = useState(false);
   const [savingLabel, setSavingLabel] = useState('');
@@ -181,7 +257,11 @@ export default function HandwritingPad({
   const [canvasHeight, setCanvasHeight] = useState(height);
 
   const isSplit = canvasWidth < SPLIT_WIDTH_THRESHOLD;
-  const effectiveInlineHeight = isSplit ? Math.max(height, 296) : height;
+  const minInlineHeight = isSplit ? Math.max(MIN_INLINE_HEIGHT, 296) : MIN_INLINE_HEIGHT;
+  const effectiveInlineHeight = Math.min(
+    MAX_INLINE_HEIGHT,
+    Math.max(minInlineHeight, customInlineHeight ?? height),
+  );
   const currentSizeMeta = SIZES.find(s => s.value === size) ?? SIZES[1];
   const cycleSize = () => {
     const idx = SIZES.findIndex(s => s.value === size);
@@ -211,13 +291,66 @@ export default function HandwritingPad({
     return () => ro.disconnect();
   }, [isFullscreen]);
 
-  // Esc exits fullscreen cleanly, and lock background scroll while fullscreen.
+  const toggleFullscreen = useCallback(() => {
+    if (isFullscreen) {
+      if (enteredNativeFsRef.current) {
+        enteredNativeFsRef.current = false;
+        exitNativeFullscreen();
+      }
+      setIsFullscreen(false);
+      return;
+    }
+    // Call requestFullscreen synchronously inside the user gesture on documentElement so
+    // Safari/Firefox/Chrome accept it and createPortal remounting doesn't cancel fullscreen.
+    if (!getFullscreenElement()) {
+      enteredNativeFsRef.current = true;
+      requestNativeFullscreen();
+    } else {
+      enteredNativeFsRef.current = false;
+    }
+    setIsFullscreen(true);
+  }, [isFullscreen]);
+
+  // Keep React fullscreen state synced when the user exits browser fullscreen via Esc / browser UI.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFsChange = () => {
+      if (!getFullscreenElement() && enteredNativeFsRef.current) {
+        enteredNativeFsRef.current = false;
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  // Ensure native fullscreen is released if the component unmounts while active.
+  useEffect(() => {
+    return () => {
+      if (enteredNativeFsRef.current) {
+        enteredNativeFsRef.current = false;
+        exitNativeFullscreen();
+      }
+    };
+  }, []);
+
+  // Esc exits fullscreen cleanly (both native and CSS fallback), and lock background scroll while fullscreen.
   useEffect(() => {
     if (!isFullscreen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsFullscreen(false);
+      if (e.key === 'Escape') {
+        if (enteredNativeFsRef.current && getFullscreenElement()) {
+          enteredNativeFsRef.current = false;
+          exitNativeFullscreen();
+        }
+        setIsFullscreen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -225,6 +358,53 @@ export default function HandwritingPad({
       window.removeEventListener('keydown', onKey);
     };
   }, [isFullscreen]);
+
+  const handleResizeStart = (e: PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    resizeStartRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startHeight: effectiveInlineHeight,
+      latestHeight: effectiveInlineHeight,
+    };
+    setIsResizing(true);
+  };
+
+  const handleResizeMove = (e: PointerEvent) => {
+    const start = resizeStartRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    const nextHeight = Math.min(
+      MAX_INLINE_HEIGHT,
+      Math.max(minInlineHeight, Math.round(start.startHeight + (e.clientY - start.startY))),
+    );
+    start.latestHeight = nextHeight;
+    setCustomInlineHeight(nextHeight);
+  };
+
+  const handleResizeEnd = (e: PointerEvent) => {
+    const start = resizeStartRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    resizeStartRef.current = null;
+    setIsResizing(false);
+    saveStoredInlineHeight(start.latestHeight);
+  };
+
+  const handleResizeReset = () => {
+    setCustomInlineHeight(null);
+    saveStoredInlineHeight(null);
+  };
+
+  const handleResizeKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const delta = e.key === 'ArrowDown' ? 32 : -32;
+    const nextHeight = Math.min(MAX_INLINE_HEIGHT, Math.max(minInlineHeight, effectiveInlineHeight + delta));
+    setCustomInlineHeight(nextHeight);
+    saveStoredInlineHeight(nextHeight);
+  };
 
   // Load saved strokes when switching questions (local-first, then pull newer cloud ink if connected).
   useEffect(() => {
@@ -692,7 +872,7 @@ export default function HandwritingPad({
         label={isFullscreen ? '退出全屏' : '全屏画布'}
         size={19}
         active={isFullscreen}
-        onClick={() => setIsFullscreen(v => !v)}
+        onClick={toggleFullscreen}
         class="!h-8 !w-8 shrink-0"
       />
     </div>
@@ -765,7 +945,7 @@ export default function HandwritingPad({
           size={19}
           showTooltip={false}
           active={isFullscreen}
-          onClick={() => setIsFullscreen(v => !v)}
+          onClick={toggleFullscreen}
           class="!h-8 !w-8 shrink-0"
         />
       </div>
@@ -910,6 +1090,34 @@ export default function HandwritingPad({
         )}
         {isSplit ? splitToolbars : horizontalToolbar}
       </div>
+      {!isFullscreen && (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="拖动调整手写区高度（双击恢复默认）"
+          aria-valuemin={minInlineHeight}
+          aria-valuemax={MAX_INLINE_HEIGHT}
+          aria-valuenow={effectiveInlineHeight}
+          tabIndex={0}
+          title="拖动调整高度（双击恢复默认）"
+          style={{ touchAction: 'none' }}
+          onPointerDown={handleResizeStart}
+          onPointerMove={handleResizeMove}
+          onPointerUp={handleResizeEnd}
+          onPointerCancel={handleResizeEnd}
+          onDblClick={handleResizeReset}
+          onKeyDown={handleResizeKeyDown}
+          class="group flex h-4 w-full cursor-ns-resize select-none items-center justify-center rounded-b-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+        >
+          <span
+            class={`h-1 rounded-full transition-all ${
+              isResizing
+                ? 'w-14 bg-primary'
+                : 'w-10 bg-outline-variant/80 group-hover:bg-on-surface-variant/60 group-focus-visible:bg-primary'
+            }`}
+          />
+        </div>
+      )}
     </div>
   );
 

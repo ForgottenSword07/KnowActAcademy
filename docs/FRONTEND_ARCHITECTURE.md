@@ -193,6 +193,8 @@ npm run build:web    # 只构建 .vite-dist/
   - 宽屏（画布容器宽度 `>= 660px`）：底部居中单条 MD3 悬浮胶囊工具栏（Floating Toolbar），采用内置 Material Symbols SVG 图标与 `IconButton`。
   - 窄屏/移动端（`< 660px`）：自动拆分为画布左右两侧对称竖向悬浮胶囊（左侧为画笔/橡皮/移动/笔宽循环/仅触控笔/全屏；右侧为放大/缩放复位/缩小/撤销/重做/清空/导出 PNG），内联画布自动保底高度 `296px` 避免裁切。
 - **全屏与桌面端交互**：
+  - 非全屏模式下，画布下方提供 MD3 拖拽控制柄（`role="separator"`），支持鼠标/触控/触控笔垂直拖动调整手写区高度（`180px`–`1200px`，窄屏双侧工具栏模式下保底 `296px`），双击恢复默认高度，支持 `ArrowUp` / `ArrowDown` 键盘微调，并持久化至 `localStorage`（`zhixing:handwriting-pad-height:v1`）。
+  - 全屏按钮同步调用浏览器原生 Fullscreen API（`document.documentElement.requestFullscreen()`，兼容 `webkitRequestFullscreen`），避免 `createPortal` 重挂载导致全屏被取消并确保 Portaled Tooltip 可见；监听 `fullscreenchange` 与浏览器 `Esc` 同步退出状态，若浏览器拒绝或不支持则自动回退至页内 CSS 全屏遮罩。
 
 ---
 
