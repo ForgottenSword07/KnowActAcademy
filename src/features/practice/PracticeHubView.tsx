@@ -37,7 +37,7 @@ import {
   SegmentedButton,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import { setActiveSubject, showToast } from '@/state/store';
+import { setActiveSubject, showToast, toggleQuestionFavorite } from '@/state/store';
 import { RichHtml } from './RichHtml';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
@@ -73,6 +73,7 @@ export default function PracticeHubView({
 }: PracticeHubViewProps) {
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const attemptIndex = useMemo(() => getAttemptIndex(state, bank), [state, bank]);
+  const favSet = useMemo(() => new Set<string>(state.favorites ?? []), [state.favorites]);
   const aiStatus = useAiStatus();
 
   const subject = useMemo(
@@ -841,6 +842,8 @@ export default function PracticeHubView({
                 const chapterName = bankIndex.chapters.get(q.subjectId)?.get(q.chapterId)?.name || '';
                 const latest = attemptIndex.latest.get(q.id);
                 const isExcluded = excludedSet.has(q.id);
+                const isFav = favSet.has(q.id);
+                const qLabel = q.sourceLabel || q.id;
                 const excerpt = questionExcerpt(q, 200);
                 const excerptHtml = highlightedText(excerpt || '本题包含题图，可打开预览查看。', parsedQuery.search);
                 const seqNum = String(offset + i + 1).padStart(2, '0');
@@ -897,7 +900,17 @@ export default function PracticeHubView({
                       </div>
                     </div>
 
-                    <div class="flex shrink-0 items-center gap-2 sm:pt-0.5">
+                    <div class="flex shrink-0 flex-wrap items-center gap-2 sm:pt-0.5">
+                      <Button
+                        variant={isFav ? 'tonal' : 'outlined'}
+                        size="sm"
+                        icon={isFav ? 'bookmarkFill' : 'bookmark'}
+                        aria-pressed={isFav}
+                        aria-label={isFav ? `取消收藏 ${qLabel}` : `收藏 ${qLabel}`}
+                        onClick={() => toggleQuestionFavorite(q.id)}
+                      >
+                        {isFav ? '已收藏' : '收藏'}
+                      </Button>
                       <Button variant="outlined" size="sm" onClick={() => setPreviewMeta(q)}>
                         预览
                       </Button>
@@ -1111,7 +1124,23 @@ export default function PracticeHubView({
               </div>
             )}
 
-            <div class="flex justify-end gap-2 border-t border-outline-variant/50 pt-3">
+            <div class="flex flex-wrap justify-end gap-2 border-t border-outline-variant/50 pt-3">
+              {(() => {
+                const isFav = favSet.has(previewQuestion.id);
+                const pLabel = previewMeta?.sourceLabel || previewQuestion.id;
+                return (
+                  <Button
+                    variant={isFav ? 'tonal' : 'outlined'}
+                    size="sm"
+                    icon={isFav ? 'bookmarkFill' : 'bookmark'}
+                    aria-pressed={isFav}
+                    aria-label={isFav ? `取消收藏 ${pLabel}` : `收藏 ${pLabel}`}
+                    onClick={() => toggleQuestionFavorite(previewQuestion.id)}
+                  >
+                    {isFav ? '已收藏' : '收藏'}
+                  </Button>
+                );
+              })()}
               <Button variant="outlined" size="sm" onClick={() => setPreviewMeta(null)}>
                 关闭
               </Button>

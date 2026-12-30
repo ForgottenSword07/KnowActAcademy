@@ -22,7 +22,7 @@ import {
 } from '@/infra/ai-config';
 import { Button, Card, Chip, LinearProgress, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import { showToast, updateStudyState } from '@/state/store';
+import { showToast, toggleQuestionFavorite, updateStudyState } from '@/state/store';
 import type { AiMode } from '@/domain/ai-prompts';
 import type { AiTriggerRequest } from './AiAssistantPanel';
 import { RichHtml } from './RichHtml';
@@ -653,19 +653,8 @@ export default function PracticeSessionView({
                   variant={isFav ? 'tonal' : 'outlined'}
                   size="sm"
                   icon={isFav ? 'bookmarkFill' : 'bookmark'}
-                  onClick={() => {
-                    updateStudyState(
-                      prev => {
-                        const list = prev.favorites ?? [];
-                        const next = list.includes(question.id)
-                          ? list.filter((id: string) => id !== question.id)
-                          : [...list, question.id];
-                        return { ...prev, favorites: next };
-                      },
-                      { immediate: true },
-                    );
-                    showToast(isFav ? '已取消收藏' : '已加入收藏');
-                  }}
+                  aria-pressed={isFav}
+                  onClick={() => toggleQuestionFavorite(question.id)}
                 >
                   {isFav ? '已收藏' : '收藏'}
                 </Button>

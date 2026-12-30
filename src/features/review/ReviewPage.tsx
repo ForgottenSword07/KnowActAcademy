@@ -6,7 +6,7 @@ import { loadInk } from '@/infra/ink-store';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
 import { Button, Card, Chip, Dialog, PageHeader, SegmentedButton } from '@/design-system/components';
-import { showToast, updateStudyState, useAppState } from '@/state/store';
+import { showToast, toggleQuestionFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
 
@@ -112,6 +112,7 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
   }, [aiModalRow, bank, showAi]);
 
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
+  const favSet = useMemo(() => new Set<string>(state.favorites ?? []), [state.favorites]);
 
   const rows = useMemo(() => {
     const q = keyword.trim().toLowerCase();
@@ -283,6 +284,16 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                     </Button>
                   </>
                 )}
+                <Button
+                  variant={favSet.has(row.id) ? 'tonal' : 'outlined'}
+                  size="sm"
+                  icon={favSet.has(row.id) ? 'bookmarkFill' : 'bookmark'}
+                  aria-pressed={favSet.has(row.id)}
+                  aria-label={favSet.has(row.id) ? `取消收藏 ${row.question.sourceLabel || row.id}` : `收藏 ${row.question.sourceLabel || row.id}`}
+                  onClick={() => toggleQuestionFavorite(row.id)}
+                >
+                  {favSet.has(row.id) ? '已收藏' : '收藏'}
+                </Button>
                 <Button
                   variant="tonal"
                   size="sm"

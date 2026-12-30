@@ -1,12 +1,13 @@
 import { useMemo } from 'preact/hooks';
 import { getBankIndex, spacedReview } from '@/domain/bank';
 import { Button, Card, Chip, PageHeader } from '@/design-system/components';
-import { useAppState } from '@/state/store';
+import { toggleQuestionFavorite, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
 export default function SpacedPage({ navigate }: FeaturePageProps) {
   const { bank, state } = useAppState();
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
+  const favSet = useMemo(() => new Set<string>(state.favorites ?? []), [state.favorites]);
   const review = useMemo(() => spacedReview(bank, state, Date.now()), [bank, state]);
 
   return (
@@ -69,13 +70,25 @@ export default function SpacedPage({ navigate }: FeaturePageProps) {
                     </div>
                     <div class="text-[12px] text-on-surface-variant font-mono">{item.questionId}</div>
                   </div>
-                  <Button
-                    variant="tonal"
-                    size="sm"
-                    onClick={() => navigate(`#/practice?ids=${encodeURIComponent(item.questionId)}`)}
-                  >
-                    复习此题
-                  </Button>
+                  <div class="flex shrink-0 items-center gap-2">
+                    <Button
+                      variant={favSet.has(item.questionId) ? 'tonal' : 'outlined'}
+                      size="sm"
+                      icon={favSet.has(item.questionId) ? 'bookmarkFill' : 'bookmark'}
+                      aria-pressed={favSet.has(item.questionId)}
+                      aria-label={favSet.has(item.questionId) ? `取消收藏 ${q?.sourceLabel || item.questionId}` : `收藏 ${q?.sourceLabel || item.questionId}`}
+                      onClick={() => toggleQuestionFavorite(item.questionId)}
+                    >
+                      {favSet.has(item.questionId) ? '已收藏' : '收藏'}
+                    </Button>
+                    <Button
+                      variant="tonal"
+                      size="sm"
+                      onClick={() => navigate(`#/practice?ids=${encodeURIComponent(item.questionId)}`)}
+                    >
+                      复习此题
+                    </Button>
+                  </div>
                 </div>
               );
             })}

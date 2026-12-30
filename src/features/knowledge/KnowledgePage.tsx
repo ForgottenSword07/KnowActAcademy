@@ -11,7 +11,7 @@ import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
 import { Button, Card, Chip, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import { showToast, updateStudyState, useAppState } from '@/state/store';
+import { showToast, toggleKnowledgeFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
 function ArticleReader({
@@ -62,17 +62,7 @@ function ArticleReader({
   }, [article.id, article.html]);
 
   const toggleFav = () => {
-    updateStudyState(
-      prev => {
-        const current = prev.knowledgeFavorites ?? [];
-        const next = current.includes(article.id)
-          ? current.filter((id: string) => id !== article.id)
-          : [...current, article.id];
-        return { ...prev, knowledgeFavorites: next };
-      },
-      { immediate: true },
-    );
-    showToast(isFav ? '已取消收藏资料' : '已收藏资料');
+    toggleKnowledgeFavorite(article.id);
   };
 
   const toggleRead = () => {
@@ -252,25 +242,43 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
 
   const renderArticleCard = (article: KnowledgeArticle) => {
     const TitleTag = selectedGroup ? 'h2' : 'h3';
+    const isFav = favSet.has(article.id);
+    const href = `#/knowledge/${encodeURIComponent(article.id)}`;
     return (
-      <a
+      <article
         key={article.id}
-        href={`#/knowledge/${encodeURIComponent(article.id)}`}
-        class="md-press flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 hover:bg-surface-container transition-colors"
+        class="flex flex-col justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 hover:bg-surface-container/60 transition-colors"
       >
-        <div class="space-y-1.5">
-          <div class="flex flex-wrap items-center gap-1.5">
-            <Chip>{article.category || '资料'}</Chip>
-            {readSet.has(article.id) && <Chip tone="success">已读</Chip>}
-            {favSet.has(article.id) && <Chip tone="warning">收藏</Chip>}
+        <div class="space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <Chip>{article.category || '资料'}</Chip>
+              {readSet.has(article.id) && <Chip tone="success">已读</Chip>}
+            </div>
+            <Button
+              variant={isFav ? 'tonal' : 'outlined'}
+              size="sm"
+              icon={isFav ? 'starFill' : 'star'}
+              aria-pressed={isFav}
+              aria-label={isFav ? `取消收藏 ${article.title}` : `收藏 ${article.title}`}
+              onClick={() => toggleKnowledgeFavorite(article.id)}
+              class="shrink-0"
+            >
+              {isFav ? '已收藏' : '收藏'}
+            </Button>
           </div>
-          <TitleTag class="text-[15px] font-semibold text-on-surface leading-snug">{article.title}</TitleTag>
+          <a href={href} class="block hover:text-primary transition-colors">
+            <TitleTag class="text-[15px] font-semibold text-on-surface leading-snug">{article.title}</TitleTag>
+          </a>
         </div>
-        <div class="flex items-center justify-between text-[12px] text-on-surface-variant">
+        <a
+          href={href}
+          class="flex items-center justify-between text-[12px] text-on-surface-variant hover:text-primary transition-colors"
+        >
           <span>{article.minutes ? `约 ${article.minutes} 分钟` : '阅读资料'}</span>
           <Icon name="arrowRight" size={15} />
-        </div>
-      </a>
+        </a>
+      </article>
     );
   };
 

@@ -91,12 +91,14 @@ export interface AiAssistantPanelProps {
   canSelfGrade?: boolean;
   onApplySelfGrade?: (correct: boolean) => void;
   onNavigateSettings: () => void;
+  collapsible?: boolean;
   onClose?: () => void;
 }
 
 // Session-only in-memory caches (never persisted to study DB, backup, or cloud sync)
 const threadStore = new Map<string, AiThread>();
 const ocrCache = new Map<string, { text: string; modelLabel: string }>();
+const collapsedStore = new Set<string>();
 
 export function hasAiThreadForQuestion(questionId: string): boolean {
   return threadStore.has(questionId);
@@ -254,8 +256,10 @@ export default function AiAssistantPanel({
   canSelfGrade = false,
   onApplySelfGrade,
   onNavigateSettings,
+  collapsible,
   onClose,
 }: AiAssistantPanelProps) {
+  const canCollapse = Boolean(collapsible ?? onClose);
   const aiStatus = useAiStatus();
   const settings = aiStatus.settings;
   const usableModelGroups = useMemo(() => listUsableModelGroups(settings), [settings]);
@@ -263,6 +267,9 @@ export default function AiAssistantPanel({
   const activeHasReasoning = Boolean(activeMainTarget?.model.capabilities.includes('reasoning'));
 
   const [thread, setThread] = useState<AiThread | null>(() => threadStore.get(question?.id) ?? null);
+  const [collapsed, setCollapsed] = useState<boolean>(
+    () => Boolean(canCollapse && question?.id && collapsedStore.has(question.id)),
+  );
   const [running, setRunning] = useState(false);
   const [phaseLabel, setPhaseLabel] = useState('');
   const [errorBox, setErrorBox] = useState<{ message: string; hint?: string } | null>(null);
@@ -276,6 +283,13 @@ export default function AiAssistantPanel({
   const handledTriggerSeqRef = useRef<number>(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const setPanelCollapsed = (next: boolean) => {
+    setCollapsed(next);
+    if (!question?.id) return;
+    if (next) collapsedStore.add(question.id);
+    else collapsedStore.delete(question.id);
+  };
+
   // Restore session thread when switching questions, and cancel any in-flight request
   useEffect(() => {
     abortRef.current?.abort();
@@ -288,7 +302,8 @@ export default function AiAssistantPanel({
     setAttachHandwriting(false);
     setIncludeAnalysisImgs(false);
     setThread(question?.id ? threadStore.get(question.id) ?? null : null);
-  }, [question?.id]);
+    setCollapsed(Boolean(canCollapse && question?.id && collapsedStore.has(question.id)));
+  }, [question?.id, canCollapse]);
 
   // Abort on unmount
   useEffect(() => {
@@ -587,6 +602,7 @@ export default function AiAssistantPanel({
     if (!trigger || !question?.id) return;
     if (trigger.seq === handledTriggerSeqRef.current) return;
     handledTriggerSeqRef.current = trigger.seq;
+    setPanelCollapsed(false);
 
     const existing = threadStore.get(question.id);
     // Reuse an existing completed thread of the same non-grade mode to avoid duplicate token spend;
@@ -834,6 +850,38 @@ export default function AiAssistantPanel({
 
   const quickChips = thread ? getQuickFollowupChips(thread.mode, thread.lastGradeResult?.verdict) : [];
 
+  if (canCollapse && collapsed) {
+    return (
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-low/80 px-4 py-2.5 md-enter">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+            <Icon name="sparkle" size={16} />
+          </span>
+          <span class="text-[14px] font-semibold text-on-surface">
+            AI 助教{thread ? ` · ${MODE_LABELS[thread.mode]}` : ''}
+          </span>
+          {thread?.mode === 'hint' && <Chip tone="primary">{thread.hintLevel}</Chip>}
+          <Chip>
+            {running
+              ? phaseLabel || '生成中…'
+              : thread?.turns.length
+                ? `${thread.turns.length} 条记录`
+                : '已收起'}
+          </Chip>
+        </div>
+        <Button
+          variant="tonal"
+          size="sm"
+          icon="chevronDown"
+          aria-expanded={false}
+          onClick={() => setPanelCollapsed(false)}
+        >
+          展开
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div class="rounded-2xl border border-primary/30 bg-surface-low/80 p-4 space-y-3.5 md-enter">
       {/* Header */}
@@ -870,8 +918,14 @@ export default function AiAssistantPanel({
                 </Button>
               </>
             )}
-            {onClose && (
-              <Button variant="text" size="sm" icon="close" onClick={onClose}>
+            {canCollapse && (
+              <Button
+                variant="text"
+                size="sm"
+                icon="close"
+                aria-expanded={true}
+                onClick={() => setPanelCollapsed(true)}
+              >
                 收起
               </Button>
             )}

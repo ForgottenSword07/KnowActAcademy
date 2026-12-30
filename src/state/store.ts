@@ -139,6 +139,42 @@ export function updateStudyState(updater: (prev: any) => any, { immediate = fals
   }
 }
 
+export function toggleQuestionFavorite(questionId: string): boolean {
+  let added = false;
+  updateStudyState(
+    prev => {
+      const list = prev.favorites ?? [];
+      if (list.includes(questionId)) {
+        added = false;
+        return { ...prev, favorites: list.filter((id: string) => id !== questionId) };
+      }
+      added = true;
+      return { ...prev, favorites: [...list, questionId] };
+    },
+    { immediate: true },
+  );
+  showToast(added ? '已加入收藏' : '已取消收藏');
+  return added;
+}
+
+export function toggleKnowledgeFavorite(articleId: string): boolean {
+  let added = false;
+  updateStudyState(
+    prev => {
+      const list = prev.knowledgeFavorites ?? [];
+      if (list.includes(articleId)) {
+        added = false;
+        return { ...prev, knowledgeFavorites: list.filter((id: string) => id !== articleId) };
+      }
+      added = true;
+      return { ...prev, knowledgeFavorites: [...list, articleId] };
+    },
+    { immediate: true },
+  );
+  showToast(added ? '已收藏资料' : '已取消收藏资料');
+  return added;
+}
+
 export function replaceBankAndState(nextBank: any, nextState: any) {
   const resolvedTheme = applyPreferences(nextState);
   const activeSubjectId = nextBank.subjects?.some((s: any) => s.id === current.activeSubjectId)

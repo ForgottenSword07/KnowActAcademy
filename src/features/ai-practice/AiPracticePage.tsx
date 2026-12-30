@@ -57,6 +57,8 @@ import { SafeAiText, useKatexReady } from '@/features/practice/SafeAiText';
 const HandwritingPad = lazy(() => import('@/features/practice/HandwritingPad'));
 const AiAssistantPanel = lazy(() => import('@/features/practice/AiAssistantPanel'));
 
+const aiActiveTempQuestionIds = new Set<string>();
+
 type PanelTab = 'generate' | 'import';
 type TopicSource = 'chapter' | 'article' | 'variation';
 
@@ -338,7 +340,7 @@ export default function AiPracticePage({
   const currentResp: TempResponse = currentQuestion ? (responses[currentQuestion.id] ?? EMPTY_RESPONSE) : EMPTY_RESPONSE;
 
   useEffect(() => {
-    setAiPanelOpen(false);
+    setAiPanelOpen(Boolean(currentQuestion?.id && aiActiveTempQuestionIds.has(currentQuestion.id)));
     setAiTrigger(null);
     setHasHandwriting(false);
     if (!currentQuestion?.id) return;
@@ -584,6 +586,7 @@ export default function AiPracticePage({
       void deleteInk(q.id);
     }
     clearTempAiQuestions();
+    aiActiveTempQuestionIds.clear();
     setQuestions([]);
     setResponses({});
     setActiveIdx(0);
@@ -655,12 +658,14 @@ export default function AiPracticePage({
 
   const handleRedoCurrent = () => {
     if (!currentQuestion) return;
+    aiActiveTempQuestionIds.delete(currentQuestion.id);
     patchResponse(currentQuestion.id, () => EMPTY_RESPONSE);
     setAiPanelOpen(false);
   };
 
   const triggerAi = (mode: AiMode) => {
     if (!showAi || !currentQuestion) return;
+    aiActiveTempQuestionIds.add(currentQuestion.id);
     aiSeqRef.current += 1;
     setAiPanelOpen(true);
     setAiTrigger({ mode, seq: aiSeqRef.current });
