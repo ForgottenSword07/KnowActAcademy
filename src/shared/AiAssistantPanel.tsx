@@ -41,6 +41,9 @@ import {
 } from '@/domain/ai-prompts';
 import { renderInkToDataUrl } from './HandwritingPad';
 import { SafeAiText, useKatexReady } from './SafeAiText';
+import { hasAiThreadForQuestion, markAiThread, unmarkAiThread } from './ai-thread-state';
+
+export { hasAiThreadForQuestion };
 
 export interface AiTurn {
   id: string;
@@ -99,11 +102,6 @@ export interface AiAssistantPanelProps {
 // Session-only in-memory caches (never persisted to study DB, backup, or cloud sync)
 const threadStore = new Map<string, AiThread>();
 const ocrCache = new Map<string, { text: string; modelLabel: string }>();
-const collapsedStore = new Set<string>();
-
-export function hasAiThreadForQuestion(questionId: string): boolean {
-  return threadStore.has(questionId);
-}
 
 let turnSeq = 0;
 function nextTurnId(): string {
@@ -275,9 +273,7 @@ export default function AiAssistantPanel({
     const stored = question?.id ? threadStore.get(question.id) ?? null : null;
     return gradeOnly && stored?.mode !== 'grade' ? null : stored;
   });
-  const [collapsed, setCollapsed] = useState<boolean>(
-    () => Boolean(canCollapse && question?.id && collapsedStore.has(question.id)),
-  );
+  const [collapsed, setCollapsed] = useState<boolean>(false);
   const [running, setRunning] = useState(false);
   const [phaseLabel, setPhaseLabel] = useState('');
   const [errorBox, setErrorBox] = useState<{ message: string; hint?: string } | null>(null);
@@ -293,9 +289,16 @@ export default function AiAssistantPanel({
 
   const setPanelCollapsed = (next: boolean) => {
     setCollapsed(next);
-    if (!question?.id) return;
-    if (next) collapsedStore.add(question.id);
-    else collapsedStore.delete(question.id);
+  };
+
+  const hasPanelContent = Boolean(thread || running || blockedMessage || errorBox);
+  const collapseOrClosePanel = () => {
+    if (!hasPanelContent && onClose) {
+      setCollapsed(false);
+      onClose();
+      return;
+    }
+    setPanelCollapsed(true);
   };
 
   // Restore session thread when switching questions, and cancel any in-flight request
@@ -311,7 +314,7 @@ export default function AiAssistantPanel({
     setIncludeAnalysisImgs(false);
     const stored = question?.id ? threadStore.get(question.id) ?? null : null;
     setThread(gradeOnly && stored?.mode !== 'grade' ? null : stored);
-    setCollapsed(Boolean(canCollapse && question?.id && collapsedStore.has(question.id)));
+    setCollapsed(false);
   }, [question?.id, canCollapse, gradeOnly]);
 
   // Abort on unmount
@@ -330,8 +333,13 @@ export default function AiAssistantPanel({
 
   const commitThread = (next: AiThread | null) => {
     if (!question?.id) return;
-    if (next) threadStore.set(question.id, next);
-    else threadStore.delete(question.id);
+    if (next) {
+      threadStore.set(question.id, next);
+      markAiThread(question.id);
+    } else {
+      threadStore.delete(question.id);
+      unmarkAiThread(question.id);
+    }
     setThread(next);
   };
 
@@ -916,7 +924,7 @@ export default function AiAssistantPanel({
                     size="sm"
                     icon="close"
                     aria-expanded={true}
-                    onClick={() => setPanelCollapsed(true)}
+                    onClick={collapseOrClosePanel}
                   >
                     收起
                   </Button>

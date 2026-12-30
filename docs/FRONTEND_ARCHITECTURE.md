@@ -160,6 +160,7 @@ npm run build:web    # 只构建 .vite-dist/
 - **随机会话临时化**：刷题模块随机会话使用 `#/practice?session=random`，仅保存在 `PracticePage` 内存中，不写入 `state.practice`，不产生可恢复存档、备份或同步记录，也不覆盖已有的顺序练习存档；刷新或离开后会话结束。答题记录、错题本与统计仍正常写入。
 - **组题模块独立会话**：自定义组题启动后不再跳转 `/practice`，而是留在 `#/compose` 路由（`?session=1` / `?session=random`）：顺序会话独立保存在 `state.composeSession`，随机会话仅保存在 `ComposePage` 内存中；`ComposeSessionView` 复用抽离后的共享答题组件 `src/shared/QuestionSessionView.tsx`。退出或完成本组后按 `session.scope` 还原组题配置 Hash，刷新 `?session=1` 可继续作答。
 - **跨模块共享组件**：答题会话、AI 助手面板、压感手写板、`RichHtml` 与 `SafeAiText` 统一位于 `src/shared/`，不再归属于刷题功能目录；限时与禁用 AI 控件位于 `src/design-system/PracticeSettingsControls.tsx`，供组题页、刷题页与真题答题页复用。
+- **AI 助手面板收起与关闭**：练习、组题、真题与 AI 出题内嵌的 `AiAssistantPanel` 在有会话内容（含生成中、报错或模型能力提示）时可将面板收起为紧凑摘要条；没有内容时点击「收起」直接关闭面板并移除该题的活动记录。收起状态不跨题持久化，切题或再次触发后恢复展开；已清空对话或关闭的题目切回时不会自动弹出空面板。
 - **单题直达**：点击题目「作答」创建仅含该题的临时会话，不显示上/下题按钮、题号与进度统计栏，也不显示对/错/未答数量；面包屑使用题目来源标签。键盘左右切题在该模式下禁用。
 - **全章随机无限练习**：非单一小节且未分批（无 `session.batch`，覆盖刷题页整章随机与组题全量随机）的随机会话按无限练习处理：
   - 不保留「上一题」（隐藏按钮并禁用键盘 `←`），无固定总数、无完成态，顶部只保留答对/答错累计（题目位置推进与答对/答错均独立累计，不受重复抽题覆盖影响）。

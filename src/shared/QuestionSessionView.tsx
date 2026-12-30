@@ -40,6 +40,7 @@ import { Icon } from '@/design-system/Icon';
 import { showToast, toggleQuestionFavorite, updateStudyState } from '@/state/store';
 import type { AiMode } from '@/domain/ai-prompts';
 import type { AiTriggerRequest } from './AiAssistantPanel';
+import { hasAiThreadForQuestion } from './ai-thread-state';
 import { RichHtml } from './RichHtml';
 
 const HandwritingPad = lazy(() => import('./HandwritingPad'));
@@ -248,7 +249,7 @@ export default function QuestionSessionView({
     setLoadError('');
     setHasHandwriting(false);
     setAiTrigger(null);
-    setAiPanelOpen(aiActiveQuestionIds.has(currentId));
+    setAiPanelOpen(aiActiveQuestionIds.has(currentId) && hasAiThreadForQuestion(currentId));
 
     let inkAlive = true;
     void loadInk(currentId).then(doc => {
@@ -1463,7 +1464,11 @@ export default function QuestionSessionView({
                 canSelfGrade={question.type === 'solution' && (!feedback || feedback.correct === null)}
                 onApplySelfGrade={selfGrade}
                 onNavigateSettings={() => onNavigate('#/ai-settings')}
-                onClose={() => setAiPanelOpen(false)}
+                onClose={() => {
+                  if (question?.id) aiActiveQuestionIds.delete(question.id);
+                  setAiPanelOpen(false);
+                  setAiTrigger(null);
+                }}
                 gradeOnly={aiDisabled}
               />
             </Suspense>
