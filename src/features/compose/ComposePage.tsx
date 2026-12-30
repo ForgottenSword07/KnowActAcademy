@@ -168,10 +168,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     rawStatus === 'unseen' || rawStatus === 'unmastered' || rawStatus === 'fragile' ? rawStatus : '';
   const searchQuery = query.get('q') || '';
 
-  const [excludedBySubject, setExcludedBySubject] = useState<Record<string, string[]>>({});
-  const excludedIds = excludedBySubject[subjectId] ?? [];
-  const excludedSet = useMemo(() => new Set(excludedIds), [excludedIds]);
-
   const [expandedChapters, setExpandedChapters] = useState<string[]>([]);
   const [customOpen, setCustomOpen] = useState<boolean>(
     () => count > 0 && !(PRACTICE_BATCH_PRESETS as readonly number[]).includes(count),
@@ -216,22 +212,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       setCustomOpen(false);
     }
   }, [count]);
-
-  const toggleExclude = (questionId: string) => {
-    if (!subjectId) return;
-    setExcludedBySubject(prev => {
-      const current = prev[subjectId] ?? [];
-      const next = current.includes(questionId)
-        ? current.filter(id => id !== questionId)
-        : [...current, questionId];
-      return { ...prev, [subjectId]: next };
-    });
-  };
-
-  const clearExcluded = () => {
-    if (!subjectId) return;
-    setExcludedBySubject(prev => (prev[subjectId]?.length ? { ...prev, [subjectId]: [] } : prev));
-  };
 
   const updateComposeQuery = (
     patch: Partial<{
@@ -278,11 +258,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     [bank, state, subjectId, selectedChapterIds, typeFilter, statusFilter, searchQuery],
   );
 
-  const pool = useMemo(
-    () => (excludedSet.size ? scopePool.filter((q: any) => !excludedSet.has(q.id)) : scopePool),
-    [scopePool, excludedSet],
-  );
-  const excludedInScopeCount = scopePool.length - pool.length;
+  const pool = scopePool;
   const poolCounts = useMemo(() => questionCounts(pool), [pool]);
 
   const availableTypes = useMemo(() => {
@@ -348,7 +324,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       showToast('当前范围暂无可练习题目');
       return;
     }
-    const activeExcluded = scopePool.filter((q: any) => excludedSet.has(q.id)).map((q: any) => q.id);
     const session = buildPracticeSession(
       pool.map((q: any) => q.id),
       {
@@ -362,7 +337,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
           type: typeFilter || undefined,
           search: searchQuery || undefined,
           status: statusFilter || undefined,
-          ...(activeExcluded.length ? { excludedIds: activeExcluded } : {}),
           order,
           batchSize: count,
         },
@@ -925,14 +899,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
               ）
             </span>
           )}
-          {excludedInScopeCount > 0 && (
-            <>
-              <Chip tone="warning">已手工减除 {excludedInScopeCount} 题</Chip>
-              <Button variant="text" size="sm" onClick={clearExcluded}>
-                恢复全部
-              </Button>
-            </>
-          )}
         </div>
         <span>
           {scopePool.length > 0
@@ -941,7 +907,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
         </span>
       </div>
 
-      {/* Pool Question List with manual exclusion checkboxes */}
+      {/* Pool Question List */}
       {scopePool.length === 0 ? (
         <Card class="py-10 text-center space-y-3">
           <p class="text-[14px] text-on-surface-variant">
@@ -974,7 +940,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
               const qTbId = questionTextbookId(q, bankIndex);
               const qTbName = multiTextbook ? textbookMap.get(qTbId)?.shortName || textbookMap.get(qTbId)?.name || '' : '';
               const latest = attemptIndex.latest.get(q.id);
-              const isExcluded = excludedSet.has(q.id);
               const isFav = favSet.has(q.id);
               const qLabel = q.sourceLabel || q.id;
               const excerpt = questionExcerpt(q, 200);
@@ -985,18 +950,9 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                 <article
                   key={q.id}
                   data-question-id={q.id}
-                  class={`flex flex-col gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-start sm:gap-3.5 sm:px-5 transition-colors ${
-                    isExcluded ? 'bg-surface-low/70 opacity-60' : 'hover:bg-surface-low/60'
-                  }`}
+                  class="flex flex-col gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-start sm:gap-3.5 sm:px-5 transition-colors hover:bg-surface-low/60"
                 >
                   <div class="flex shrink-0 items-center gap-2 pt-0.5">
-                    <input
-                      type="checkbox"
-                      checked={!isExcluded}
-                      aria-label={isExcluded ? `恢复 ${qLabel} 到本次练习` : `从本次练习减除 ${qLabel}`}
-                      onChange={() => toggleExclude(q.id)}
-                      class="h-4 w-4 rounded accent-primary cursor-pointer"
-                    />
                     <span class="font-mono text-[12px] text-on-surface-variant tabular-nums">
                       {seqNum}
                     </span>
@@ -1006,11 +962,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                     <button
                       type="button"
                       onClick={() => setPreviewMeta(q)}
-                      class={`text-left text-[13.5px] font-semibold transition-colors cursor-pointer ${
-                        isExcluded
-                          ? 'text-on-surface-variant line-through hover:text-primary'
-                          : 'text-on-surface hover:text-primary'
-                      }`}
+                      class="text-left text-[13.5px] font-semibold transition-colors cursor-pointer text-on-surface hover:text-primary"
                     >
                       {qLabel}
                     </button>
@@ -1021,7 +973,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                     />
 
                     <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {isExcluded && <Chip tone="warning">已减除</Chip>}
                       {qTbName && <Chip tone="primary">{qTbName}</Chip>}
                       {chapterName && <Chip wrap>{chapterName}</Chip>}
                       <Chip tone={questionTypeChipTone(q.type)}>{QUESTION_TYPE_LABELS[q.type] || q.type}</Chip>
