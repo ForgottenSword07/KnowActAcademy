@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   chapterTextbookId,
-  getAttemptIndex,
   getBankIndex,
   hasMultipleTextbooks,
-  highlightedText,
-  questionCounts,
-  questionExcerpt,
   questionTextbookId,
   resolveActiveTextbookId,
   resolveSubjectTextbooks,
@@ -16,7 +12,6 @@ import {
 import { getSchoolLabel } from '@/domain/schools';
 import {
   PRACTICE_BATCH_PRESETS,
-  PRACTICE_PAGE_SIZE,
   QUESTION_TYPE_LABELS,
   buildComposeHash,
   buildPracticePath,
@@ -32,35 +27,23 @@ import {
   type PracticeSession,
   type PracticeStatusFilter,
 } from '@/domain/practice';
-import { loadMath, renderMathIn } from '@/infra/resources';
 import {
   Button,
   Card,
   Chip,
   Collapse,
-  IconButton,
   PageHeader,
   SegmentedButton,
-  Tooltip,
-  questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import {
   setActiveSubject,
   showToast,
-  toggleQuestionFavorite,
   updateStudyState,
   useAppState,
 } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
-import { QuestionPreviewDialog } from '@/features/practice/QuestionPreviewDialog';
 import { stashRandomPracticeSession } from '@/features/practice/ephemeral-session';
-
-const DIFFICULTY_LABELS: Record<string, string> = {
-  easy: '简单',
-  medium: '中等',
-  hard: '较难',
-};
 
 function readResponsiveColumnCount(): 1 | 2 | 3 {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 3;
@@ -96,8 +79,6 @@ function splitIntoColumns<T>(items: T[], colCount: 1 | 2 | 3): T[][] {
 export default function ComposePage({ query, navigate }: FeaturePageProps) {
   const { bank, state, activeSubjectId } = useAppState();
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
-  const attemptIndex = useMemo(() => getAttemptIndex(state, bank), [state, bank]);
-  const favSet = useMemo(() => new Set<string>(state.favorites ?? []), [state.favorites]);
   const chapterCols = useResponsiveColumns();
 
   const subjects: any[] = bank?.subjects ?? [];
@@ -120,10 +101,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
   const allChapters: any[] = useMemo(() => subject?.chapters ?? [], [subject]);
   const textbooks = useMemo(() => resolveSubjectTextbooks(subject), [subject]);
   const multiTextbook = hasMultipleTextbooks(subject);
-  const textbookMap = useMemo(
-    () => new Map(textbooks.map(tb => [tb.id, tb])),
-    [textbooks],
-  );
 
   const defaultTextbookId = useMemo(
     () => resolveActiveTextbookId(subject, state.studySettings?.textbooks, state.studySettings?.school),
@@ -160,8 +137,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
   }, [countParam]);
 
   const order: PracticeOrder = query.get('order') === 'random' ? 'random' : 'sequential';
-  const pageParam = Number(query.get('page'));
-  const rawPage = Number.isSafeInteger(pageParam) && pageParam >= 1 ? pageParam : 1;
   const typeFilter = query.get('type') || '';
   const rawStatus = query.get('status') || '';
   const statusFilter: PracticeStatusFilter =
@@ -178,9 +153,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
   const hasAdvancedFilter = Boolean(typeFilter || statusFilter || searchQuery);
   const [filtersOpen, setFiltersOpen] = useState<boolean>(hasAdvancedFilter);
   const [searchDraft, setSearchDraft] = useState<string>(searchQuery);
-  const [previewMeta, setPreviewMeta] = useState<any>(null);
 
-  const listRef = useRef<HTMLDivElement>(null);
   const subjectSelectAllRef = useRef<HTMLInputElement>(null);
 
   const allSubjectSelected =
@@ -219,7 +192,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       chapterIds: string[];
       count: number;
       order: PracticeOrder;
-      page: number;
       type: string;
       status: PracticeStatusFilter;
       search: string;
@@ -233,7 +205,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       allTopChapterIds: isSubjectSwitch ? undefined : allSubjectTopIds,
       count: patch.count ?? count,
       order: patch.order ?? order,
-      page: patch.page ?? rawPage,
       type: patch.type ?? typeFilter,
       status: patch.status ?? statusFilter,
       search: patch.search ?? searchQuery,
@@ -241,7 +212,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     navigate(nextHash);
   };
 
-  const scopePool = useMemo(
+  const pool = useMemo(
     () =>
       resolvePracticePool(
         bank,
@@ -257,9 +228,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       ),
     [bank, state, subjectId, selectedChapterIds, typeFilter, statusFilter, searchQuery],
   );
-
-  const pool = scopePool;
-  const poolCounts = useMemo(() => questionCounts(pool), [pool]);
 
   const availableTypes = useMemo(() => {
     const set = new Set<string>();
@@ -287,37 +255,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     }
     return `开始刷题（${count} 题 · ${orderText}）`;
   }, [noneSelected, pool.length, count, order]);
-
-  const totalPages = Math.max(1, Math.ceil(scopePool.length / PRACTICE_PAGE_SIZE));
-  const currentPage = Math.max(1, Math.min(totalPages, rawPage));
-  const offset = (currentPage - 1) * PRACTICE_PAGE_SIZE;
-  const pageRows = useMemo(
-    () => scopePool.slice(offset, offset + PRACTICE_PAGE_SIZE),
-    [scopePool, offset],
-  );
-  const visiblePages = useMemo(
-    () =>
-      [...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages].filter(n => n >= 1 && n <= totalPages))].sort(
-        (a, b) => a - b,
-      ),
-    [currentPage, totalPages],
-  );
-
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el || !pageRows.length) return;
-    let cancelled = false;
-    void loadMath()
-      .then(() => {
-        if (!cancelled && el.isConnected) renderMathIn(el, { compact: true });
-      })
-      .catch(() => {
-        /* KaTeX optional fallback */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pageRows, searchQuery]);
 
   const handleStartConfigured = () => {
     if (!pool.length) {
@@ -360,24 +297,12 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       showToast('请输入大于 0 的整数题量');
       return;
     }
-    updateComposeQuery({ count: Math.min(n, Math.max(1, pool.length || n)), page: 1 });
+    updateComposeQuery({ count: Math.min(n, Math.max(1, pool.length || n)) });
   };
 
   const toggleExpandChapter = (chapterId: string) => {
     setExpandedChapters(prev =>
       prev.includes(chapterId) ? prev.filter(id => id !== chapterId) : [...prev, chapterId],
-    );
-  };
-
-  const handlePracticeSingle = (q: any) => {
-    const qTb = questionTextbookId(q, bankIndex);
-    navigate(
-      buildPracticePath({
-        subjectId: q.subjectId || subjectId,
-        textbookId: qTb,
-        focusedChapterId: q.chapterId,
-        focusedQuestionId: q.id,
-      }),
     );
   };
 
@@ -418,7 +343,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                       aria-pressed={selState === 'checked'}
                       onClick={() => {
                         const nextIds = toggleChapterSelection(allChapters, selectedChapterIds, ch.id);
-                        updateComposeQuery({ chapterIds: nextIds, page: 1 });
+                        updateComposeQuery({ chapterIds: nextIds });
                       }}
                       class={`flex min-w-0 flex-1 gap-2.5 text-left cursor-pointer ${
                         isExpanded ? 'items-start' : 'items-center'
@@ -478,7 +403,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                               aria-pressed={subState === 'checked'}
                               onClick={() => {
                                 const nextIds = toggleChapterSelection(allChapters, selectedChapterIds, sub.id);
-                                updateComposeQuery({ chapterIds: nextIds, page: 1 });
+                                updateComposeQuery({ chapterIds: nextIds });
                               }}
                               class={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-left text-[11.5px] cursor-pointer ${
                                 subState === 'checked'
@@ -580,7 +505,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                   onClick={() => {
                     setActiveSubject(s.id);
                     setExpandedChapters([]);
-                    updateComposeQuery({ subjectId: s.id, page: 1 });
+                    updateComposeQuery({ subjectId: s.id });
                   }}
                   class={`md-press inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium cursor-pointer ${
                     active
@@ -614,7 +539,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                 onChange={() =>
                   updateComposeQuery({
                     chapterIds: allSubjectSelected ? [] : allSubjectTopIds,
-                    page: 1,
                   })
                 }
                 class="h-4 w-4 rounded accent-primary cursor-pointer"
@@ -671,7 +595,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                           aria-label={`全选教材 ${tb.name}`}
                           onChange={() => {
                             const nextIds = toggleTextbookChapters(allChapters, selectedChapterIds, tbTopIds);
-                            updateComposeQuery({ chapterIds: nextIds, page: 1 });
+                            updateComposeQuery({ chapterIds: nextIds });
                           }}
                           class="h-4 w-4 rounded accent-primary cursor-pointer"
                         />
@@ -714,7 +638,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                     <select
                       aria-label="筛选题型"
                       value={typeFilter}
-                      onChange={e => updateComposeQuery({ type: (e.target as HTMLSelectElement).value, page: 1 })}
+                      onChange={e => updateComposeQuery({ type: (e.target as HTMLSelectElement).value })}
                       class="h-9 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
                     >
                       <option value="">全部题型</option>
@@ -734,7 +658,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                       onChange={e =>
                         updateComposeQuery({
                           status: (e.target as HTMLSelectElement).value as PracticeStatusFilter,
-                          page: 1,
                         })
                       }
                       class="h-9 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
@@ -750,7 +673,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                     class="flex flex-col gap-1 text-[12px] text-on-surface-variant"
                     onSubmit={e => {
                       e.preventDefault();
-                      updateComposeQuery({ search: searchDraft.trim(), page: 1 });
+                      updateComposeQuery({ search: searchDraft.trim() });
                     }}
                   >
                     关键词
@@ -776,7 +699,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                         size="sm"
                         onClick={() => {
                           setSearchDraft('');
-                          updateComposeQuery({ type: '', status: '', search: '', page: 1 });
+                          updateComposeQuery({ type: '', status: '', search: '' });
                         }}
                       >
                         清除筛选条件
@@ -886,204 +809,6 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
         </div>
       </Card>
 
-      {/* Pool Preview Header */}
-      <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-on-surface-variant tabular-nums">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-medium text-on-surface">题池预览</span>
-          {pool.length > 0 && (
-            <span class="text-[12px]">
-              （已纳入 {pool.length.toLocaleString()} 题
-              {poolCounts.scorable !== undefined && poolCounts.scorable !== pool.length
-                ? ` · 可评分 ${poolCounts.scorable}`
-                : ''}
-              ）
-            </span>
-          )}
-        </div>
-        <span>
-          {scopePool.length > 0
-            ? `第 ${offset + 1}–${offset + pageRows.length} 题 · 共 ${scopePool.length.toLocaleString()} 题`
-            : '共 0 题'}
-        </span>
-      </div>
-
-      {/* Pool Question List */}
-      {scopePool.length === 0 ? (
-        <Card class="py-10 text-center space-y-3">
-          <p class="text-[14px] text-on-surface-variant">
-            {noneSelected
-              ? '未选择章节，请勾选上方章节或勾选「全选本科目」。'
-              : '没有符合当前条件的题目。'}
-          </p>
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={() => {
-              setSearchDraft('');
-              updateComposeQuery({
-                chapterIds: noneSelected ? allSubjectTopIds : selectedChapterIds,
-                type: '',
-                status: '',
-                search: '',
-                page: 1,
-              });
-            }}
-          >
-            {noneSelected ? '全选本科目' : '清除筛选条件'}
-          </Button>
-        </Card>
-      ) : (
-        <Card padding="none" class="overflow-visible">
-          <div ref={listRef} class="divide-y divide-outline-variant/50">
-            {pageRows.map((q: any, i: number) => {
-              const chapterName = bankIndex.chapters.get(q.subjectId)?.get(q.chapterId)?.name || '';
-              const qTbId = questionTextbookId(q, bankIndex);
-              const qTbName = multiTextbook ? textbookMap.get(qTbId)?.shortName || textbookMap.get(qTbId)?.name || '' : '';
-              const latest = attemptIndex.latest.get(q.id);
-              const isFav = favSet.has(q.id);
-              const qLabel = q.sourceLabel || q.id;
-              const excerpt = questionExcerpt(q, 200);
-              const excerptHtml = highlightedText(excerpt || '本题包含题图，可打开预览查看。', searchQuery);
-              const seqNum = String(offset + i + 1).padStart(2, '0');
-
-              return (
-                <article
-                  key={q.id}
-                  data-question-id={q.id}
-                  class="flex flex-col gap-3 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-start sm:gap-3.5 sm:px-5 transition-colors hover:bg-surface-low/60"
-                >
-                  <div class="flex shrink-0 items-center gap-2 pt-0.5">
-                    <span class="font-mono text-[12px] text-on-surface-variant tabular-nums">
-                      {seqNum}
-                    </span>
-                  </div>
-
-                  <div class="min-w-0 flex-1 space-y-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewMeta(q)}
-                      class="text-left text-[13.5px] font-semibold transition-colors cursor-pointer text-on-surface hover:text-primary"
-                    >
-                      {qLabel}
-                    </button>
-
-                    <div
-                      class="rich-content rich-excerpt text-[13.5px] leading-relaxed text-on-surface-variant line-clamp-2 overflow-hidden"
-                      dangerouslySetInnerHTML={{ __html: excerptHtml }}
-                    />
-
-                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      {qTbName && <Chip tone="primary">{qTbName}</Chip>}
-                      {chapterName && <Chip wrap>{chapterName}</Chip>}
-                      <Chip tone={questionTypeChipTone(q.type)}>{QUESTION_TYPE_LABELS[q.type] || q.type}</Chip>
-                      {q.difficulty && <Chip>{DIFFICULTY_LABELS[q.difficulty] || q.difficulty}</Chip>}
-                      {q.previewHasImages && (
-                        <Tooltip label="包含题图">
-                          <span class="inline-flex items-center text-warning" aria-label="包含题图">
-                            <Icon name="image" size={16} />
-                          </span>
-                        </Tooltip>
-                      )}
-                      {latest && (
-                        <Chip tone={latest.correct && !latest.uncertain ? 'success' : 'error'}>
-                          {latest.correct && !latest.uncertain ? '已答对' : latest.correct ? '拿不准' : '待巩固'}
-                        </Chip>
-                      )}
-                    </div>
-                  </div>
-
-                  <div class="flex shrink-0 items-center gap-1 sm:pt-0.5">
-                    <IconButton
-                      icon={isFav ? 'bookmarkFill' : 'bookmark'}
-                      label={isFav ? `取消收藏 ${qLabel}` : `收藏 ${qLabel}`}
-                      active={isFav}
-                      pressed={isFav}
-                      size={18}
-                      tooltipPlacement={i === 0 ? 'bottom' : 'top'}
-                      class="!h-9 !w-9"
-                      onClick={() => toggleQuestionFavorite(q.id)}
-                    />
-                    <IconButton
-                      icon="visibility"
-                      label="预览"
-                      size={18}
-                      tooltipPlacement={i === 0 ? 'bottom' : 'top'}
-                      class="!h-9 !w-9"
-                      onClick={() => setPreviewMeta(q)}
-                    />
-                    <IconButton
-                      icon="playArrow"
-                      label="练一练"
-                      variant="tonal"
-                      size={18}
-                      tooltipPlacement={i === 0 ? 'bottom' : 'top'}
-                      class="!h-9 !w-9"
-                      onClick={() => handlePracticeSingle(q)}
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {totalPages > 1 && (
-            <nav
-              aria-label="题目分页"
-              class="flex flex-wrap items-center justify-center gap-1.5 border-t border-outline-variant/50 bg-surface-low/50 px-4 py-3"
-            >
-              {currentPage > 1 && (
-                <Button
-                  variant="outlined"
-                  size="sm"
-                  onClick={() => updateComposeQuery({ page: currentPage - 1 })}
-                >
-                  上一页
-                </Button>
-              )}
-              {visiblePages.map((p, idx) => (
-                <>
-                  {idx > 0 && p - visiblePages[idx - 1] > 1 && (
-                    <span key={`gap-${p}`} class="px-1 text-on-surface-variant" aria-hidden="true">
-                      …
-                    </span>
-                  )}
-                  <button
-                    key={p}
-                    type="button"
-                    aria-current={p === currentPage ? 'page' : undefined}
-                    onClick={() => updateComposeQuery({ page: p })}
-                    class={`h-8 min-w-8 rounded-full px-2.5 text-[12.5px] font-medium cursor-pointer ${
-                      p === currentPage
-                        ? 'bg-primary text-on-primary'
-                        : 'border border-outline-variant/60 bg-surface-lowest text-on-surface hover:bg-surface-container'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                </>
-              ))}
-              {currentPage < totalPages && (
-                <Button
-                  variant="outlined"
-                  size="sm"
-                  onClick={() => updateComposeQuery({ page: currentPage + 1 })}
-                >
-                  下一页
-                </Button>
-              )}
-            </nav>
-          )}
-        </Card>
-      )}
-
-      <QuestionPreviewDialog
-        bank={bank}
-        questionMeta={previewMeta}
-        isFavorite={Boolean(previewMeta && favSet.has(previewMeta.id))}
-        onClose={() => setPreviewMeta(null)}
-        onToggleFavorite={toggleQuestionFavorite}
-        onPracticeSingle={handlePracticeSingle}
-      />
     </div>
   );
 }
