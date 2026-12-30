@@ -6,6 +6,7 @@ import {
   QUESTION_TYPE_LABELS,
   isRandomPracticeSession,
   markQuestionUnanswered,
+  nextInfiniteRandomCycle,
   summarizePracticeSession,
   type PracticeResponse,
   type PracticeSession,
@@ -85,6 +86,27 @@ export default function QuestionSessionView({
 }: QuestionSessionViewProps) {
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const summary = useMemo(() => summarizePracticeSession(session, bank), [session, bank]);
+  const isRandomSession = isRandomPracticeSession(session);
+  const scopeChapter =
+    session.scope && session.scope.chapterIds.length === 1
+      ? bankIndex.chapters.get(session.scope.subjectId)?.get(session.scope.chapterIds[0])
+      : undefined;
+  const isSectionPractice = Boolean(scopeChapter?.parentId);
+  // Compose random batches that did not select the whole pool keep progress and
+  // unanswered counts visible even for chapter/subject-wide scopes.
+  const isComposeLimitedRandom = Boolean(
+    session.scope?.origin === 'compose' &&
+      isRandomSession &&
+      session.batch &&
+      session.batch.rest.length > 0,
+  );
+  const isInfiniteRandom = Boolean(
+    !singleQuestion &&
+      isRandomSession &&
+      !isSectionPractice &&
+      !isComposeLimitedRandom &&
+      !session.batch,
+  );
 
   const sessionIdx = Math.min(Math.max(0, session.index), Math.max(0, session.questionIds.length - 1));
   const currentId = session.questionIds[sessionIdx];
@@ -112,6 +134,12 @@ export default function QuestionSessionView({
   const [aiTrigger, setAiTrigger] = useState<AiTriggerRequest | null>(null);
   const aiTriggerSeqRef = useRef(0);
   const prevSessionIdRef = useRef(session.id);
+  const infinitePoolRef = useRef<string[]>(isInfiniteRandom ? [...session.questionIds] : []);
+  const [infiniteStats, setInfiniteStats] = useState<{
+    correct: number;
+    wrong: number;
+    wrongQuestionIds: string[];
+  }>({ correct: 0, wrong: 0, wrongQuestionIds: [] });
   const [now, setNow] = useState(() => Date.now());
   const [timeUp, setTimeUp] = useState(false);
 
@@ -122,6 +150,8 @@ export default function QuestionSessionView({
       setSessionDone(false);
       setTimeUp(false);
       setNow(Date.now());
+      setInfiniteStats({ correct: 0, wrong: 0, wrongQuestionIds: [] });
+      infinitePoolRef.current = [...session.questionIds];
     }
   }, [session.id]);
 
@@ -272,6 +302,38 @@ export default function QuestionSessionView({
 
   const goNext = () => {
     if (singleQuestion) return;
+    if (isInfiniteRandom) {
+      const isLast = sessionIdx + 1 >= session.questionIds.length;
+      if (!isLast) {
+        // 无限随机不记录跳过，也不复用上一轮的回答状态。
+        onUpdateSession(
+          prev => ({
+            ...prev,
+            index: sessionIdx + 1,
+            responses: {},
+          }),
+          true,
+        );
+        return;
+      }
+      const pool = infinitePoolRef.current.length > 0 ? infinitePoolRef.current : session.questionIds;
+      if (pool.length <= 1) {
+        showToast('当前范围仅 1 题，无法继续下一题');
+        return;
+      }
+      const nextIds = nextInfiniteRandomCycle(pool, currentId);
+      onUpdateSession(
+        prev => ({
+          ...prev,
+          questionIds: nextIds,
+          index: 0,
+          responses: {},
+          questionTimes: {},
+        }),
+        true,
+      );
+      return;
+    }
     const isGradedBoolean = Boolean(feedback && typeof feedback.correct === 'boolean');
     const draft = captureCurrentDraft();
     const isLast = sessionIdx + 1 >= session.questionIds.length;
@@ -299,7 +361,7 @@ export default function QuestionSessionView({
   };
 
   const goPrev = () => {
-    if (singleQuestion) return;
+    if (singleQuestion || isInfiniteRandom) return;
     if (sessionIdx > 0) jumpToIndex(sessionIdx - 1);
   };
 
@@ -347,6 +409,13 @@ export default function QuestionSessionView({
 
     const correct = judge(question, userAnswer);
     setFeedback({ correct, showAnalysis: true });
+    if (isInfiniteRandom) {
+      setInfiniteStats(prev => ({
+        correct: prev.correct + (correct ? 1 : 0),
+        wrong: prev.wrong + (correct ? 0 : 1),
+        wrongQuestionIds: correct ? prev.wrongQuestionIds : [...prev.wrongQuestionIds, question.id],
+      }));
+    }
 
     const nextResponse: PracticeResponse = {
       answer: userAnswer,
@@ -383,6 +452,13 @@ export default function QuestionSessionView({
   const selfGrade = (correct: boolean) => {
     if (!question) return;
     setFeedback({ correct, showAnalysis: true });
+    if (isInfiniteRandom) {
+      setInfiniteStats(prev => ({
+        correct: prev.correct + (correct ? 1 : 0),
+        wrong: prev.wrong + (correct ? 0 : 1),
+        wrongQuestionIds: correct ? prev.wrongQuestionIds : [...prev.wrongQuestionIds, question.id],
+      }));
+    }
     const answerText = solutionDraft.trim() || (correct ? '会做' : '不会做');
 
     onUpdateSession(
@@ -420,6 +496,23 @@ export default function QuestionSessionView({
     setSessionDone(false);
     setTimeUp(false);
     setNow(Date.now());
+    if (isInfiniteRandom) {
+      setInfiniteStats({ correct: 0, wrong: 0, wrongQuestionIds: [] });
+      const pool = infinitePoolRef.current.length > 0 ? infinitePoolRef.current : session.questionIds;
+      const nextIds = nextInfiniteRandomCycle(pool, currentId);
+      onUpdateSession(
+        prev => ({
+          ...prev,
+          questionIds: nextIds,
+          index: 0,
+          responses: {},
+          questionTimes: {},
+          startedAt: Date.now(),
+        }),
+        true,
+      );
+      return;
+    }
     onUpdateSession(
       prev => ({
         ...prev,
@@ -471,29 +564,15 @@ export default function QuestionSessionView({
         e.preventDefault();
         goNext();
       } else if (e.key === 'ArrowLeft') {
-        if (singleQuestion) return;
+        if (singleQuestion || isInfiniteRandom) return;
         e.preventDefault();
         goPrev();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [question, feedback, selected, multiSelected, fillValue, solutionDraft, uncertain, sessionDone, sessionIdx, singleQuestion]);
+  }, [question, feedback, selected, multiSelected, fillValue, solutionDraft, uncertain, sessionDone, sessionIdx, singleQuestion, isInfiniteRandom]);
 
-  const isRandomSession = isRandomPracticeSession(session);
-  const scopeChapter =
-    session.scope && session.scope.chapterIds.length === 1
-      ? bankIndex.chapters.get(session.scope.subjectId)?.get(session.scope.chapterIds[0])
-      : undefined;
-  const isSectionPractice = Boolean(scopeChapter?.parentId);
-  // Compose random batches that did not select the whole pool keep progress and
-  // unanswered counts visible even for chapter/subject-wide scopes.
-  const isComposeLimitedRandom = Boolean(
-    session.scope?.origin === 'compose' &&
-      isRandomSession &&
-      session.batch &&
-      session.batch.rest.length > 0,
-  );
   const showProgress =
     !singleQuestion && (!isRandomSession || isSectionPractice || isComposeLimitedRandom);
   const showQuestionNav = !singleQuestion && !isRandomSession;
@@ -503,8 +582,8 @@ export default function QuestionSessionView({
     isRandomSession ? '随机抽题' : session.mode === 'explicit' ? '定向练习' : '顺序刷题';
   const headerSubtitle = [
     session.title || `${currentSubject?.name || ''}${currentChapter?.name ? ` · ${currentChapter.name}` : ''}`,
-    `${modeLabel}${batchLabel}`,
-    `共 ${session.questionIds.length} 题`,
+    isInfiniteRandom ? '无限练习' : `${modeLabel}${batchLabel}`,
+    isInfiniteRandom ? '' : `共 ${session.questionIds.length} 题`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -536,6 +615,16 @@ export default function QuestionSessionView({
     savedResponse?.unanswered && (!feedback || feedback.correct === null),
   );
   const isLastQuestion = sessionIdx + 1 >= session.questionIds.length;
+  const infiniteAnswered = infiniteStats.correct + infiniteStats.wrong;
+  const infiniteAccuracy =
+    infiniteAnswered > 0 ? Math.round((infiniteStats.correct / infiniteAnswered) * 100) : null;
+  const displayCorrect = isInfiniteRandom ? infiniteStats.correct : summary.correct;
+  const displayWrong = isInfiniteRandom ? infiniteStats.wrong : summary.wrong;
+  const infiniteWrongLabels = isInfiniteRandom
+    ? Array.from(new Set(infiniteStats.wrongQuestionIds)).map(
+        id => bankIndex.questions.get(id)?.sourceLabel || id,
+      )
+    : [];
 
   return (
     <div class="space-y-5 md-enter">
@@ -547,7 +636,16 @@ export default function QuestionSessionView({
           title: '练习与快捷键说明',
           content: (
             <ul class="space-y-1.5 list-disc pl-5">
-              <li>快捷键：<code class="font-mono text-[12px]">A–H</code> 选选项，<code class="font-mono text-[12px]">Enter</code> 提交 / 下一题，<code class="font-mono text-[12px]">← / →</code> 切题，<code class="font-mono text-[12px]">Ctrl/Cmd + Enter</code> 提交主观题。</li>
+              <li>
+                快捷键：<code class="font-mono text-[12px]">A–H</code> 选选项，
+                <code class="font-mono text-[12px]">Enter</code> 提交 / 下一题
+                {!isInfiniteRandom && (
+                  <>
+                    ，<code class="font-mono text-[12px]">← / →</code> 切题
+                  </>
+                )}
+                ，<code class="font-mono text-[12px]">Ctrl/Cmd + Enter</code> 提交主观题。
+              </li>
               <li>未作答直接跳过的题目不会计入错题本或作答统计。</li>
               <li>主观解答题需对照解析点击「会做 / 不会做」自评后，才会记入学习统计与错题本。</li>
               <li>题目内部编号仅保留在 DOM 的 <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。</li>
@@ -556,9 +654,14 @@ export default function QuestionSessionView({
         }}
         actions={
           <div class="flex flex-wrap items-center gap-2">
-            {canSwapBatch && (
+            {canSwapBatch && !isInfiniteRandom && (
               <Button variant="tonal" size="sm" icon="refresh" onClick={onSwapBatch}>
                 换一组
+              </Button>
+            )}
+            {isInfiniteRandom && !sessionDone && (
+              <Button variant="tonal" size="sm" icon="check" onClick={() => setSessionDone(true)}>
+                结束本轮
               </Button>
             )}
             <Button variant="outlined" size="sm" icon="arrowLeft" onClick={onExitToHub}>
@@ -599,16 +702,16 @@ export default function QuestionSessionView({
               {aiDisabled && <Chip>AI 已禁用</Chip>}
             </div>
             <div class="flex items-center gap-3 tabular-nums">
-              <Tooltip label={`答对 ${summary.correct} 题`}>
-                <span class="inline-flex items-center gap-1 text-success" aria-label={`答对 ${summary.correct} 题`}>
+              <Tooltip label={`答对 ${displayCorrect} 题`}>
+                <span class="inline-flex items-center gap-1 text-success" aria-label={`答对 ${displayCorrect} 题`}>
                   <Icon name="checkCircle" size={15} />
-                  {summary.correct}
+                  {displayCorrect}
                 </span>
               </Tooltip>
-              <Tooltip label={`答错 ${summary.wrong} 题`}>
-                <span class="inline-flex items-center gap-1 text-error" aria-label={`答错 ${summary.wrong} 题`}>
+              <Tooltip label={`答错 ${displayWrong} 题`}>
+                <span class="inline-flex items-center gap-1 text-error" aria-label={`答错 ${displayWrong} 题`}>
                   <Icon name="cancel" size={15} />
-                  {summary.wrong}
+                  {displayWrong}
                 </span>
               </Tooltip>
               {showUnansweredCount && (
@@ -726,86 +829,150 @@ export default function QuestionSessionView({
               <Icon name="check" size={28} />
             </div>
             <h2 class="text-[22px] font-bold text-on-surface">
-              {timeUp ? '时间到 · 本组练习结束' : '本组练习结束'}
+              {timeUp
+                ? isInfiniteRandom
+                  ? '时间到 · 本轮练习结束'
+                  : '时间到 · 本组练习结束'
+                : isInfiniteRandom
+                  ? '本轮练习结束'
+                  : '本组练习结束'}
             </h2>
             <p class="text-[13.5px] text-on-surface-variant">
-              {timeUp
-                ? '限时已到，练习已自动结束；未答题目不会计入错题或作答记录。'
-                : summary.answered > 0
-                  ? `已答正确率 ${summary.accuracy}%，未答题目不会计入错题或作答记录。`
-                  : '本组暂无已评作答，未答题目不会计入错题或作答记录。'}
+              {isInfiniteRandom
+                ? timeUp
+                  ? '限时已到，练习已自动结束；跳过题目不计入对错。'
+                  : infiniteAnswered > 0
+                    ? `本轮已答 ${infiniteAnswered} 题，正确率 ${infiniteAccuracy}%；跳过题目不计入对错。`
+                    : '本轮暂无已评作答；跳过题目不计入对错。'
+                : timeUp
+                  ? '限时已到，练习已自动结束；未答题目不会计入错题或作答记录。'
+                  : summary.answered > 0
+                    ? `已答正确率 ${summary.accuracy}%，未答题目不会计入错题或作答记录。`
+                    : '本组暂无已评作答，未答题目不会计入错题或作答记录。'}
             </p>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-3.5 text-center">
-              <div class="text-[12px] text-on-surface-variant">总题数</div>
-              <div class="mt-1 text-[22px] font-semibold tabular-nums">{summary.total}</div>
-            </div>
-            <div class="rounded-2xl border border-success/40 bg-success-container/30 p-3.5 text-center">
-              <div class="text-[12px] text-on-success-container">答对</div>
-              <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-success-container">
-                {summary.correct}
+          {isInfiniteRandom ? (
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-3.5 text-center">
+                <div class="text-[12px] text-on-surface-variant">已答</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums">{infiniteAnswered}</div>
               </div>
-            </div>
-            <div class="rounded-2xl border border-error/40 bg-error-container/30 p-3.5 text-center">
-              <div class="text-[12px] text-on-error-container">答错</div>
-              <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-error-container">
-                {summary.wrong}
-              </div>
-            </div>
-            <div class="rounded-2xl border border-warning/40 bg-warning-container/35 p-3.5 text-center">
-              <div class="text-[12px] text-on-warning-container">未答</div>
-              <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-warning-container">
-                {summary.unanswered}
-              </div>
-            </div>
-          </div>
-
-          {(summary.wrongIndices.length > 0 || summary.unansweredIndices.length > 0) && (
-            <div class="space-y-2.5 rounded-2xl border border-outline-variant/50 bg-surface-lowest p-4">
-              {summary.wrongIndices.length > 0 && (
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[12px] font-medium text-error">答错题：</span>
-                  {summary.wrongIndices.map(i => (
-                    <button
-                      key={`w-${i}`}
-                      type="button"
-                      disabled={timeUp}
-                      onClick={() => jumpToIndex(i)}
-                      class="rounded-full border border-error/50 bg-error-container/50 px-2.5 py-0.5 text-[12px] font-medium text-on-error-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      第 {i + 1} 题
-                    </button>
-                  ))}
+              <div class="rounded-2xl border border-success/40 bg-success-container/30 p-3.5 text-center">
+                <div class="text-[12px] text-on-success-container">答对</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-success-container">
+                  {infiniteStats.correct}
                 </div>
-              )}
-              {summary.unansweredIndices.length > 0 && (
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[12px] font-medium text-on-warning-container">未答题：</span>
-                  {summary.unansweredIndices.map(i => (
-                    <button
-                      key={`u-${i}`}
-                      type="button"
-                      disabled={timeUp}
-                      onClick={() => jumpToIndex(i)}
-                      class="rounded-full border border-dashed border-warning bg-warning-container/40 px-2.5 py-0.5 text-[12px] font-medium text-on-warning-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      第 {i + 1} 题
-                    </button>
-                  ))}
+              </div>
+              <div class="rounded-2xl border border-error/40 bg-error-container/30 p-3.5 text-center">
+                <div class="text-[12px] text-on-error-container">答错</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-error-container">
+                  {infiniteStats.wrong}
                 </div>
-              )}
+              </div>
+              <div class="rounded-2xl border border-primary/40 bg-primary-container/30 p-3.5 text-center">
+                <div class="text-[12px] text-on-primary-container">正确率</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-primary-container">
+                  {infiniteAccuracy === null ? '—' : `${infiniteAccuracy}%`}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-3.5 text-center">
+                <div class="text-[12px] text-on-surface-variant">总题数</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums">{summary.total}</div>
+              </div>
+              <div class="rounded-2xl border border-success/40 bg-success-container/30 p-3.5 text-center">
+                <div class="text-[12px] text-on-success-container">答对</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-success-container">
+                  {summary.correct}
+                </div>
+              </div>
+              <div class="rounded-2xl border border-error/40 bg-error-container/30 p-3.5 text-center">
+                <div class="text-[12px] text-on-error-container">答错</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-error-container">
+                  {summary.wrong}
+                </div>
+              </div>
+              <div class="rounded-2xl border border-warning/40 bg-warning-container/35 p-3.5 text-center">
+                <div class="text-[12px] text-on-warning-container">未答</div>
+                <div class="mt-1 text-[22px] font-semibold tabular-nums text-on-warning-container">
+                  {summary.unanswered}
+                </div>
+              </div>
             </div>
           )}
 
+          {isInfiniteRandom ? (
+            infiniteWrongLabels.length > 0 && (
+              <div class="rounded-2xl border border-outline-variant/50 bg-surface-lowest p-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[12px] font-medium text-error">答错题回顾：</span>
+                  {infiniteWrongLabels.slice(0, 12).map((label, idx) => (
+                    <Chip key={`${label}-${idx}`} tone="error" wrap>
+                      {label}
+                    </Chip>
+                  ))}
+                  {infiniteWrongLabels.length > 12 && (
+                    <span class="text-[12px] text-on-surface-variant">
+                      等共 {infiniteWrongLabels.length} 题
+                    </span>
+                  )}
+                </div>
+              </div>
+            )
+          ) : (
+            (summary.wrongIndices.length > 0 || summary.unansweredIndices.length > 0) && (
+              <div class="space-y-2.5 rounded-2xl border border-outline-variant/50 bg-surface-lowest p-4">
+                {summary.wrongIndices.length > 0 && (
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[12px] font-medium text-error">答错题：</span>
+                    {summary.wrongIndices.map(i => (
+                      <button
+                        key={`w-${i}`}
+                        type="button"
+                        disabled={timeUp}
+                        onClick={() => jumpToIndex(i)}
+                        class="rounded-full border border-error/50 bg-error-container/50 px-2.5 py-0.5 text-[12px] font-medium text-on-error-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        第 {i + 1} 题
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {summary.unansweredIndices.length > 0 && (
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[12px] font-medium text-on-warning-container">未答题：</span>
+                    {summary.unansweredIndices.map(i => (
+                      <button
+                        key={`u-${i}`}
+                        type="button"
+                        disabled={timeUp}
+                        onClick={() => jumpToIndex(i)}
+                        class="rounded-full border border-dashed border-warning bg-warning-container/40 px-2.5 py-0.5 text-[12px] font-medium text-on-warning-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        第 {i + 1} 题
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          )}
+
           <div class="flex flex-wrap justify-center gap-2.5 pt-1">
-            {canSwapBatch && (
+            {!isInfiniteRandom && canSwapBatch && (
               <Button variant="filled" icon="refresh" onClick={onSwapBatch}>
                 换一组
               </Button>
             )}
-            {!timeUp && summary.unansweredIndices.length > 0 && (
+            {isInfiniteRandom && !timeUp && (
+              <Button variant="filled" icon="play" onClick={() => setSessionDone(false)}>
+                继续本轮
+              </Button>
+            )}
+            {!isInfiniteRandom && !timeUp && summary.unansweredIndices.length > 0 && (
               <Button
                 variant={canSwapBatch ? 'tonal' : 'filled'}
                 icon="play"
@@ -815,7 +982,7 @@ export default function QuestionSessionView({
               </Button>
             )}
             <Button variant="outlined" icon="refresh" onClick={retryCurrentBatch}>
-              重练本组
+              {isInfiniteRandom ? '重练本轮' : '重练本组'}
             </Button>
             <Button variant="outlined" onClick={onExitToHub}>
               {doneExitLabel}
@@ -1028,7 +1195,7 @@ export default function QuestionSessionView({
           {/* Action Bar: always includes Next (marks unanswered if not graded) */}
           <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant/50">
             <div class="flex items-center gap-1.5">
-              {!singleQuestion && (
+              {!singleQuestion && !isInfiniteRandom && (
                 <Button variant="outlined" size="sm" icon="arrowLeft" disabled={sessionIdx === 0} onClick={goPrev}>
                   上一题
                 </Button>
@@ -1063,7 +1230,11 @@ export default function QuestionSessionView({
                   </Button>
                   {!singleQuestion && (
                     <Button variant="tonal" icon="arrowRight" onClick={goNext}>
-                      {isLastQuestion ? '完成本组' : '下一题'}
+                      {isInfiniteRandom
+                        ? '下一题'
+                        : isLastQuestion
+                          ? '完成本组'
+                          : '下一题'}
                     </Button>
                   )}
                 </>
@@ -1074,11 +1245,13 @@ export default function QuestionSessionView({
                     icon="arrowRight"
                     onClick={goNext}
                   >
-                    {isLastQuestion
-                      ? feedback.correct === null
-                        ? '完成本组'
-                        : '查看结果'
-                      : '下一题'}
+                    {isInfiniteRandom
+                      ? '下一题'
+                      : isLastQuestion
+                        ? feedback.correct === null
+                          ? '完成本组'
+                          : '查看结果'
+                        : '下一题'}
                   </Button>
                 )
               )}

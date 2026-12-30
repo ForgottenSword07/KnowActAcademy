@@ -3,6 +3,12 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-31 全章随机改为无限练习
+
+- **无限随机会话（`src/domain/practice.ts`、`src/shared/QuestionSessionView.tsx`）**：非单一小节且未分批的随机练习（刷题页整章随机与组题全量随机）按无限练习处理——不保留「上一题」按钮与键盘 `←`，无固定总数/完成态；当前题池耗尽后由 `nextInfiniteRandomCycle` 重新洗牌进入下一轮并避免连续重复，题池仅 1 题时给出提示。
+- **累计统计与结束本轮**：无限模式维护独立的答对/答错累计（重复抽到同一题不会覆盖计数）与答错题回顾；跳过不计入对错、不写错题本或作答统计；页头新增「结束本轮」查看已答/答对/答错/正确率摘要，可继续或重练本轮。小节随机与自定义组题有限分批仍保持有限会话与进度/未答显示。
+- **文档与验证**：同步 `README.md`、`README.en.md`、`docs/FRONTEND_ARCHITECTURE.md`；`npm run typecheck`、`npm test` **255 / 255** 与 `npm run build:pages` 通过。
+
 ## 2026-12-31 组题模块独立会话与刷题公共组件抽离
 
 - **组题独立作答（`src/features/compose/ComposePage.tsx`、`ComposeSessionView.tsx`、`src/domain/practice.ts`）**：从自定义组题启动后不再跳转 `/practice`，仍在 `#/compose` 路由内作答（`?session=1` 为可恢复顺序会话，`?session=random` 为临时随机会话）；顺序会话独立持久化到新增的 `state.composeSession`（备份校验与存储同步兼容），随机会话仅保存在组题页内存；退出/完成后按 `session.scope` 还原组题配置 Hash。删除跨模块的 `practice-launch` 启动交接与 `ephemeral-session`，`PracticePage` 移除组题来源分支。

@@ -268,6 +268,27 @@ export function isRandomPracticeSession(
   return Boolean(session && (session.mode === 'random' || session.scope?.order === 'random'));
 }
 
+/**
+ * Build the next shuffled cycle for an infinite random session.
+ * Avoids placing the previous question first when the pool has another option.
+ */
+export function nextInfiniteRandomCycle(
+  poolIds: string[],
+  previousId?: string,
+  random: () => number = Math.random,
+): string[] {
+  const unique = uniqueStrings(poolIds);
+  if (unique.length <= 1) return unique;
+  const ordered = shuffle(unique, random);
+  if (previousId && ordered[0] === previousId) {
+    const swapIndex = ordered.findIndex(id => id !== previousId);
+    if (swapIndex > 0) {
+      [ordered[0], ordered[swapIndex]] = [ordered[swapIndex], ordered[0]];
+    }
+  }
+  return ordered;
+}
+
 export function buildPracticeSession(
   poolIds: string[],
   options: {

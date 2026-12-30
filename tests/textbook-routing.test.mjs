@@ -216,6 +216,18 @@ test('compose sessions stay on /compose and persist independently from practice'
     false,
   );
 
+  // Infinite random cycles keep the full pool unique and avoid an immediate repeat.
+  assert.deepEqual(practiceDomain.nextInfiniteRandomCycle([], 'a'), []);
+  assert.deepEqual(practiceDomain.nextInfiniteRandomCycle(['a'], 'a'), ['a']);
+  const pool = ['a', 'b', 'c', 'd'];
+  for (const previousId of pool) {
+    const cycle = practiceDomain.nextInfiniteRandomCycle(pool, previousId, () => 0);
+    assert.equal(cycle.length, pool.length);
+    assert.equal(new Set(cycle).size, pool.length);
+    assert.notEqual(cycle[0], previousId);
+    assert.deepEqual([...cycle].sort(), [...pool].sort());
+  }
+
   // Compose owns its session and stays on the /compose route (no /practice jump or feature import).
   const composeSource = fs.readFileSync(path.join(srcDir, 'features/compose/ComposePage.tsx'), 'utf8');
   const composeSessionSource = fs.readFileSync(
