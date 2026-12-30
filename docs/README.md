@@ -34,30 +34,14 @@
 | `src/`、`index.html`、`vite.config.ts`、`tsconfig.json` | Vite 新版前端 | 是 |
 | `data/` | 题库索引、审计、复核记录；`data/packs/` 为课程包 | 是 |
 | `scripts/` | 构建、校验、题库处理脚本 | 是 |
-| `.agents/skills/` | 工作区 AI Agent 技能（`knowact-content-router` + 5 源形态 + 4 内容入库 Skill） | 是 |
+| `.agents/skills/` | 工作区 AI Agent 技能（`knowact-content-router` + 5 源形态 + 4 内容入库 Skill，另含第三方 `material-3` MD3 参考技能） | 是 |
 | `tests/` | `*.test.mjs`（Node）、`test_*.py`（Python）、`*-browser.mjs`（Playwright） | 是 |
 | `tools/la-dsl-web/` | 线代出题引擎 Go → WASM 源 | 是 |
 | `backend/` | 可选同步服务 | 是 |
-| `_site/`、`.vite-dist/`、`.build/`、`.cache/`、`artifacts/` | 构建产物、缓存、测试报告 | 否 |
+| `_site/`、`assets/`、`.vite-dist/`、`.build/`、`.cache/`、`artifacts/` | 构建产物（含 R2 外部资产）、缓存、测试报告 | 否 |
 | `tmp/` | 临时交接文件与导入源，**不进仓库** | 否 |
 
-## 每次改动后的检查
+## 检查命令与文档维护约定
 
-```sh
-npm run check:bank
-npm test
-npm run test:python
-npm run typecheck          # 改动 src/ 时
-npm run build:pages        # 构建 Cloudflare Pages 纯前端壳 → _site/
-npm run verify:split       # 校验 _site/ + assets/
-npm run test:browser       # 仅覆盖旧版前端
-```
-
-当前基线：Node 194 项、Python 57 项全部通过（2026-12-28）。
-
-## 文档维护约定
-
-1. 仅在**里程碑级改动**（跨模块新特性、架构/存储/同步变更、课程包或数据口径变动）时在 [REVIEW.md](REVIEW.md) 顶部追加一节：日期、核心决策/口径变化与验证基线；日常小修、文案与单 commit UI 微调直接以 Git 提交记录为准。
-2. 题量、可评分数等数字变化时，同步更新 README.md、README.en.md 与对应生成报告；生成报告应通过脚本重新生成，不要手改。
-3. 交接文档可先放在 `tmp/`，交接完成后把长期有效的内容并入 `docs/`，再删除临时文件。
-4. 中英文 README 内容需保持一致；README 面向学习者，实现细节放在 `docs/`。
+- 标准检查、构建与部署命令：见 [AGENTS.md §4](../AGENTS.md#4-standard-commands)。
+- 文档维护约定（代码与文档同步对照表、README 中英文一致、REVIEW.md 里程碑条目、生成报告、交接文档）：统一以 [AGENTS.md §8](../AGENTS.md#8-documentation-conventions) 为准，本文不再重复。

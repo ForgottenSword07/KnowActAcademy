@@ -41,10 +41,10 @@ KnowAct Academy is a static, browser-first study app (Calculus, Linear Algebra, 
 
 The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under `src/` is now the primary frontend. Legacy UI files without `src/` or unit-test references (56 files in `dist/`) and `.github/workflows/pages.yml` have been removed; only the `@legacy/*.mjs` modules still imported by `src/` (24 transitive files), unit tests (33 files), 3 Python-generated modules, and shared `dist/sw.js` remain.
 
-- **Main site (`_site/`)**: ~9.99 MiB (101 files), pure Vite frontend shell + `linear-engine/` + `vendor/` + `sw.js`, built in ~0.5s with zero Python dependencies via `npm run build:pages` for Cloudflare Pages Git auto-deployment.
-- **External assets (`assets/` → `r2:assets-study/`)**: ~732.18 MiB (2,655 files across all 14 expandable data/media paths: `cet-content/`, `final-exam-source/`, `cet-papers/`, `knowledge-source/`, `data/`, `question-content/`, `figure-index/`, `figure-packs/`, `question-figures/`, `question-images/`, `course-pack-assets/`, `final-exams/`, `cet-notes/`, `offline-manifest.json`), served via `assetsBase` in `dist/config.json` (`https://assets-study.forgottensword.top`).
+- **Main site (`_site/`)**: ~10.63 MiB (119 files), pure Vite frontend shell + `linear-engine/` + `vendor/` + `sw.js`, built in ~0.5s with zero Python dependencies via `npm run build:pages` for Cloudflare Pages Git auto-deployment.
+- **External assets (`assets/` → `r2:assets-study/`)**: ~903.29 MiB (2,796 files across all 14 expandable data/media paths: `cet-content/`, `final-exam-source/`, `cet-papers/`, `knowledge-source/`, `data/`, `question-content/`, `figure-index/`, `figure-packs/`, `question-figures/`, `question-images/`, `course-pack-assets/`, `final-exams/`, `cet-notes/`, `offline-manifest.json`), served via `assetsBase` in `dist/config.json` (`https://assets-study.forgottensword.top`).
 - **Offline manifest (`zhixing.offline.v1`)**: `dist/sw.js` and `src/infra/offline-client.ts` fetch shell files from same-origin and chapter/data assets from `assetsBase` (with automatic same-origin fallback when `assetsBase` is empty).
-- **Git repository footprint**: heavy raw assets (`dist/cet-*`, `dist/question-figures/`, `dist/data/`, `dist/final-exams/`, `question-bank/`, `question-bank-markdown/`) are untracked via `.gitignore` (kept locally on disk for local data builds/tests), keeping Git tracked size at ~29.6 MiB.
+- **Git repository footprint**: heavy raw assets (`dist/cet-*`, `dist/question-figures/`, `dist/data/`, `dist/final-exams/`, `question-bank/`, `question-bank-markdown/`) are untracked via `.gitignore` (kept locally on disk for local data builds/tests), keeping Git tracked size at ~33.2 MiB.
 
 ## 3. Repository Layout
 
@@ -54,7 +54,7 @@ The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under
 | `src/` | New Preact + TS + Tailwind MD3 frontend (`registry/`, `shell/`, `design-system/`, `infra/`, `state/`, `domain/`, `features/`) |
 | `data/` | Bank indexes, audits, formula overrides; `data/packs/*` holds imported course packs |
 | `scripts/` | Build, static verification, question bank, and course pack scripts |
-| `.agents/skills/` | Workspace AI skills (`knowact-content-router` + 5 source-type + 4 ingestion skills; see `docs/CONTENT_EXPANSION.md`) |
+| `.agents/skills/` | Workspace AI skills (`knowact-content-router` + 5 source-type + 4 ingestion skills, plus third-party `material-3` MD3 reference; see `docs/CONTENT_EXPANSION.md`) |
 | `tests/` | `*.test.mjs` (Node), `test_*.py` (Python), `*-browser.mjs` (Playwright) |
 | `tools/la-dsl-web/` | Go → WebAssembly source for linear algebra random question generator |
 | `backend/` | Optional self-hosted progress sync server |
@@ -74,7 +74,7 @@ npm run typecheck          # required when editing src/
 npm run dev:web            # Vite dev server
 npm run build:pages        # pure Vite frontend shell → _site/ (~10 MiB, zero Python; Cloudflare Pages build command)
 npm run build:next         # Vite frontend → .vite-dist/ → _site/ (monolithic local build)
-npm run build:split        # Vite frontend → _site/ (~10 MiB) + all data/media → assets/ (~732 MiB)
+npm run build:split        # Vite frontend → _site/ (~10 MiB) + all data/media → assets/ (~903 MiB)
 npm run verify             # validate monolithic _site/
 npm run verify:split       # validate _site/ + assets/ (full SHA-256 + < 25 MiB single-file check)
 npm run dev                # serve _site/ at http://127.0.0.1:4188
@@ -125,8 +125,35 @@ Full details: [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
 
 ## 8. Documentation Conventions
 
-- Keep [README.md](README.md) and [README.en.md](README.en.md) in sync whenever user-facing features, counts, or links change.
+This section is the single source of truth for documentation upkeep; [docs/README.md](docs/README.md) only links here.
+
+### 8.1 Docs follow code (same turn, same commit)
+
+> [!IMPORTANT]
+> **When a change alters behavior, interfaces, commands, data metrics, storage/protocol formats, or directory/naming conventions, update the authoritative docs in the same turn and include them in the same commit as the code.** A change is not complete while its docs describe the old behavior.
+
+| When you change… | Update |
+| --- | --- |
+| Frontend architecture, routing, state, feature pages, MD3/UI rules, user-visible interaction or scoring rules in `src/` | [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md) (+ [docs/PREPARATION_LEARNING.md](docs/PREPARATION_LEARNING.md) for prep-mode mastery/sampling rules) |
+| Ingestion/build scripts (`import_course_pack.py`, `index_knowledge.py`, `publish_final_exams.py`, `import_cet.py`, `build_static.py`, `rich_markdown.py`): arguments, validation, directory/naming conventions | [docs/CONTENT_EXPANSION.md](docs/CONTENT_EXPANSION.md) + the matching `knowact-ingest-*` / `knowact-content-router` `SKILL.md` |
+| Source-processing tooling and workflows (OCR / formula recognition / cropping, plaintext conversion, schema adaptation, audio/video transcoding and `scripts/cet_waveforms.py`, web fetching / provenance / localization) | the matching `knowact-source-*` `SKILL.md` (+ `references/`) and [docs/CONTENT_EXPANSION.md](docs/CONTENT_EXPANSION.md) |
+| Course packs (added/updated/re-counted) | [docs/COURSE_PACKS.md](docs/COURSE_PACKS.md) table + §7 of this file + both READMEs |
+| `package.json` scripts, `scripts/deploy.mjs`, build/verify/deploy flow, hosting or R2 layout | §2 and §4 of this file, [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md) deployment section |
+| Anything covered by §5 red lines (storage DB name, IndexedDB schema, backup formats, SW protocol, bank revision, GPA policies, exam/material placement, math rendering) | the corresponding §5 item of this file + its detailed doc |
+| Sync backend API or behavior | [backend/README.md](backend/README.md) |
+| Question/asset counts, site size, file counts, repository footprint | both READMEs, §2/§7 of this file; regenerate generated reports (e.g. `docs/QUESTION_COUNTS.md`) via their scripts, never by hand |
+| Repository layout, new top-level dirs, skills added/removed | §3 of this file, [docs/README.md](docs/README.md) directory overview, [docs/CONTENT_EXPANSION.md §7](docs/CONTENT_EXPANSION.md) for skills |
+| User-facing features or links | [README.md](README.md) and [README.en.md](README.en.md), kept in sync |
+
+- Edit only the passages that became wrong; do not rewrite unrelated sections.
+- If no row fits, update whichever doc currently describes the changed behavior (search `docs/`, `AGENTS.md`, READMEs, `.agents/skills/`). If none does and the change is non-trivial, add a short note to the closest doc.
+- Pure refactors with no observable change, and pure bug fixes that restore already-documented behavior, need no doc update.
+- **Stale docs found along the way**: if you notice an existing doc that is already stale (outdated sizes, counts, commands, skill lists, …), fix it in the same turn and the same commit, and **explicitly declare** each such fix both in the commit message and in your reply to the user.
+
+### 8.2 General
+
+- Keep [README.md](README.md) and [README.en.md](README.en.md) consistent; READMEs target learners, implementation details belong in `docs/`.
 - Preserve acknowledgments to original author **PilotMiku** (`PilotMiku/KnowActAcademy`), `neumath`, `neu 小站`, and `la-dsl` MIT license.
 - Append a dated entry at the top of [docs/REVIEW.md](docs/REVIEW.md) **only for milestone changes** (cross-module features, architecture/storage/sync changes, course-pack imports, or data-metric/policy shifts with verification baselines); leave routine fixes, copy tweaks, and single-commit UI adjustments to Git commit history.
-- Regenerate generated reports (e.g. `docs/QUESTION_COUNTS.md`) via scripts instead of editing by hand.
+- Handoff notes may live in `tmp/` temporarily; once handed off, merge long-lived content into `docs/` and delete the temporary files.
 - See [docs/README.md](docs/README.md) for the full documentation index.

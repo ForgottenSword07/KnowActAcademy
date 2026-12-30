@@ -518,7 +518,9 @@ npm run deploy -- --with-tests --push
 │   ├── SKILL.md
 │   └── references/
 │       └── final-exam-paper-schema.md # 期末真题结构化互动答题卷 Schema 与示例（按需加载）
-└── knowact-ingest-overlays/      # 目标形态 4：数学主库非破坏性增强层（缺解析/清晰公式/小节卡片/复核）
+├── knowact-ingest-overlays/      # 目标形态 4：数学主库非破坏性增强层（缺解析/清晰公式/小节卡片/复核）
+│   └── SKILL.md
+└── material-3/                   # 第三方参考：Material Design 3 组件与 token 规范（前端 UI 用，非扩充流程）
     └── SKILL.md
 ```
 
@@ -550,7 +552,7 @@ npm run deploy -- --with-tests --push
    - 源形态 Skill（`knowact-source-*`）只负责把原始输入变成项目标准中间态，不重复写 R2 发布命令；
    - 目标入库 Skill（`knowact-ingest-*`）负责按红线校验、落盘、跑专项单测，统一收口回 `knowact-content-router`；
    - 大段 JSON Schema、字段对照表或模板放到 `references/` 子目录并用相对链接引用，避免主 `SKILL.md` 臃肿。
-3. **代码与技能同步**：改动 `scripts/import_course_pack.py`、`index_knowledge.py`、`publish_final_exams.py`、`import_cet.py`、`build_static.py` 等脚本的参数、校验规则或目录约定时，同步更新对应 `SKILL.md` 与本文档。
+3. **代码与技能同步**：入库/构建脚本与资料处理流程改动时需同步更新的 `SKILL.md` 与文档，统一以 [AGENTS.md §8.1](../AGENTS.md#81-docs-follow-code-same-turn-same-commit) 对照表为准。
 4. **本地一致性校验**：修改或新增 Skill 后，可运行以下命令检查 frontmatter 与所有相对链接无断链：
 
    ```sh
