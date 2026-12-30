@@ -3,6 +3,12 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-31 组题模块独立会话与刷题公共组件抽离
+
+- **组题独立作答（`src/features/compose/ComposePage.tsx`、`ComposeSessionView.tsx`、`src/domain/practice.ts`）**：从自定义组题启动后不再跳转 `/practice`，仍在 `#/compose` 路由内作答（`?session=1` 为可恢复顺序会话，`?session=random` 为临时随机会话）；顺序会话独立持久化到新增的 `state.composeSession`（备份校验与存储同步兼容），随机会话仅保存在组题页内存；退出/完成后按 `session.scope` 还原组题配置 Hash。删除跨模块的 `practice-launch` 启动交接与 `ephemeral-session`，`PracticePage` 移除组题来源分支。
+- **公共答题组件抽离（`src/shared/`、`src/features/practice/`）**：将 `QuestionSessionView`（原 `PracticeSessionView`，支持自定义标题与返回文案）、`AiAssistantPanel`、`HandwritingPad`、`RichHtml`、`SafeAiText` 迁至中立的 `src/shared/`，刷题、组题、真题、错题、AI 出题统一引用；`PracticeSettingsControls` 位于 `src/design-system/`。
+- **验证**：`npm run typecheck`、`npm test` **255 / 255**、`npm run build:pages` 通过；浏览器实测组题顺序/随机会话均停留在 `#/compose`，退出还原配置、刷新恢复顺序会话、随机会话刷新后临时结束。
+
 ## 2026-12-31 移除独立模拟考试模块，组题与真题互动答题加入限时及 AI 禁用开关
 
 将模拟考试的限时自测能力收拢到自定义组题与历年真题互动答题，减少一级入口与重复答题/判卷实现：

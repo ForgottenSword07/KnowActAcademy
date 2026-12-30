@@ -36,18 +36,18 @@ import {
   IconButton,
   InfoDialogButton,
   LinearProgress,
+  PracticeSettingsControls,
   Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast } from '@/state/store';
 import type { AiMode } from '@/domain/ai-prompts';
-import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
-import { PracticeSettingsControls } from '@/features/practice/PracticeSettingsControls';
-import { RichHtml } from '@/features/practice/RichHtml';
+import type { AiTriggerRequest } from '@/shared/AiAssistantPanel';
+import { RichHtml } from '@/shared/RichHtml';
 
-const HandwritingPad = lazy(() => import('@/features/practice/HandwritingPad'));
-const AiAssistantPanel = lazy(() => import('@/features/practice/AiAssistantPanel'));
+const HandwritingPad = lazy(() => import('@/shared/HandwritingPad'));
+const AiAssistantPanel = lazy(() => import('@/shared/AiAssistantPanel'));
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const NAV_PAGE_SIZE = 40;

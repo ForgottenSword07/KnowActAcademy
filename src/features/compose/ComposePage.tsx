@@ -34,18 +34,13 @@ import {
   Chip,
   Collapse,
   PageHeader,
+  PracticeSettingsControls,
   SegmentedButton,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
-import {
-  setActiveSubject,
-  showToast,
-  updateStudyState,
-  useAppState,
-} from '@/state/store';
+import { setActiveSubject, showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
-import { stashRandomPracticeSession } from '@/features/practice/ephemeral-session';
-import { PracticeSettingsControls } from '@/features/practice/PracticeSettingsControls';
+import ComposeSessionView from './ComposeSessionView';
 
 function readResponsiveColumnCount(): 1 | 2 | 3 {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 3;
@@ -146,6 +141,16 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
   const searchQuery = query.get('q') || '';
   const timeLimitMinutes = normalizeTimeLimitMinutes(query.get('minutes'));
   const aiDisabled = query.get('ai') === 'off';
+  const sessionParam = query.get('session') || '';
+
+  const [randomSession, setRandomSession] = useState<PracticeSession | null>(null);
+  const savedSession = useMemo(
+    () =>
+      isValidPracticeSession(state.composeSession, bank)
+        ? (state.composeSession as PracticeSession)
+        : null,
+    [state.composeSession, bank],
+  );
 
   const [expandedChapters, setExpandedChapters] = useState<string[]>([]);
   const [customOpen, setCustomOpen] = useState<boolean>(
@@ -264,6 +269,41 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     return `开始刷题（${count} 题 · ${orderText}）`;
   }, [noneSelected, pool.length, count, order]);
 
+  const buildCurrentComposeHash = () =>
+    buildComposeHash({
+      subjectId,
+      chapterIds: selectedChapterIds,
+      allTopChapterIds: allSubjectTopIds,
+      count,
+      order,
+      type: typeFilter,
+      status: statusFilter,
+      search: searchQuery,
+      timeLimitMinutes: timeLimitMinutes ?? null,
+      aiDisabled,
+    });
+
+  const withSessionParam = (hash: string, kind: '1' | 'random') =>
+    `${hash}${hash.includes('?') ? '&' : '?'}session=${kind}`;
+
+  const buildExitHash = (session: PracticeSession) => {
+    const scope = session.scope;
+    const scopeSubjectId = scope?.subjectId || subjectId;
+    const scopeSubject = subjects.find((s: any) => s.id === scopeSubjectId);
+    return buildComposeHash({
+      subjectId: scopeSubjectId,
+      chapterIds: scope?.chapterIds,
+      allTopChapterIds: topLevelChapters(scopeSubject).map((c: any) => c.id),
+      count: scope?.batchSize,
+      order: scope?.order,
+      type: scope?.type,
+      status: scope?.status,
+      search: scope?.search,
+      timeLimitMinutes: scope?.timeLimitMinutes ?? null,
+      aiDisabled: Boolean(scope?.aiDisabled),
+    });
+  };
+
   const handleStartConfigured = () => {
     if (!pool.length) {
       showToast('当前范围暂无可练习题目');
@@ -290,15 +330,14 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
         title: `${subject?.name || ''} · 自定义组题`,
       },
     );
-    if (session) {
-      if (isRandomPracticeSession(session)) {
-        stashRandomPracticeSession(session);
-        navigate('#/practice?session=random');
-      } else {
-        updateStudyState(prev => ({ ...prev, practice: session }), { immediate: true });
-        navigate('#/practice?session=1');
-      }
+    if (!session) return;
+    const random = isRandomPracticeSession(session);
+    if (random) {
+      setRandomSession(session);
+    } else {
+      updateStudyState(prev => ({ ...prev, composeSession: session }), { immediate: true });
     }
+    navigate(withSessionParam(buildCurrentComposeHash(), random ? 'random' : '1'));
   };
 
   const applyCustomCount = () => {
@@ -316,9 +355,7 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     );
   };
 
-  const resumableSession = isValidPracticeSession(state.practice, bank)
-    ? (state.practice as PracticeSession)
-    : null;
+  const resumableSession = savedSession;
 
   const renderChapterGrid = (chaptersToRender: any[]) => {
     const cols = splitIntoColumns(chaptersToRender, chapterCols);
@@ -454,6 +491,48 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
     );
   }
 
+  if (sessionParam === 'random' && randomSession) {
+    return (
+      <ComposeSessionView
+        bank={bank}
+        state={state}
+        session={randomSession}
+        onUpdateSession={updater => setRandomSession(prev => (prev ? updater(prev) : prev))}
+        onReplaceSession={next => setRandomSession(next)}
+        onExit={() => {
+          const href = buildExitHash(randomSession);
+          setRandomSession(null);
+          navigate(href);
+        }}
+        navigate={navigate}
+      />
+    );
+  }
+
+  if (sessionParam === '1' && savedSession) {
+    return (
+      <ComposeSessionView
+        bank={bank}
+        state={state}
+        session={savedSession}
+        onUpdateSession={(updater, immediate = false) => {
+          updateStudyState(
+            prev => {
+              if (!prev.composeSession) return prev;
+              return { ...prev, composeSession: updater(prev.composeSession as PracticeSession) };
+            },
+            { immediate },
+          );
+        }}
+        onReplaceSession={next => {
+          updateStudyState(prev => ({ ...prev, composeSession: next }), { immediate: true });
+        }}
+        onExit={() => navigate(buildExitHash(savedSession))}
+        navigate={navigate}
+      />
+    );
+  }
+
   return (
     <div class="space-y-6 md-enter">
       <PageHeader
@@ -481,7 +560,9 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                 variant="tonal"
                 size="sm"
                 icon="play"
-                onClick={() => navigate('#/practice?session=1')}
+                onClick={() =>
+                  navigate(withSessionParam(buildCurrentComposeHash(), '1'))
+                }
               >
                 继续上次练习（第 {resumableSession.index + 1}/{resumableSession.questionIds.length} 题）
               </Button>

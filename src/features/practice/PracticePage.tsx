@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { getBankIndex, hasMultipleTextbooks, topLevelChapters } from '@/domain/bank';
+import { getBankIndex, hasMultipleTextbooks } from '@/domain/bank';
 import {
-  buildComposeHash,
   buildPracticeHubHash,
   buildPracticePath,
   buildPracticeSession,
@@ -15,10 +14,9 @@ import {
 import { Button, Card, PageHeader } from '@/design-system/components';
 import { setActiveSubject, showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
-import { consumeRandomPracticeSession } from './ephemeral-session';
+import QuestionSessionView from '@/shared/QuestionSessionView';
 import { PracticeBreadcrumb } from './PracticeBreadcrumb';
 import PracticeHubView from './PracticeHubView';
-import PracticeSessionView from './PracticeSessionView';
 
 const EXPLICIT_BATCH_LIMIT = 20;
 
@@ -55,14 +53,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
   }, [idsKey, parsedQuery.order]);
 
   // Ephemeral random sessions never enter state.practice (no resumable checkpoint).
-  const [randomSession, setRandomSession] = useState<PracticeSession | null>(() =>
-    parsedQuery.randomSessionRequested ? consumeRandomPracticeSession() : null,
-  );
-  useEffect(() => {
-    if (!parsedQuery.randomSessionRequested || randomSession) return;
-    const stashed = consumeRandomPracticeSession();
-    if (stashed) setRandomSession(stashed);
-  }, [parsedQuery.randomSessionRequested, randomSession]);
+  const [randomSession, setRandomSession] = useState<PracticeSession | null>(null);
 
   // Local ephemeral chapter-navigation session for Level-4 direct question URLs (`#/practice/:s/:tb/:ch/:q`)
   const directScopeId = parsedQuery.sectionId || parsedQuery.focusedChapterId;
@@ -115,7 +106,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
   if (parsedQuery.explicitIds.length > 0 && explicitSession) {
     const canSwapExplicit = parsedQuery.explicitIds.length > EXPLICIT_BATCH_LIMIT;
     return (
-      <PracticeSessionView
+      <QuestionSessionView
         bank={bank}
         state={state}
         session={explicitSession}
@@ -146,7 +137,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
     const activeQMeta = bankIndex.questions.get(activeQId);
 
     return (
-      <PracticeSessionView
+      <QuestionSessionView
         bank={bank}
         state={state}
         session={directSession}
@@ -193,7 +184,8 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
     );
   }
 
-  const resumableSession = isValidPracticeSession(state.practice, bank)
+  const resumableSession = isValidPracticeSession(state.practice, bank) &&
+    state.practice.scope?.origin !== 'compose'
     ? (state.practice as PracticeSession)
     : null;
 
@@ -201,21 +193,6 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
     const scope = session.scope;
     const targetSubjectId = scope?.subjectId || parsedQuery.subjectId;
     const targetSubject = bank.subjects?.find((s: any) => s.id === targetSubjectId);
-    if (scope?.origin === 'compose') {
-      const allTopChapterIds = topLevelChapters(targetSubject).map(c => c.id);
-      return buildComposeHash({
-        subjectId: targetSubjectId,
-        chapterIds: scope.chapterIds,
-        allTopChapterIds,
-        count: scope.batchSize,
-        order: scope.order,
-        type: scope.type,
-        status: scope.status,
-        search: scope.search,
-        timeLimitMinutes: scope.timeLimitMinutes ?? null,
-        aiDisabled: Boolean(scope.aiDisabled),
-      });
-    }
     const targetTextbookId = scope?.textbookId || parsedQuery.textbookId;
     const targetChapterId = scope?.chapterIds?.length === 1 ? scope.chapterIds[0] : '';
     const targetChapter = targetChapterId
@@ -253,7 +230,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
   // Mode 2a: Ephemeral random session (`#/practice?session=random`), never persisted.
   if (parsedQuery.randomSessionRequested && randomSession) {
     return (
-      <PracticeSessionView
+      <QuestionSessionView
         bank={bank}
         state={state}
         session={randomSession}
@@ -286,7 +263,7 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
     };
 
     return (
-      <PracticeSessionView
+      <QuestionSessionView
         bank={bank}
         state={state}
         session={resumableSession}

@@ -50,13 +50,16 @@ const aiActiveQuestionIds = new Set<string>();
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const NAV_PAGE_SIZE = 40;
 
-interface PracticeSessionViewProps {
+interface QuestionSessionViewProps {
   bank: any;
   state: any;
   session: PracticeSession;
   canSwapBatch: boolean;
   singleQuestion?: boolean;
   breadcrumb?: ComponentChildren;
+  title?: string;
+  backLabel?: string;
+  doneExitLabel?: string;
   onQuestionChange?: (questionId: string) => void;
   onUpdateSession: (updater: (prev: PracticeSession) => PracticeSession, immediate?: boolean) => void;
   onSwapBatch: () => void;
@@ -64,19 +67,22 @@ interface PracticeSessionViewProps {
   onNavigate: (href: string) => void;
 }
 
-export default function PracticeSessionView({
+export default function QuestionSessionView({
   bank,
   state,
   session,
   canSwapBatch,
   singleQuestion = false,
   breadcrumb,
+  title = '刷题练习',
+  backLabel = '返回入口',
+  doneExitLabel = '返回刷题入口',
   onQuestionChange,
   onUpdateSession,
   onSwapBatch,
   onExitToHub,
   onNavigate,
-}: PracticeSessionViewProps) {
+}: QuestionSessionViewProps) {
   const bankIndex = useMemo(() => getBankIndex(bank), [bank]);
   const summary = useMemo(() => summarizePracticeSession(session, bank), [session, bank]);
 
@@ -526,7 +532,7 @@ export default function PracticeSessionView({
     <div class="space-y-5 md-enter">
       {breadcrumb}
       <PageHeader
-        title="刷题练习"
+        title={title}
         subtitle={headerSubtitle}
         info={{
           title: '练习与快捷键说明',
@@ -547,7 +553,7 @@ export default function PracticeSessionView({
               </Button>
             )}
             <Button variant="outlined" size="sm" icon="arrowLeft" onClick={onExitToHub}>
-              返回入口
+              {backLabel}
             </Button>
           </div>
         }
@@ -803,7 +809,7 @@ export default function PracticeSessionView({
               重练本组
             </Button>
             <Button variant="outlined" onClick={onExitToHub}>
-              返回刷题入口
+              {doneExitLabel}
             </Button>
           </div>
         </Card>

@@ -45,7 +45,6 @@ const prefs = await import('../dist/preferences.mjs');
 const bankDomain = await import('@/domain/bank');
 const practiceDomain = await import('@/domain/practice');
 const practiceOptions = await import('@/domain/practice-options');
-const ephemeralStore = await import('@/features/practice/ephemeral-session');
 
 function makeMultiTextbookBank() {
   return core.normalizeBank({
@@ -177,7 +176,7 @@ test('parsePracticeRoute & buildPracticePath handle all 4 hierarchical levels an
   assert.deepEqual(legacy.chapterIds, ['ch1']);
 });
 
-test('random practice sessions are ephemeral and use a one-shot handoff', () => {
+test('compose sessions stay on /compose and persist independently from practice', () => {
   const randomHash = practiceDomain.buildPracticePath({
     subjectId: 'calculus',
     textbookId: 'jnu',
@@ -217,9 +216,31 @@ test('random practice sessions are ephemeral and use a one-shot handoff', () => 
     false,
   );
 
-  ephemeralStore.stashRandomPracticeSession(session);
-  assert.equal(ephemeralStore.consumeRandomPracticeSession(), session);
-  assert.equal(ephemeralStore.consumeRandomPracticeSession(), null);
+  // Compose owns its session and stays on the /compose route (no /practice jump or feature import).
+  const composeSource = fs.readFileSync(path.join(srcDir, 'features/compose/ComposePage.tsx'), 'utf8');
+  const composeSessionSource = fs.readFileSync(
+    path.join(srcDir, 'features/compose/ComposeSessionView.tsx'),
+    'utf8',
+  );
+  assert.equal(composeSource.includes('@/features/practice'), false);
+  assert.equal(composeSessionSource.includes('@/features/practice'), false);
+  assert.equal(composeSource.includes('#/practice?session'), false);
+  assert.equal(composeSource.includes('composeSession'), true);
+  assert.equal(composeSource.includes('session=1'), false);
+
+  // composeSession is persisted and validated independently from state.practice.
+  const savedSession = practiceDomain.buildPracticeSession(['q-jnu-1', 'q-def-1'], {
+    order: 'sequential',
+    batchSize: 0,
+  });
+  assert.equal(core.emptyState().composeSession, null);
+  const validatedCompose = core.validateBackup({
+    format: core.BACKUP_FORMAT,
+    bank,
+    state: { ...core.emptyState(), composeSession: savedSession },
+  });
+  assert.equal(validatedCompose.state.composeSession.questionIds.length, 2);
+  assert.equal(validatedCompose.state.practice, null);
 });
 
 test('resolveSubjectTextbooks supplies NEUMath, 普通化学原理, and 默认 fallbacks', () => {

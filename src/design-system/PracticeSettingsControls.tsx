@@ -5,7 +5,7 @@ import {
   MIN_TIME_LIMIT_MINUTES,
   normalizeTimeLimitMinutes,
 } from '@/domain/practice-options';
-import { Icon } from '@/design-system/Icon';
+import { Icon } from './Icon';
 
 interface SwitchProps {
   checked: boolean;

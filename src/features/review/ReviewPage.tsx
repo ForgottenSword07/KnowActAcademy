@@ -8,9 +8,9 @@ import { useAiStatus } from '@/infra/ai-config';
 import { Button, Card, Chip, Dialog, Disclosure, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
 import { showToast, toggleQuestionFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
-import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
+import type { AiTriggerRequest } from '@/shared/AiAssistantPanel';
 
-const AiAssistantPanel = lazy(() => import('@/features/practice/AiAssistantPanel'));
+const AiAssistantPanel = lazy(() => import('@/shared/AiAssistantPanel'));
 
 type FilterMode = 'open' | 'resolved' | 'all';
 

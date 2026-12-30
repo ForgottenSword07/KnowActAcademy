@@ -483,6 +483,10 @@ export function SecretInput({
 }
 
 export { ChoiceOptionList, type ChoiceOptionItem, type ChoiceOptionListProps } from './ChoiceOptionList';
+export {
+  PracticeSettingsControls,
+  type PracticeSettingsControlsProps,
+} from './PracticeSettingsControls';
 
 interface CollapseProps {
   open: boolean;

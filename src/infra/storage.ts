@@ -236,6 +236,7 @@ export function saveStorage(bank: any, state: any): Promise<void> {
   snapshot.state._attemptLog = snapshot.count;
   snapshot.state._examLog = examSlots.length;
   if (snapshot.state.practice) snapshot.state.practice.questionStartedAt = null;
+  if (snapshot.state.composeSession) snapshot.state.composeSession.questionStartedAt = null;
   if (snapshot.state.suspendedPractice) snapshot.state.suspendedPractice.questionStartedAt = null;
   if (snapshot.state.preparation?.session) snapshot.state.preparation.session.questionStartedAt = null;
 

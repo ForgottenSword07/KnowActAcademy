@@ -63,11 +63,11 @@ import {
 import { Icon } from '@/design-system/Icon';
 import { showToast, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
-import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
-import { SafeAiText, useKatexReady } from '@/features/practice/SafeAiText';
+import type { AiTriggerRequest } from '@/shared/AiAssistantPanel';
+import { SafeAiText, useKatexReady } from '@/shared/SafeAiText';
 
-const HandwritingPad = lazy(() => import('@/features/practice/HandwritingPad'));
-const AiAssistantPanel = lazy(() => import('@/features/practice/AiAssistantPanel'));
+const HandwritingPad = lazy(() => import('@/shared/HandwritingPad'));
+const AiAssistantPanel = lazy(() => import('@/shared/AiAssistantPanel'));
 
 const aiActiveTempQuestionIds = new Set<string>();
 
@@ -1140,7 +1140,7 @@ export default function AiPracticePage({
         </div>
       )}
 
-      {/* Answering Area (reuses PracticeSessionView UX, plus unanswered answer reveal & single export) */}
+      {/* Answering Area (reuses QuestionSessionView UX, plus unanswered answer reveal & single export) */}
       {currentQuestion ? (
         <Card padding="lg" class="space-y-5" data-question-id={currentQuestion.id}>
           {/* Question header & actions */}

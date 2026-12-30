@@ -9,7 +9,7 @@ import {
   IconButton,
   questionTypeChipTone,
 } from '@/design-system/components';
-import { RichHtml } from './RichHtml';
+import { RichHtml } from '@/shared/RichHtml';
 
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: '简单',

@@ -157,7 +157,9 @@ npm run build:web    # 只构建 .vite-dist/
 
 ### 会话生命周期与显示规则
 
-- **随机练习临时化**：随机会话使用 `#/practice?session=random`，仅在 `ephemeral-session.ts` 内存中完成一次性的入口交接，不写入 `state.practice`，不产生可恢复存档、备份或同步记录，也不覆盖已有的顺序练习存档；刷新或离开后会话结束。答题记录、错题本与统计仍正常写入。
+- **随机会话临时化**：刷题模块随机会话使用 `#/practice?session=random`，仅保存在 `PracticePage` 内存中，不写入 `state.practice`，不产生可恢复存档、备份或同步记录，也不覆盖已有的顺序练习存档；刷新或离开后会话结束。答题记录、错题本与统计仍正常写入。
+- **组题模块独立会话**：自定义组题启动后不再跳转 `/practice`，而是留在 `#/compose` 路由（`?session=1` / `?session=random`）：顺序会话独立保存在 `state.composeSession`，随机会话仅保存在 `ComposePage` 内存中；`ComposeSessionView` 复用抽离后的共享答题组件 `src/shared/QuestionSessionView.tsx`。退出或完成本组后按 `session.scope` 还原组题配置 Hash，刷新 `?session=1` 可继续作答。
+- **跨模块共享组件**：答题会话、AI 助手面板、压感手写板、`RichHtml` 与 `SafeAiText` 统一位于 `src/shared/`，不再归属于刷题功能目录；限时与禁用 AI 控件位于 `src/design-system/PracticeSettingsControls.tsx`，供组题页、刷题页与真题答题页复用。
 - **单题直达**：点击题目「作答」创建仅含该题的临时会话，不显示上/下题按钮、题号与进度统计栏，也不显示对/错/未答数量；面包屑使用题目来源标签。键盘左右切题在该模式下禁用。
 - **进度条**：按当前题目位置（`sessionIdx + 1`）推进，切题、跳题或跳过未答题时同步更新，不再只依赖已提交答案数；对/错/未答统计仍按实际提交结果计算。
 - **按刷题层级显示统计**：
@@ -167,15 +169,15 @@ npm run build:web    # 只构建 .vite-dist/
 
 ### 限时与 AI 禁用
 
-- **自定义组题**：`#/compose` 配置区提供「限时」与「禁用 AI」开关，限时时长经 `minutes`、禁用 AI 经 `ai=off` 写入 Hash；启动会话后保存在 `session.scope.timeLimitMinutes` / `session.scope.aiDisabled`，回到组题页时由 `exitHrefForSession` 还原。
-- **练习会话（`PracticeSessionView`）**：限时会话按 `session.startedAt` 显示倒计时，到期自动结束本组并禁止继续作答/补做，重练或换组后重新计时；`aiDisabled` 会隐藏提示、AI 批改、解析、举一反三、模型切换条与 AI 助手面板，且不加载懒加载 AI 面板。
+- **自定义组题**：`#/compose` 配置区提供「限时」与「禁用 AI」开关，限时时长经 `minutes`、禁用 AI 经 `ai=off` 写入 Hash；启动会话后保存在 `session.scope.timeLimitMinutes` / `session.scope.aiDisabled`，退出会话时由组题模块还原配置 Hash。
+- **练习会话（`QuestionSessionView`）**：限时会话按 `session.startedAt` 显示倒计时，到期自动结束本组并禁止继续作答/补做，重练或换组后重新计时；`aiDisabled` 会隐藏提示、AI 批改、解析、举一反三、模型切换条与 AI 助手面板，且不加载懒加载 AI 面板。
 - **历年真题互动答题（`FinalExamPracticeView`）**：答题页顶部提供相同的限时与禁用 AI 开关，状态随独立进度存入 `zhixing.final-exams.progress.v1`（`timeLimitMinutes` / `timeStartedAt` / `aiDisabled`）；限时到期自动结束本卷，禁用 AI 时隐藏全部 AI 入口。
 
 ---
 
 ## 手写板与笔迹拆分架构
 
-刷题页（`src/features/practice/PracticePage.tsx`）通过 `lazy()` 按需加载压感手写板组件 `src/features/practice/HandwritingPad.tsx`（基于 `perfect-freehand`）：
+答题会话（`src/shared/QuestionSessionView.tsx`）通过 `lazy()` 按需加载压感手写板组件 `src/shared/HandwritingPad.tsx`（基于 `perfect-freehand`）：
 
 - **双层存储拆分**：
   - 本地笔迹存入独立 IndexedDB `zhixing-ink:<rootPath>`（`src/infra/ink-store.ts`），不改动 `zhixing-study:<rootPath>` 主库结构，也不写入 `zhixing.progress.v1` 快照或三种历史备份格式。

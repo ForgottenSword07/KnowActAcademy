@@ -84,6 +84,7 @@ export function emptyState() {
     mistakes: {},
     exams: [],
     practice: null,
+    composeSession: null,
     suspendedPractice: null,
     sectionSelfChecks: {},
     preparation: null,
@@ -749,6 +750,8 @@ export function validateBackup(input, installedBank = null) {
     ? { ...data.suspendedPractice, questionStartedAt: null } : null;
   if (state.practice && !validPractice(state.practice)) state.practice = null;
   if (state.practice) state.practice = { ...state.practice, questionStartedAt: null };
+  state.composeSession = validPractice(data.composeSession)
+    ? { ...data.composeSession, questionStartedAt: null } : null;
   const prep = state.preparation;
   const index = getBankIndex(bank);
   if (!Array.isArray(state.preparationHistory) || state.preparationHistory.some((p) =>
