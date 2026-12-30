@@ -3,6 +3,16 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-30 全项目多行/块级公式支持与渲染管线统一
+
+在保持 `dist/data/bank.json` 与 `bank.revision` 严格不可变的前提下，分 5 个阶段完成全站多行/块级公式（`$$...$$`、`\[...\]`）架构统一与体验升级：
+
+- **统一富文本 Markdown + 多行公式编译器（`scripts/rich_markdown.py`）**：抽离共用编译器并接入 `scripts/index_knowledge.py`（`renderer: 3`）、`scripts/import_course_pack.py` 与 `experiments/pdf-documents/publish_final_exams.py` 互动真题卷编译。先屏蔽代码块再保护块级与行内定界符，多行 `$$...$$` / `\[...\]` 不插入 `<br>`、不误触列表/表格/斜体，自动转义 `<`/`&`；修复 `data/final-exam-papers/*.json` 发布输出中的 19 处未转义 `<`，并修正 `question-bank/实验室安全与环保/整理版/第五章_玻璃仪器与机械设备安全.md` 中 2 处 `\text{MPa·m}^3` 为 `\text{MPa}\cdot\text{m}^3`。
+- **期末真题原卷 Schema 与发布管线升级**：`scripts/final_exam_sources.py` 新增显式块级公式 token `'d'`；`experiments/pdf-documents/check_latex.cjs` 在保持数组入参向后兼容的基础上新增 `{ inline, display }` 双向校验；`publish_final_exams.py` 支持多行 `$$...$$` 围栏块、按 `displayMode` 校验全部 49 套真题（286 页、6,558 条原卷公式及 8 套互动卷 184 题）；`src/features/final-exams/FinalExamsPage.tsx` 显式渲染 `'d'` 为可横向滚动的 `.math-block`。
+- **数学核心主库 8,425 题零破坏块级提升与 UI 收口**：新增 `src/infra/math-display.ts` 并接入 `src/features/practice/RichHtml.tsx`——在不改动 `dist/data/bank.json` 的情况下，对独占段落复杂公式（Tier 1）及解析句界处的 `aligned`/`align*`/`gathered`/`cases`/长推导（Tier 2）自动提升为 `displayMode: true`（实测覆盖 **1,400 道题、1,698 个公式块**：题干 281 处、解析 1,417 处）。为选项与手写板标题显式传入 `mathMode="option"` / `"compact"`；补充 `.math-block` 与列表摘要 `.rich-excerpt` 样式（`src/styles/tokens.css`、`PracticeHubView.tsx`），并在 `SafeAiText.tsx` 收紧块级公式前后的多余换行。
+- **全站严格 KaTeX 校验**：升级 `tests/native-bank.test.mjs`、`tests/supplemental-analysis.test.mjs`、`tests/section-knowledge.test.mjs` 与 `tests/test_final_exams.py`，新增 `tests/test_rich_markdown.py`、`tests/math-display.test.mjs` 与 `tests/math-corpus.test.mjs`，覆盖数学主库、课程包、学习资料、期末真题原卷与互动卷。
+- 验证：`npm run typecheck`、`scripts/check_bank.py`、`npm test`（248 项）、`npm run test:python`（68 项）、`npm run build:pages`、`build_static.py --split-assets assets` 与 `verify_site.py --assets-root assets` 全部通过。
+
 ## 2026-12-30 实验室安全与环保课程包扩充：silab 平台题库
 
 将暨南大学实验室安全管控平台（silab.jnu.edu.cn）新增题库并入 `lab-safety` 课程包：

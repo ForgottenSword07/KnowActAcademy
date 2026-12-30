@@ -42,6 +42,7 @@ description: >-
 ### 1.2 校对稿与自编解答
 - 逐页校对稿放 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（页码从 1 起算，必须覆盖每份 PDF 的每一页，否则校验报错）。
 - 若无官方答案需附自编解答：放 `experiments/pdf-documents/final-exam-solutions/<paper-id>-<页码>.md`（页码须与 `paper` 逐页一致，且该卷不能同时存在 `answers`）。
+- 校对稿与自编解答同时支持行内 `$...$` 和单行/多行 `$$...$$` 块级公式（后者发布为显式 `'d'` token，并经 `check_latex.cjs` 按 KaTeX `displayMode: true` 校验）。
 - 插图裁切语法（独占一行）：`![图的说明](pdf:左,上,右,下)`（原 PDF point 坐标，原点左上角）。
 
 ### 1.3 发布与测试
@@ -64,7 +65,7 @@ npm run check:bank
 
 - **混合卷**：`<paper-id>` 与既有 PDF 原卷一致（且 `school` 相同），`publish_final_exams.py` 自动合并 `questions` 与原卷 `parts` 并在目录写入 `questionCount`，前端顶部显示「互动答题 / 原卷阅读」切换。
 - **纯结构化卷**：无扫描 PDF 原卷时直接放 `data/final-exam-papers/<paper-id>.json`，发布后生成 `parts: {}` 与 `questionCount`，前端直接展示互动答题区。
-- **核心约束**：`format` 必须为 `"zhixing.final-exam-paper.v1"`；文件名 stem 与 `id` 一致并遵守学校前缀规则；`school`/`subject` 已登记于 `data/final-exam-schools.json`；题目经 `validate_practice_questions()` 强校验（唯一 `id`、选项与答案匹配、可选 `section`/`number`/`score`/`acceptedAnswers`/`difficulty`/`answerOrigin`/`answerVerified`）。
+- **核心约束**：`format` 必须为 `"zhixing.final-exam-paper.v1"`；文件名 stem 与 `id` 一致并遵守学校前缀规则；`school`/`subject` 已登记于 `data/final-exam-schools.json`；题目经 `validate_practice_questions()` 强校验（唯一 `id`、选项与答案匹配、可选 `section`/`number`/`score`/`acceptedAnswers`/`difficulty`/`answerOrigin`/`answerVerified`）。源 JSON 中的 `stem`、`options[].text`、`analysis` 与解答题 `answer` 均按 Markdown+LaTeX 在发布期经 `scripts/rich_markdown.py` 统一编译（支持多行 `$$...$$` / `\[...\]`、自动转义 `<`/`&`，并经 KaTeX 严格校验；客观/填空题 `answer` 保持原始判分键不变）。
 - **状态隔离**：作答进度独立保存于 `localStorage['zhixing.final-exams.progress.v1']`（不污染主题库统计/错题/收藏/云同步），手写草稿复用 `zhixing-ink` 并以 `fe:<paper>:<question>` 隔离。
 - 完成后同样运行第 1.3 节的 `publish_final_exams.py`、`test_final_exams.py` 与 `tests/final-exams.test.mjs`。
 

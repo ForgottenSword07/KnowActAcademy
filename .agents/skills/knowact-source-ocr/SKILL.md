@@ -38,7 +38,7 @@ description: >-
    .venv/bin/python experiments/pdf-documents/publish_final_exams.py --allow-ocr
    ```
 2. 对照原扫描 PDF 逐页人工校对，写入 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（注意：非 `neu` 学校的 `<paper-id>` **必须带 `<school-id>-` 前缀**，如 `jnu-calculus-2024-2025-fall-1.md`）：
-   - 每行一段，成对 `$...$` 包围公式，去除重复页眉、广告和答题区横线；
+   - 每行一段，成对 `$...$` 包围行内公式，复杂推导/分段函数/对齐环境可使用单行或多行 `$$...$$` 块级公式（含 `align*` / `aligned` / `cases` 等），去除重复页眉、广告和答题区横线；
    - 原卷几何/函数插图不要强转文字，单独一行写成 `![图的说明](pdf:左,上,右,下)`（坐标为原 PDF point，原点左上角，可用 PyMuPDF 检查 `page.rect` 边界，确保矩形完全落在页内）。
 3. 若扫描件带明显水印，核查 `data/final-exam-marks/first-page.json` 是否需要登记该原件 `sha256[:16]` 的首页去水印框。
 4. （可选）若该套卷同时需要支持 `#/final-exams` 互动答题区，可在校对后按 `zhixing.final-exam-paper.v1` 拆题产出 `data/final-exam-papers/<paper-id>.json`（与同 `<paper-id>` 原卷自动合并为「互动答题 + 原卷阅读」混合卷，详见 [final-exam-paper-schema.md](../knowact-ingest-exams/references/final-exam-paper-schema.md)）。

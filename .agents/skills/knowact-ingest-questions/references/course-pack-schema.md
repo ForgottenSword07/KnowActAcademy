@@ -87,5 +87,5 @@ tmp/<pack-id>-source/
 - `tags.difficulty`：`1–2` → `easy`，`3` → `medium`，`4–5` → `hard`。
 - `tags.kp_ids`：取第一个在 `taxonomy.json` 中有效的 ID 作为 `chapterId`，否则回落到第一章。
 - `answer.origin`：填写 `"ai"` 时，前端反馈会明确提示「AI 参考推导」。
-- Markdown 渲染：支持段落、无序列表（`-`/`*`）、表格、加粗/斜体/行内代码；`$...$` / `$$...$$` / `\(...\)` / `\[...\]` 原样保留给 KaTeX。
+- Markdown 渲染：统一由 `scripts/rich_markdown.py` 编译，支持段落、无序/有序列表、表格、围栏代码块、加粗/斜体/行内代码；单行或多行 `$$...$$` / `\[...\]` 与行内 `\(...\)` / `$...$` 原样保留给 KaTeX（公式内换行不会被 `<br>` 切碎）。
 - `figures` 可挂在 `stem`、`options[i]`、`answer`、`solution` 任意部分，导入后自动复制到 `data/packs/<id>/assets/` 并生成 `<img src="./course-pack-assets/<id>/<file>">` 且写入离线清单。

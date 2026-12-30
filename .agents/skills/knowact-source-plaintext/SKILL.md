@@ -23,7 +23,7 @@ description: >-
 - **统一编码**：全部转为 UTF-8（无奇怪控制字符、统一 `\n` 换行）。
 - **去噪**：剔除重复页眉/页脚、页码水印、广告语和空占位行。
 - **数学公式规范化**：
-  - 行内公式用 `$...$`（勿在 `$` 内侧留多余空格），行间公式用 `$$...$$`；
+  - 行内公式用 `$...$`（勿在 `$` 内侧留多余空格），行间公式用单行或多行 `$$...$$`（学习资料、课程包与期末真题均支持 `align*` / `aligned` / `cases` / `gathered` 等多行环境）；
   - 避免使用 KaTeX 不支持的冷门宏；遇到无法确认的模糊表达宁可保留原文标记，不要凭空臆造。
 - **保留来源信息**：记录原始出处、题号、批次或参考链接，便于回溯审计。
 
@@ -48,7 +48,7 @@ description: >-
 
 ### 3.3 目标为「套题」
 - **历年期末真题**：先核对 `data/final-exam-schools.json` 确认学校与科目别名（`neu` 沿用无前缀 ID，新学校如 `jnu` 必须带 `<school-id>-` 前缀）：
-  - **原卷逐页阅读形态**：拆写为 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（每行一段，成对 `$...$`，公式独占一行自动居中）；
+  - **原卷逐页阅读形态**：拆写为 `experiments/pdf-documents/final-exam-reviewed/<paper-id>[-answers|-combined]-<页码>.md`（支持行内 `$...$` 以及单行/多行 `$$...$$` 块级公式，发布为显式 `'d'` token 并按 KaTeX `displayMode: true` 校验）；
   - **结构化互动答题形态**（无扫描 PDF 也可单独发布，或与既有原卷组成混合卷）：直接按 `zhixing.final-exam-paper.v1` 整理为 `data/final-exam-papers/<paper-id>.json`，详见 [final-exam-paper-schema.md](../knowact-ingest-exams/references/final-exam-paper-schema.md)。
 - **四六级真题**：按 `四六级原始资料/<四级真题|六级真题>/<YYYY.MM>/<真题PDF|答案解析|听力音频>/` 归档，或整理出干净的 `[{"text": "...", "method": "text"}]` 分页 JSON 与 25 位听力答案键。
 - 下一步：转交 [knowact-ingest-exams](../knowact-ingest-exams/SKILL.md)。
