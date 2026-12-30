@@ -14,7 +14,7 @@ Calculus · Linear Algebra · General Chemistry · Regional Studies & Intercultu
 
 KnowAct Academy is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding **General Chemistry** and **Regional Studies & Intercultural Communication** course packs, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
 
-You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default: sequential practice can resume from your last session, while random practice is ephemeral and keeps no resumable checkpoint. Use **Custom Compose** (`#/compose`) to build a pool across chapters or textbooks.
+You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default: sequential practice can resume from your last session, while random practice is ephemeral and keeps no resumable checkpoint. Use **Custom Compose** (`#/compose`) to build a pool across chapters or textbooks, with optional time limits and AI disabling.
 
 [![KnowAct Academy overview showing daily practice goals and entries for Calculus, Linear Algebra, and CET-4/6](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
 
@@ -29,7 +29,7 @@ You can practice section by section alongside your classes, or take a chapter di
 | Practice lab safety & environmental protection | In **Question Bank**, select **Lab Safety & Environmental Protection** (`#/practice?subject=lab-safety`) for 1,069 lab-safety questions across 6 chapters (41 courseware quiz items plus 1,028 deduplicated items from the JNU Laboratory Safety Management platform). |
 | Find what to review before an exam | Run a chapter diagnostic in **Exam Prep** (`#/prepare`), then set your exam date and daily time budget in **Review Calendar** (`#/calendar`). |
 | Retry mistakes | Filter by chapter or mistake type in **Mistake Book** (`#/review`), or check due items in **Spaced Review** (`#/spaced`). |
-| Take a full paper | Switch schools in **Past Finals** (`#/final-exams`, currently hosting 41 Northeastern University papers with a reserved Jinan University slot) to browse by year, or build weighted mock exams in **Mock Exams** (`#/exams`). |
+| Take a full paper | Switch schools in **Past Finals** (`#/final-exams`, currently hosting 41 Northeastern University papers with a reserved Jinan University slot) to browse by year and answer interactively with optional time limits and AI disabling, or build a cross-chapter pool in **Custom Compose** (`#/compose`). |
 | Practice listening and past CET papers | Open **CET-4 & CET-6** (`#/cet`) for past papers, audio, and notes. |
 | Look up formulas and examples | Use **Study Materials** (`#/knowledge`) for section knowledge cards and other course notes. |
 | Calculate semester GPA | Open **GPA Calculator** (`#/gpa`) and enter grades and credits. The new interface supports switching between **Northeastern University** and **Jinan University** policies. |
@@ -60,7 +60,7 @@ For the maximal independent subset question in Chapter 3, enter coefficients and
 ## Offline Use and Backups
 
 - **Prepare for offline study**　While online, open **Offline Bank** (`#/offline`) to download question text and formula images by chapter or section.
-- **Switching devices or clearing browser data**　Export a full backup in **Data & Backup** (`#/data`) to keep progress, notes, personal corrections, and exam templates. Lightweight progress backups require the matching built-in question bank version.
+- **Switching devices or clearing browser data**　Export a full backup in **Data & Backup** (`#/data`) to keep progress, notes, personal corrections, and historical exam records. Lightweight progress backups require the matching built-in question bank version.
 - **Cross-device sync**　To self-host a sync server, see the [backend deployment guide](backend/README.md).
 
 ## Question Bank and Auditing

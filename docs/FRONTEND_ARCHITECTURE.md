@@ -99,9 +99,9 @@ npm run build:web    # 只构建 .vite-dist/
 | GPA | `src/domain/gpa.ts` | 东北大学 5 分制，`localStorage['zhixing.gpa.v1']` |
 | 偏好 | `src/infra/preferences.ts` | 主题、字号、行距、减弱动效、每日目标 |
 
-## 5. 已迁移的功能（15 个）
+## 5. 已迁移的功能（18 个）
 
-`dashboard`（学习概览）、`practice`（刷题练习）、`spaced`（间隔复习）、`exams`（模拟考试）、`knowledge`（学习资料）、`review`（错题回顾）、`favorites`（我的收藏）、`final-exams`（历年真题）、`linear-practice`（线代随机练习，Go WASM Worker `linear-engine/worker.mjs`）、`cet`（英语四六级，复用 `formatCetPage`，独立懒加载 `cet-reader.css`）、`stats`（学习统计）、`gpa`（GPA 计算器）、`offline`（离线题库）、`data`（数据与备份）、`preferences`（偏好设置）。
+`dashboard`（学习概览）、`practice`（刷题练习）、`compose`（自定义组题）、`spaced`（间隔复习）、`knowledge`（学习资料）、`review`（错题回顾）、`favorites`（我的收藏）、`final-exams`（历年真题）、`linear-practice`（线代随机练习，Go WASM Worker `linear-engine/worker.mjs`）、`cet`（英语四六级，复用 `formatCetPage`，独立懒加载 `cet-reader.css`）、`stats`（学习统计）、`gpa`（GPA 计算器）、`ai-practice`（AI 出题）、`offline`（离线题库）、`data`（数据与备份）、`ai-settings`（AI 设置）、`preferences`（偏好设置）、`about`（关于）。模拟考试独立模块已移除，其历史记录仍保留在 `state.exams` 以兼容备份与同步。
 
 ## 6. 迁移缺口
 
@@ -116,7 +116,6 @@ npm run build:web    # 只构建 .vite-dist/
 | `#/library` | 题库管理（导入自定义题库） | 否 |
 | `#/reference` | 数学章节速查 | 否 |
 | `#/account` | 我的（新版由 `preferences` + `data` 替代） | 否 |
-| `#/exam/<id>` | 考试作答页（新版并入 `#/exams`） | 否 |
 
 此外，旧版的笔记 / 个人纠错 / 组卷模板 / 分层提示 / 学习面板等功能在新版练习页中尚未全部提供，切换前需逐项对照 [REVIEW.md](REVIEW.md) 中的功能记录。
 
@@ -165,6 +164,12 @@ npm run build:web    # 只构建 .vite-dist/
   - 小节刷（范围唯一目标为小节）：保留对/错/未答数与题号进度；小节随机刷也显示进度条，但仍隐藏题号导航栏。
   - 章节刷（章/多章/整本教材）：隐藏未答数，保留对/错数与数量统计；随机模式隐藏题号与进度条。
   - 单题：不渲染整个统计/进度栏（题号、进度与全部对/错/未答计数均不显示）。
+
+### 限时与 AI 禁用
+
+- **自定义组题**：`#/compose` 配置区提供「限时」与「禁用 AI」开关，限时时长经 `minutes`、禁用 AI 经 `ai=off` 写入 Hash；启动会话后保存在 `session.scope.timeLimitMinutes` / `session.scope.aiDisabled`，回到组题页时由 `exitHrefForSession` 还原。
+- **练习会话（`PracticeSessionView`）**：限时会话按 `session.startedAt` 显示倒计时，到期自动结束本组并禁止继续作答/补做，重练或换组后重新计时；`aiDisabled` 会隐藏提示、AI 批改、解析、举一反三、模型切换条与 AI 助手面板，且不加载懒加载 AI 面板。
+- **历年真题互动答题（`FinalExamPracticeView`）**：答题页顶部提供相同的限时与禁用 AI 开关，状态随独立进度存入 `zhixing.final-exams.progress.v1`（`timeLimitMinutes` / `timeStartedAt` / `aiDisabled`）；限时到期自动结束本卷，禁用 AI 时隐藏全部 AI 入口。
 
 ---
 

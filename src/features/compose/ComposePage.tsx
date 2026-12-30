@@ -27,6 +27,7 @@ import {
   type PracticeSession,
   type PracticeStatusFilter,
 } from '@/domain/practice';
+import { normalizeTimeLimitMinutes } from '@/domain/practice-options';
 import {
   Button,
   Card,
@@ -44,6 +45,7 @@ import {
 } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import { stashRandomPracticeSession } from '@/features/practice/ephemeral-session';
+import { PracticeSettingsControls } from '@/features/practice/PracticeSettingsControls';
 
 function readResponsiveColumnCount(): 1 | 2 | 3 {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 3;
@@ -142,6 +144,8 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
   const statusFilter: PracticeStatusFilter =
     rawStatus === 'unseen' || rawStatus === 'unmastered' || rawStatus === 'fragile' ? rawStatus : '';
   const searchQuery = query.get('q') || '';
+  const timeLimitMinutes = normalizeTimeLimitMinutes(query.get('minutes'));
+  const aiDisabled = query.get('ai') === 'off';
 
   const [expandedChapters, setExpandedChapters] = useState<string[]>([]);
   const [customOpen, setCustomOpen] = useState<boolean>(
@@ -195,6 +199,8 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       type: string;
       status: PracticeStatusFilter;
       search: string;
+      timeLimitMinutes: number | null;
+      aiDisabled: boolean;
     }>,
   ) => {
     const nextSubjectId = patch.subjectId ?? subjectId;
@@ -208,6 +214,8 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
       type: patch.type ?? typeFilter,
       status: patch.status ?? statusFilter,
       search: patch.search ?? searchQuery,
+      timeLimitMinutes: 'timeLimitMinutes' in patch ? patch.timeLimitMinutes : timeLimitMinutes,
+      aiDisabled: patch.aiDisabled ?? aiDisabled,
     });
     navigate(nextHash);
   };
@@ -276,6 +284,8 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
           status: statusFilter || undefined,
           order,
           batchSize: count,
+          ...(timeLimitMinutes ? { timeLimitMinutes } : {}),
+          ...(aiDisabled ? { aiDisabled: true } : {}),
         },
         title: `${subject?.name || ''} · 自定义组题`,
       },
@@ -794,6 +804,13 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                 />
               </div>
             </div>
+
+            <PracticeSettingsControls
+              timeLimitMinutes={timeLimitMinutes}
+              onTimeLimitChange={next => updateComposeQuery({ timeLimitMinutes: next ?? null })}
+              aiDisabled={aiDisabled}
+              onAiDisabledChange={next => updateComposeQuery({ aiDisabled: next })}
+            />
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">

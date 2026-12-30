@@ -44,6 +44,7 @@ const core = await import('../dist/core.mjs');
 const prefs = await import('../dist/preferences.mjs');
 const bankDomain = await import('@/domain/bank');
 const practiceDomain = await import('@/domain/practice');
+const practiceOptions = await import('@/domain/practice-options');
 const ephemeralStore = await import('@/features/practice/ephemeral-session');
 
 function makeMultiTextbookBank() {
@@ -299,4 +300,39 @@ test('buildComposeHash round-trips subject, cross-textbook chapters, count, and 
     allTopChapterIds: ['ch1', 'jnu-ch1'],
   });
   assert.equal(none, '#/compose?subject=calculus&chapters=none');
+});
+
+test('compose time limit and AI-disable options normalize, serialize and persist in session scope', () => {
+  assert.equal(practiceOptions.normalizeTimeLimitMinutes('30'), 30);
+  assert.equal(practiceOptions.normalizeTimeLimitMinutes(240), 240);
+  assert.equal(practiceOptions.normalizeTimeLimitMinutes(0), undefined);
+  assert.equal(practiceOptions.normalizeTimeLimitMinutes(241), undefined);
+  assert.equal(practiceOptions.normalizeTimeLimitMinutes('abc'), undefined);
+  assert.equal(practiceOptions.formatTimeRemaining(61000), '01:01');
+  assert.equal(practiceOptions.formatTimeRemaining(0), '00:00');
+
+  const hash = practiceDomain.buildComposeHash({
+    subjectId: 'calculus',
+    chapterIds: ['ch1'],
+    allTopChapterIds: ['ch1'],
+    timeLimitMinutes: 45,
+    aiDisabled: true,
+  });
+  assert.equal(hash, '#/compose?subject=calculus&minutes=45&ai=off');
+
+  const session = practiceDomain.buildPracticeSession(['q-def-1', 'q-jnu-1'], {
+    order: 'random',
+    batchSize: 0,
+    scope: {
+      subjectId: 'calculus',
+      chapterIds: ['ch1'],
+      order: 'random',
+      batchSize: 0,
+      origin: 'compose',
+      timeLimitMinutes: 45,
+      aiDisabled: true,
+    },
+  });
+  assert.equal(session.scope.timeLimitMinutes, 45);
+  assert.equal(session.scope.aiDisabled, true);
 });

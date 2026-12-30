@@ -10,6 +10,7 @@ import {
   type PracticeResponse,
   type PracticeSession,
 } from '@/domain/practice';
+import { formatTimeRemaining, normalizeTimeLimitMinutes } from '@/domain/practice-options';
 import { loadQuestionContent, loadedQuestion } from '@/infra/question-content';
 import { loadInk } from '@/infra/ink-store';
 import {
@@ -105,17 +106,41 @@ export default function PracticeSessionView({
   const [aiTrigger, setAiTrigger] = useState<AiTriggerRequest | null>(null);
   const aiTriggerSeqRef = useRef(0);
   const prevSessionIdRef = useRef(session.id);
+  const [now, setNow] = useState(() => Date.now());
+  const [timeUp, setTimeUp] = useState(false);
 
   // Reset completion view whenever a new session / swapped batch arrives
   useEffect(() => {
     if (prevSessionIdRef.current !== session.id) {
       prevSessionIdRef.current = session.id;
       setSessionDone(false);
+      setTimeUp(false);
+      setNow(Date.now());
     }
   }, [session.id]);
 
   const aiStatus = useAiStatus();
-  const showAi = aiStatus.ready;
+  const aiDisabled = Boolean(session.scope?.aiDisabled);
+  const showAi = aiStatus.ready && !aiDisabled;
+  const timeLimitMinutes = normalizeTimeLimitMinutes(session.scope?.timeLimitMinutes);
+  const timed = Boolean(timeLimitMinutes);
+  const deadlineAt = timed ? session.startedAt + (timeLimitMinutes as number) * 60000 : 0;
+
+  useEffect(() => {
+    if (!deadlineAt || sessionDone) return;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= deadlineAt) {
+        setTimeUp(true);
+        setSessionDone(true);
+        showToast('限时已到，本组练习结束');
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [deadlineAt, sessionDone, session.id]);
   const aiModelGroups = useMemo(
     () => (showAi ? listUsableModelGroups(aiStatus.settings) : []),
     [showAi, aiStatus.settings],
@@ -228,6 +253,7 @@ export default function PracticeSessionView({
   };
 
   const jumpToIndex = (nextIdx: number) => {
+    if (timeUp) return;
     if (nextIdx < 0 || nextIdx >= session.questionIds.length) return;
     setSessionDone(false);
     const nextId = session.questionIds[nextIdx];
@@ -386,6 +412,8 @@ export default function PracticeSessionView({
 
   const retryCurrentBatch = () => {
     setSessionDone(false);
+    setTimeUp(false);
+    setNow(Date.now());
     onUpdateSession(
       prev => ({
         ...prev,
@@ -533,11 +561,28 @@ export default function PracticeSessionView({
               showProgress ? 'justify-between' : 'justify-end'
             }`}
           >
-            {showProgress && (
-              <span class="tabular-nums">
-                第 {Math.min(sessionIdx + 1, session.questionIds.length)} / {session.questionIds.length} 题
-              </span>
-            )}
+            <div class="flex flex-wrap items-center gap-2">
+              {showProgress && (
+                <span class="tabular-nums">
+                  第 {Math.min(sessionIdx + 1, session.questionIds.length)} / {session.questionIds.length} 题
+                </span>
+              )}
+              {timed && !sessionDone && (
+                <span
+                  data-timer
+                  role="timer"
+                  class={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-medium tabular-nums ${
+                    deadlineAt - now <= 60000
+                      ? 'border-error/50 bg-error-container/40 text-on-error-container'
+                      : 'border-warning/50 bg-warning-container/35 text-on-warning-container'
+                  }`}
+                >
+                  <Icon name="clock" size={14} />
+                  剩余 {formatTimeRemaining(deadlineAt - now)}
+                </span>
+              )}
+              {aiDisabled && <Chip>AI 已禁用</Chip>}
+            </div>
             <div class="flex items-center gap-3 tabular-nums">
               <Tooltip label={`答对 ${summary.correct} 题`}>
                 <span class="inline-flex items-center gap-1 text-success" aria-label={`答对 ${summary.correct} 题`}>
@@ -665,11 +710,15 @@ export default function PracticeSessionView({
             <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-success-container text-on-success-container">
               <Icon name="check" size={28} />
             </div>
-            <h2 class="text-[22px] font-bold text-on-surface">本组练习结束</h2>
+            <h2 class="text-[22px] font-bold text-on-surface">
+              {timeUp ? '时间到 · 本组练习结束' : '本组练习结束'}
+            </h2>
             <p class="text-[13.5px] text-on-surface-variant">
-              {summary.answered > 0
-                ? `已答正确率 ${summary.accuracy}%，未答题目不会计入错题或作答记录。`
-                : '本组暂无已评作答，未答题目不会计入错题或作答记录。'}
+              {timeUp
+                ? '限时已到，练习已自动结束；未答题目不会计入错题或作答记录。'
+                : summary.answered > 0
+                  ? `已答正确率 ${summary.accuracy}%，未答题目不会计入错题或作答记录。`
+                  : '本组暂无已评作答，未答题目不会计入错题或作答记录。'}
             </p>
           </div>
 
@@ -707,8 +756,9 @@ export default function PracticeSessionView({
                     <button
                       key={`w-${i}`}
                       type="button"
+                      disabled={timeUp}
                       onClick={() => jumpToIndex(i)}
-                      class="rounded-full border border-error/50 bg-error-container/50 px-2.5 py-0.5 text-[12px] font-medium text-on-error-container cursor-pointer hover:brightness-95"
+                      class="rounded-full border border-error/50 bg-error-container/50 px-2.5 py-0.5 text-[12px] font-medium text-on-error-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       第 {i + 1} 题
                     </button>
@@ -722,8 +772,9 @@ export default function PracticeSessionView({
                     <button
                       key={`u-${i}`}
                       type="button"
+                      disabled={timeUp}
                       onClick={() => jumpToIndex(i)}
-                      class="rounded-full border border-dashed border-warning bg-warning-container/40 px-2.5 py-0.5 text-[12px] font-medium text-on-warning-container cursor-pointer hover:brightness-95"
+                      class="rounded-full border border-dashed border-warning bg-warning-container/40 px-2.5 py-0.5 text-[12px] font-medium text-on-warning-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       第 {i + 1} 题
                     </button>
@@ -739,7 +790,7 @@ export default function PracticeSessionView({
                 换一组
               </Button>
             )}
-            {summary.unansweredIndices.length > 0 && (
+            {!timeUp && summary.unansweredIndices.length > 0 && (
               <Button
                 variant={canSwapBatch ? 'tonal' : 'filled'}
                 icon="play"

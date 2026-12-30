@@ -64,6 +64,8 @@ export interface PracticeSessionScope extends PracticeScope {
   order: PracticeOrder;
   batchSize: number;
   origin?: 'practice' | 'compose';
+  timeLimitMinutes?: number;
+  aiDisabled?: boolean;
 }
 
 export interface PracticeSession {
@@ -865,6 +867,8 @@ export function buildComposeHash(params: {
   type?: string;
   status?: PracticeStatusFilter;
   search?: string;
+  timeLimitMinutes?: number | null;
+  aiDisabled?: boolean;
 }): string {
   const sp = new URLSearchParams();
   if (params.subjectId) sp.set('subject', params.subjectId);
@@ -897,6 +901,10 @@ export function buildComposeHash(params: {
   if (params.type) sp.set('type', params.type);
   if (params.status) sp.set('status', params.status);
   if (params.search) sp.set('q', params.search);
+  if (typeof params.timeLimitMinutes === 'number' && Number.isInteger(params.timeLimitMinutes) && params.timeLimitMinutes > 0) {
+    sp.set('minutes', String(params.timeLimitMinutes));
+  }
+  if (params.aiDisabled) sp.set('ai', 'off');
   const qs = sp.toString();
   return qs ? `#/compose?${qs}` : '#/compose';
 }

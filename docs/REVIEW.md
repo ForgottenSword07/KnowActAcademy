@@ -3,6 +3,16 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-31 移除独立模拟考试模块，组题与真题互动答题加入限时及 AI 禁用开关
+
+将模拟考试的限时自测能力收拢到自定义组题与历年真题互动答题，减少一级入口与重复答题/判卷实现：
+
+- **移除模拟考试模块**：删除 `src/features/exams/`、`src/domain/exam.ts`、`src/infra/ai-exam-grader.ts` 及专属测试（`tests/exams.test.mjs`、`tests/exam-chapters-browser.mjs`），从 `src/registry/index.ts` 移除注册，概览快捷入口替换为「自定义组题」。**保留** `state.exams`、IndexedDB `exam:*` 键、`dist/core.mjs` 备份校验与 `sync.ts` 字段以兼容旧备份/快照；`#/exams` 与旧 `#/exam/<id>` 回落概览，数据页继续显示历史考试记录。
+- **共享练习选项（`src/domain/practice-options.ts`、`src/features/practice/PracticeSettingsControls.tsx`）**：统一「限时」开关（1–240 分钟，默认 30）与「禁用 AI」开关控件，供组题与真题答题页复用。
+- **自定义组题（`ComposePage.tsx`、`domain/practice.ts`、`PracticePage.tsx`、`PracticeSessionView.tsx`）**：配置区新增限时与禁用 AI 开关，分别写入 Hash 参数 `minutes` / `ai=off` 并保存在 `session.scope.timeLimitMinutes` / `aiDisabled`（返回组题页时还原）；限时会话按 `session.startedAt` 显示倒计时，到期自动结束本组并禁止补做/继续作答，重练本组或换一组后重新计时；禁用 AI 时隐藏全部 AI 入口且不加载 AI 面板。
+- **历年真题互动答题（`domain/final-exams.ts`、`FinalExamPracticeView.tsx`）**：答题页顶部提供相同的限时与禁用 AI 开关，设置随独立进度保存在本机 `zhixing.final-exams.progress.v1`（`timeLimitMinutes` / `timeStartedAt` / `aiDisabled`），限时到期自动结束本卷；不写入主题库统计、错题本或云端同步。
+- **文档与验证**：同步 `README.md`、`README.en.md`、`docs/FRONTEND_ARCHITECTURE.md`、`docs/CONTENT_EXPANSION.md`、`docs/QUESTION_DIFFICULTY.md` 与相关 `.agents/skills/`；`npm run typecheck`、`npm test` **255 / 255**、`npm run build:pages` 通过。
+
 ## 2026-12-30 刷题/组题导航精简、随机练习临时化与会话显示分层
 
 统一整理新版刷题与组题模块的目录导航、随机练习会话存储与答题显示规则：

@@ -66,6 +66,9 @@ export interface FinalExamProgress {
   index: number;
   responses: Record<string, FinalExamQuestionResponse>;
   updatedAt: number;
+  timeLimitMinutes?: number;
+  timeStartedAt?: number;
+  aiDisabled?: boolean;
 }
 
 export interface FinalExamSummary {
@@ -787,11 +790,29 @@ export function loadFinalExamProgress(
     Number.isInteger(saved.index) && saved.index >= 0
       ? Math.min(saved.index, maxIndex)
       : 0;
+  const updatedAt =
+    typeof saved.updatedAt === 'number' && Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0;
+  const rawTimeLimit =
+    typeof saved.timeLimitMinutes === 'number' && Number.isFinite(saved.timeLimitMinutes)
+      ? Math.floor(saved.timeLimitMinutes)
+      : undefined;
+  const timeLimitMinutes =
+    rawTimeLimit !== undefined && rawTimeLimit >= 1 && rawTimeLimit <= 240 ? rawTimeLimit : undefined;
+  const timeStartedAt =
+    timeLimitMinutes !== undefined
+      ? typeof saved.timeStartedAt === 'number' && Number.isFinite(saved.timeStartedAt) && saved.timeStartedAt > 0
+        ? saved.timeStartedAt
+        : updatedAt || Date.now()
+      : undefined;
   return {
     revision: saved.revision,
     index,
     responses,
-    updatedAt: typeof saved.updatedAt === 'number' && Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0,
+    updatedAt,
+    ...(timeLimitMinutes !== undefined
+      ? { timeLimitMinutes, timeStartedAt: timeStartedAt as number }
+      : {}),
+    ...(saved.aiDisabled === true ? { aiDisabled: true } : {}),
   };
 }
 

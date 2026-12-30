@@ -405,6 +405,40 @@ test('isolated final-exam progress store and summary calculation work with revis
     // Stale revision is ignored
     assert.equal(loadFinalExamProgress('paper-a', 'rev2', ['q1', 'q2', 'q3']), null);
 
+    // Time-limit and AI-disable settings round-trip with isolated progress
+    assert.equal(
+      saveFinalExamProgress('paper-settings', {
+        revision: 'rev1',
+        index: 1,
+        responses,
+        updatedAt: 200,
+        timeLimitMinutes: 45,
+        timeStartedAt: 150,
+        aiDisabled: true,
+      }),
+      true,
+    );
+    const settings = loadFinalExamProgress('paper-settings', 'rev1', ['q1', 'q2', 'q3']);
+    assert.equal(settings?.timeLimitMinutes, 45);
+    assert.equal(settings?.timeStartedAt, 150);
+    assert.equal(settings?.aiDisabled, true);
+
+    assert.equal(
+      saveFinalExamProgress('paper-invalid-time', {
+        revision: 'rev1',
+        index: 0,
+        responses: {},
+        updatedAt: 300,
+        timeLimitMinutes: 999,
+        timeStartedAt: 250,
+      }),
+      true,
+    );
+    const invalidTime = loadFinalExamProgress('paper-invalid-time', 'rev1', ['q1']);
+    assert.equal(invalidTime?.timeLimitMinutes, undefined);
+    assert.equal(invalidTime?.timeStartedAt, undefined);
+    assert.equal(invalidTime?.aiDisabled, undefined);
+
     // Clear removes paper entry
     assert.equal(clearFinalExamProgress('paper-a'), true);
     assert.equal(loadFinalExamProgress('paper-a', 'rev1', ['q1', 'q2', 'q3']), null);

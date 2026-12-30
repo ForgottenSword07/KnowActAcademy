@@ -12,7 +12,7 @@
 
 | 你想扩充的内容 | 对应入口 | 推荐管线 | 主要改动/生成路径 | 进 Git？ | 改变 `bank.revision`？ | 需同步 R2？ |
 | --- | --- | --- | --- | --- | --- | --- |
-| **新增学科题库 / 已有科目扩展新教材**（如普化、高数新教材等） | `#/practice`、`#/exams`、`#/spaced` | 课程包管线（`import_course_pack.py`，扩展时加 `--extends`） | `data/packs/<id>/pack.json` + `assets/` | **是** | **是**（合并出新 `pdf-*`；不删 ID 时进度恢复前向兼容） | **是** |
+| **新增学科题库 / 已有科目扩展新教材**（如普化、高数新教材等） | `#/practice`、`#/compose`、`#/spaced` | 课程包管线（`import_course_pack.py`，扩展时加 `--extends`） | `data/packs/<id>/pack.json` + `assets/` | **是** | **是**（合并出新 `pdf-*`；不删 ID 时进度恢复前向兼容） | **是** |
 | **新增学习资料 / 讲义 / 总结 / 公式汇总（非试卷类）** | `#/knowledge` | 知识库索引（`index_knowledge.py`） | `question-bank/...` + `data/study-materials.json` + `data/knowledge-sources.json` + `dist/data/knowledge.json` | 登记表进 Git，原件与 `dist/data/` 不进 Git | 否 | **是** |
 | **新增/编辑数学小节知识卡** | `#/knowledge` | 小节卡片生成（`section_knowledge.py`） | `data/section-knowledge.json` → `dist/section-knowledge.mjs` | **是** | 否 | 否（前端壳随 Pages 发布） |
 | **新增历年期末 / 模拟 / 自测真题试卷（含原档链接）** | `#/final-exams` | 期末卷发布（`publish_final_exams.py`） | `question-bank/期末考试/` + `experiments/pdf-documents/final-exam-reviewed/` + `data/final-exam-papers/` + `data/final-exam-sources.json` + `dist/final-exams/` | 校对稿、结构化卷与来源登记进 Git，PDF 与 `dist/final-exams/` 不进 Git | 否 | **是** |
@@ -31,7 +31,7 @@
 
 ## 1. 新增学科题库：课程包管线（推荐主力路径）
 
-适合为任何新学科（或现有学科的独立补充题库）增加可刷题、可组卷、可间隔复习、可离线下载的题目。**无需修改任何前端代码**，导入并构建后即可在刷题练习、模拟考试、间隔复习、错题回顾、我的收藏和离线题库中自动出现。
+适合为任何新学科（或现有学科的独立补充题库）增加可刷题、可组卷、可间隔复习、可离线下载的题目。**无需修改任何前端代码**，导入并构建后即可在刷题练习、自定义组题、间隔复习、错题回顾、我的收藏和离线题库中自动出现。
 
 > 现存范例与普通化学说明另见 [COURSE_PACKS.md](COURSE_PACKS.md)。
 

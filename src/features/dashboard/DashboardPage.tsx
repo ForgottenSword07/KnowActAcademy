@@ -322,7 +322,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
       <section class="flex flex-wrap gap-2.5" aria-label="常用入口">
         {[
           { label: '间隔复习', href: '#/spaced' },
-          { label: '模拟考试', href: '#/exams' },
+          { label: '自定义组题', href: '#/compose' },
           { label: '历年真题', href: '#/final-exams' },
           { label: '线代随机练习', href: '#/linear-practice' },
           { label: '英语四六级', href: '#/cet' },

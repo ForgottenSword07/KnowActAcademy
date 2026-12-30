@@ -12,6 +12,10 @@ import {
   type FinalExamQuestion,
   type FinalExamQuestionResponse,
 } from '@/domain/final-exams';
+import {
+  formatTimeRemaining,
+  normalizeTimeLimitMinutes,
+} from '@/domain/practice-options';
 import { deleteInk, loadInk } from '@/infra/ink-store';
 import {
   AI_REASONING_EFFORT_OPTIONS,
@@ -39,6 +43,7 @@ import { Icon } from '@/design-system/Icon';
 import { showToast } from '@/state/store';
 import type { AiMode } from '@/domain/ai-prompts';
 import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
+import { PracticeSettingsControls } from '@/features/practice/PracticeSettingsControls';
 import { RichHtml } from '@/features/practice/RichHtml';
 
 const HandwritingPad = lazy(() => import('@/features/practice/HandwritingPad'));
@@ -90,6 +95,20 @@ export default function FinalExamPracticeView({
     return saved?.responses ?? {};
   });
   const [sessionDone, setSessionDone] = useState(false);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState<number | undefined>(() => {
+    const saved = loadFinalExamProgress(paper.id, paper.revision, questionIds);
+    return saved?.timeLimitMinutes;
+  });
+  const [timeStartedAt, setTimeStartedAt] = useState<number | undefined>(() => {
+    const saved = loadFinalExamProgress(paper.id, paper.revision, questionIds);
+    return saved?.timeStartedAt;
+  });
+  const [aiDisabled, setAiDisabled] = useState<boolean>(() => {
+    const saved = loadFinalExamProgress(paper.id, paper.revision, questionIds);
+    return Boolean(saved?.aiDisabled);
+  });
+  const [now, setNow] = useState(() => Date.now());
+  const [timeUp, setTimeUp] = useState(false);
 
   const [selected, setSelected] = useState('');
   const [multiSelected, setMultiSelected] = useState<string[]>([]);
@@ -116,7 +135,12 @@ export default function FinalExamPracticeView({
     const saved = loadFinalExamProgress(paper.id, paper.revision, questionIds);
     setCurrentIdx(saved?.index ?? 0);
     setResponses(saved?.responses ?? {});
+    setTimeLimitMinutes(saved?.timeLimitMinutes);
+    setTimeStartedAt(saved?.timeStartedAt);
+    setAiDisabled(Boolean(saved?.aiDisabled));
     setSessionDone(false);
+    setTimeUp(false);
+    setNow(Date.now());
   }, [paper.id, paper.revision, questionIds]);
 
   const safeIdx = Math.min(Math.max(0, currentIdx), Math.max(0, questions.length - 1));
@@ -135,16 +159,60 @@ export default function FinalExamPracticeView({
   );
 
   const persistProgress = useCallback(
-    (nextIndex: number, nextResponses: Record<string, FinalExamQuestionResponse>) => {
+    (
+      nextIndex: number,
+      nextResponses: Record<string, FinalExamQuestionResponse>,
+      overrides?: {
+        timeLimitMinutes?: number | null;
+        timeStartedAt?: number | null;
+        aiDisabled?: boolean;
+      },
+    ) => {
+      const rawLimit =
+        overrides && 'timeLimitMinutes' in overrides ? overrides.timeLimitMinutes : timeLimitMinutes;
+      const nextLimit = normalizeTimeLimitMinutes(rawLimit);
+      const rawStart =
+        overrides && 'timeStartedAt' in overrides ? overrides.timeStartedAt : timeStartedAt;
+      const nextStart =
+        nextLimit !== undefined
+          ? typeof rawStart === 'number' && Number.isFinite(rawStart) && rawStart > 0
+            ? rawStart
+            : Date.now()
+          : undefined;
+      const nextAiDisabled =
+        overrides && 'aiDisabled' in overrides ? Boolean(overrides.aiDisabled) : aiDisabled;
       saveFinalExamProgress(paper.id, {
         revision: paper.revision,
         index: nextIndex,
         responses: nextResponses,
         updatedAt: Date.now(),
+        ...(nextLimit !== undefined ? { timeLimitMinutes: nextLimit, timeStartedAt: nextStart } : {}),
+        ...(nextAiDisabled ? { aiDisabled: true } : {}),
       });
     },
-    [paper.id, paper.revision],
+    [paper.id, paper.revision, timeLimitMinutes, timeStartedAt, aiDisabled],
   );
+
+  const deadlineAt =
+    timeLimitMinutes !== undefined && timeStartedAt !== undefined
+      ? timeStartedAt + timeLimitMinutes * 60000
+      : 0;
+
+  useEffect(() => {
+    if (!deadlineAt || sessionDone) return;
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= deadlineAt) {
+        setTimeUp(true);
+        setSessionDone(true);
+        showToast('限时已到，本卷练习结束');
+      }
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [deadlineAt, sessionDone]);
 
   // Restore local draft / feedback when switching question
   useEffect(() => {
@@ -199,7 +267,7 @@ export default function FinalExamPracticeView({
   }, [paper.id, paper.revision, question?.id, inkId]);
 
   const aiStatus = useAiStatus();
-  const showAi = aiStatus.ready;
+  const showAi = aiStatus.ready && !aiDisabled;
   const aiModelGroups = useMemo(
     () => (showAi ? listUsableModelGroups(aiStatus.settings) : []),
     [showAi, aiStatus.settings],
@@ -244,6 +312,7 @@ export default function FinalExamPracticeView({
   };
 
   const jumpToIndex = (nextIdx: number) => {
+    if (timeUp) return;
     if (nextIdx < 0 || nextIdx >= questions.length) return;
     setSessionDone(false);
     setCurrentIdx(nextIdx);
@@ -376,6 +445,29 @@ export default function FinalExamPracticeView({
     });
   };
 
+  const handleTimeLimitChange = (minutes: number | undefined) => {
+    const nextLimit = normalizeTimeLimitMinutes(minutes);
+    const wasTimed = timeLimitMinutes !== undefined;
+    const nextStart =
+      nextLimit !== undefined ? (wasTimed && timeStartedAt ? timeStartedAt : Date.now()) : undefined;
+    setTimeLimitMinutes(nextLimit);
+    setTimeStartedAt(nextStart);
+    setNow(Date.now());
+    persistProgress(safeIdx, responses, {
+      timeLimitMinutes: nextLimit ?? null,
+      timeStartedAt: nextStart ?? null,
+    });
+  };
+
+  const handleAiDisabledChange = (disabled: boolean) => {
+    setAiDisabled(disabled);
+    if (disabled) {
+      setAiPanelOpen(false);
+      setAiTrigger(null);
+    }
+    persistProgress(safeIdx, responses, { aiDisabled: disabled });
+  };
+
   const retryWholePaper = () => {
     if (summary.answered > 0 && !confirm('确定清空本卷作答进度与草稿并重新开始？')) {
       return;
@@ -386,9 +478,13 @@ export default function FinalExamPracticeView({
       void deleteInk(id);
     }
     clearFinalExamProgress(paper.id);
+    const nextStart = timeLimitMinutes !== undefined ? Date.now() : undefined;
     setResponses({});
     setCurrentIdx(0);
     setSessionDone(false);
+    setTimeUp(false);
+    setNow(Date.now());
+    setTimeStartedAt(nextStart);
     setSelected('');
     setMultiSelected([]);
     setFillValue('');
@@ -397,6 +493,13 @@ export default function FinalExamPracticeView({
     setFeedback(null);
     setHasHandwriting(false);
     setAiPanelOpen(false);
+    if (timeLimitMinutes !== undefined || aiDisabled) {
+      persistProgress(0, {}, {
+        timeLimitMinutes: timeLimitMinutes ?? null,
+        timeStartedAt: nextStart ?? null,
+        aiDisabled,
+      });
+    }
     showToast('已重置本卷作答记录');
   };
 
@@ -482,6 +585,34 @@ export default function FinalExamPracticeView({
 
   return (
     <div class="space-y-5 md-enter">
+      {!sessionDone && (
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/50 bg-surface-low/60 px-3 py-2">
+          <PracticeSettingsControls
+            timeLimitMinutes={timeLimitMinutes}
+            onTimeLimitChange={handleTimeLimitChange}
+            aiDisabled={aiDisabled}
+            onAiDisabledChange={handleAiDisabledChange}
+          />
+          <div class="flex flex-wrap items-center gap-2">
+            {deadlineAt > 0 && (
+              <span
+                data-timer
+                role="timer"
+                class={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium tabular-nums ${
+                  deadlineAt - now <= 60000
+                    ? 'border-error/50 bg-error-container/40 text-on-error-container'
+                    : 'border-warning/50 bg-warning-container/35 text-on-warning-container'
+                }`}
+              >
+                <Icon name="clock" size={14} />
+                剩余 {formatTimeRemaining(deadlineAt - now)}
+              </span>
+            )}
+            {aiDisabled && <Chip>AI 已禁用</Chip>}
+          </div>
+        </div>
+      )}
+
       {/* Progress & Question Navigator */}
       <div class="space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-on-surface-variant">
@@ -514,6 +645,7 @@ export default function FinalExamPracticeView({
             <InfoDialogButton title="真题练习说明" size={16} class="!h-6 !w-6">
               <ul class="space-y-1.5 list-disc pl-5">
                 <li>真题作答进度与草稿仅保存在本机浏览器，不写入主题库统计与云端同步。</li>
+                <li>可在答题页开启限时或禁用 AI；限时结束时自动结束本卷作答，设置随本卷进度保存在本机。</li>
                 <li>快捷键：<code class="font-mono text-[12px]">A–H</code> 选选项，<code class="font-mono text-[12px]">Enter</code> 提交 / 下一题，<code class="font-mono text-[12px]">← / →</code> 切题，<code class="font-mono text-[12px]">Ctrl/Cmd + Enter</code> 展开解析。</li>
                 <li>标有「AI 参考」的题目，其参考答案与解析为 AI 推导内容，请结合教材或原卷核实。</li>
                 <li>题目内部编号仅保留在 DOM 的 <code class="font-mono text-[12px]">data-question-id</code> 属性中供调试使用。</li>
@@ -591,11 +723,15 @@ export default function FinalExamPracticeView({
             <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-success-container text-on-success-container">
               <Icon name="check" size={28} />
             </div>
-            <h2 class="text-[22px] font-bold text-on-surface">本卷练习结束</h2>
+            <h2 class="text-[22px] font-bold text-on-surface">
+              {timeUp ? '时间到 · 本卷练习结束' : '本卷练习结束'}
+            </h2>
             <p class="text-[13.5px] text-on-surface-variant">
-              {summary.answered > 0
-                ? `已答正确率 ${summary.accuracy}%。真题作答进度仅保存在本机浏览器，不写入主题库统计与云端同步。`
-                : '本卷暂无已评作答。真题作答进度仅保存在本机浏览器，不写入主题库统计与云端同步。'}
+              {timeUp
+                ? '限时已到，本卷作答已自动结束。真题作答进度仅保存在本机浏览器，不写入主题库统计与云端同步。'
+                : summary.answered > 0
+                  ? `已答正确率 ${summary.accuracy}%。真题作答进度仅保存在本机浏览器，不写入主题库统计与云端同步。`
+                  : '本卷暂无已评作答。真题作答进度仅保存在本机浏览器，不写入主题库统计与云端同步。'}
             </p>
             {summary.hasScores && (
               <div class="pt-1">
@@ -640,8 +776,9 @@ export default function FinalExamPracticeView({
                     <button
                       key={`w-${i}`}
                       type="button"
+                      disabled={timeUp}
                       onClick={() => jumpToIndex(i)}
-                      class="rounded-full border border-error/50 bg-error-container/50 px-2.5 py-0.5 text-[12px] font-medium text-on-error-container cursor-pointer hover:brightness-95"
+                      class="rounded-full border border-error/50 bg-error-container/50 px-2.5 py-0.5 text-[12px] font-medium text-on-error-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       第 {questions[i]?.number || i + 1} 题
                     </button>
@@ -655,8 +792,9 @@ export default function FinalExamPracticeView({
                     <button
                       key={`u-${i}`}
                       type="button"
+                      disabled={timeUp}
                       onClick={() => jumpToIndex(i)}
-                      class="rounded-full border border-dashed border-warning bg-warning-container/40 px-2.5 py-0.5 text-[12px] font-medium text-on-warning-container cursor-pointer hover:brightness-95"
+                      class="rounded-full border border-dashed border-warning bg-warning-container/40 px-2.5 py-0.5 text-[12px] font-medium text-on-warning-container cursor-pointer hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       第 {questions[i]?.number || i + 1} 题
                     </button>
@@ -667,7 +805,7 @@ export default function FinalExamPracticeView({
           )}
 
           <div class="flex flex-wrap justify-center gap-2.5 pt-1">
-            {summary.unansweredIndices.length > 0 && (
+            {!timeUp && summary.unansweredIndices.length > 0 && (
               <Button
                 variant="filled"
                 icon="play"

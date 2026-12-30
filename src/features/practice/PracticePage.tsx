@@ -212,6 +212,8 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
         type: scope.type,
         status: scope.status,
         search: scope.search,
+        timeLimitMinutes: scope.timeLimitMinutes ?? null,
+        aiDisabled: Boolean(scope.aiDisabled),
       });
     }
     const targetTextbookId = scope?.textbookId || parsedQuery.textbookId;

@@ -243,7 +243,7 @@ export default function DataPage() {
           </div>
         </div>
         <div>
-          <div class="text-[12px] text-on-surface-variant">作答 / 考试记录</div>
+          <div class="text-[12px] text-on-surface-variant">作答 / 历史考试记录</div>
           <div class="mt-1 text-[18px] font-semibold tabular-nums text-on-surface">
             {state.attempts?.length ?? 0} / {state.exams?.length ?? 0}
           </div>
@@ -444,7 +444,7 @@ export default function DataPage() {
           <div class="flex items-center gap-1.5">
             <div class="text-[14px] font-medium text-on-surface">1. 清除本地记录</div>
             <InfoDialogButton title="清除本地记录说明" size={16} class="!h-7 !w-7">
-              <p>清空本机浏览器中的作答记录、模拟考试、错题本、收藏、手写笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照或笔迹，建议操作前先导出备份。</p>
+              <p>清空本机浏览器中的作答记录、历史考试记录、错题本、收藏、手写笔记及资料阅读进度（保留主题与偏好设置）。此操作不会删除云端已保存的快照或笔迹，建议操作前先导出备份。</p>
             </InfoDialogButton>
           </div>
           <div>
@@ -511,7 +511,7 @@ export default function DataPage() {
           </p>
           <div class="grid grid-cols-2 gap-2 rounded-[var(--radius-md)] bg-surface-container-low p-3 text-[13px] tabular-nums">
             <div>作答记录：<strong class="text-on-surface">{attemptCount}</strong> 条</div>
-            <div>模拟考试：<strong class="text-on-surface">{examCount}</strong> 场</div>
+            <div>历史考试记录：<strong class="text-on-surface">{examCount}</strong> 场</div>
             <div>错题记录：<strong class="text-on-surface">{mistakeCount}</strong> 道</div>
             <div>收藏 / 已读：<strong class="text-on-surface">{favoriteCount}</strong> / <strong class="text-on-surface">{readCount}</strong></div>
             <div class="col-span-2">手写笔记：<strong class="text-on-surface">{localInkCount}</strong> 题</div>
