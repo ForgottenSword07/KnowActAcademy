@@ -1,5 +1,5 @@
 {
-  "revision": "knowledge-0e9f202035e1d6bd",
+  "revision": "knowledge-62856975586b08b8",
   "sources": [
     {
       "id": "ks-ccafc8830605",
@@ -356,22 +356,107 @@
       "sha256": "295c7c1bf9a1861396bbc0db7e67f045c7e6b3df3c7861a141f75d35fcf67406"
     },
     {
-      "id": "ks-e831d3282d0c",
-      "path": "question-bank/实验室安全与环保/原档/实验室安全与环保.pdf",
-      "name": "实验室安全与环保.pdf",
+      "id": "ks-031e9d892973",
+      "path": "question-bank/实验室安全与环保/原档/第一章_实验室安全概述.pdf",
+      "name": "第一章_实验室安全概述.pdf",
       "type": "pdf",
-      "bytes": 165270665,
-      "sha256": "8530f1ef9a6334310d9cb729cb79ba9b2c537b74e9e9a7f4a9ce273f10a2cd99",
-      "pages": 136
+      "bytes": 25842171,
+      "sha256": "40df464065a2ecdfd57a731eea7575bec1efe023c8f004929c4ecabd34d3fb29",
+      "pages": 20
     },
     {
-      "id": "ks-b32c601ab232",
-      "path": "question-bank/实验室安全与环保/整理版/实验室安全与环保.md",
-      "name": "实验室安全与环保.md",
+      "id": "ks-483fa1c6114a",
+      "path": "question-bank/实验室安全与环保/整理版/第一章_实验室安全概述.md",
+      "name": "第一章_实验室安全概述.md",
       "type": "md",
-      "bytes": 271754,
-      "sha256": "c73542ea76968df1fccfec0a380b532e115242683b9b51b563ee5b270d38669f"
+      "bytes": 36516,
+      "sha256": "b28298679eb4aefa442873bf41e75379f35e996d3cd94928355d768b26ed4eb3"
+    },
+    {
+      "id": "ks-09d537b4a150",
+      "path": "question-bank/实验室安全与环保/原档/第二章_火灾预防与逃生.pdf",
+      "name": "第二章_火灾预防与逃生.pdf",
+      "type": "pdf",
+      "bytes": 36968340,
+      "sha256": "66d0fe648f666fb7e6d59ca765fd6dae883620f8f0d121b646e3890b8578f4ae",
+      "pages": 31
+    },
+    {
+      "id": "ks-9f6cd4d9345a",
+      "path": "question-bank/实验室安全与环保/整理版/第二章_火灾预防与逃生.md",
+      "name": "第二章_火灾预防与逃生.md",
+      "type": "md",
+      "bytes": 49845,
+      "sha256": "2ab60428ed9603be3e502077aea5ff11acdd4790a6a8565963e88517de6a04e4"
+    },
+    {
+      "id": "ks-5369b80d988d",
+      "path": "question-bank/实验室安全与环保/原档/第三章_危险化学品.pdf",
+      "name": "第三章_危险化学品.pdf",
+      "type": "pdf",
+      "bytes": 34735033,
+      "sha256": "654a3f48ef114357dd9b514743d2f87a524d5d552154f98dd4d493afb2334730",
+      "pages": 29
+    },
+    {
+      "id": "ks-8eb6ffe4b940",
+      "path": "question-bank/实验室安全与环保/整理版/第三章_危险化学品.md",
+      "name": "第三章_危险化学品.md",
+      "type": "md",
+      "bytes": 51063,
+      "sha256": "23cc8269b8faa8a24412d81f33345c96c7188fe037270a746910fea7cffb3538"
+    },
+    {
+      "id": "ks-a51df656754f",
+      "path": "question-bank/实验室安全与环保/原档/第四章_化学实验室安全用电.pdf",
+      "name": "第四章_化学实验室安全用电.pdf",
+      "type": "pdf",
+      "bytes": 24048865,
+      "sha256": "36a4ae5dc095bd7cd2434aff79f1845ebd60eee09dac3b13f07d1acba6594e3c",
+      "pages": 22
+    },
+    {
+      "id": "ks-fa261e8506b3",
+      "path": "question-bank/实验室安全与环保/整理版/第四章_化学实验室安全用电.md",
+      "name": "第四章_化学实验室安全用电.md",
+      "type": "md",
+      "bytes": 42449,
+      "sha256": "039d2597fcdf6fb11f58c97c9bd62ee7e71637223b99d101671dc3c8081c2d9b"
+    },
+    {
+      "id": "ks-493d9fc73fe2",
+      "path": "question-bank/实验室安全与环保/原档/第五章_玻璃仪器与机械设备安全.pdf",
+      "name": "第五章_玻璃仪器与机械设备安全.pdf",
+      "type": "pdf",
+      "bytes": 28524803,
+      "sha256": "b0cda3c59b696e79711a3872254c003c67419c62aae98edb21d692ac6be58544",
+      "pages": 24
+    },
+    {
+      "id": "ks-8eec099167de",
+      "path": "question-bank/实验室安全与环保/整理版/第五章_玻璃仪器与机械设备安全.md",
+      "name": "第五章_玻璃仪器与机械设备安全.md",
+      "type": "md",
+      "bytes": 61013,
+      "sha256": "25301b4103d5b1bb32af567c9d174d73e9a6a78ffd54e1bf164763c20cc198c4"
+    },
+    {
+      "id": "ks-7cc76b8360a2",
+      "path": "question-bank/实验室安全与环保/原档/第六章_实验室生物安全基础.pdf",
+      "name": "第六章_实验室生物安全基础.pdf",
+      "type": "pdf",
+      "bytes": 15137865,
+      "sha256": "47345d043e59be001af6a06f91a1e4228b84cf46ae3adc11785ca003c8b48b3c",
+      "pages": 12
+    },
+    {
+      "id": "ks-a9abbc55683b",
+      "path": "question-bank/实验室安全与环保/整理版/第六章_实验室生物安全基础.md",
+      "name": "第六章_实验室生物安全基础.md",
+      "type": "md",
+      "bytes": 30698,
+      "sha256": "4f2acb2e006221c8b32ced4b7ec59cf76baf564bf2de368208c1c9985a5cc2a6"
     }
   ],
-  "materialsSha256": "ff92b079475bc789492d6c70eebdeb75b70fab8962470e7456d166597863a7c9"
+  "materialsSha256": "7850d6cc2a0aa2b89be8223af29d428b277912d4e91505a3716518fae203bd08"
 }

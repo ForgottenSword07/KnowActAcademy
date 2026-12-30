@@ -63,17 +63,82 @@
       "id": "ks-2dedca0ad57e"
     },
     {
-      "path": "question-bank/实验室安全与环保/原档/实验室安全与环保.pdf",
+      "path": "question-bank/实验室安全与环保/原档/第一章_实验室安全概述.pdf",
       "category": "实验室安全与环保",
-      "title": "实验室安全与环保课程课件",
-      "id": "ks-e831d3282d0c"
+      "title": "第一章 实验室安全概述",
+      "id": "ks-031e9d892973"
     },
     {
-      "path": "question-bank/实验室安全与环保/整理版/实验室安全与环保.md",
+      "path": "question-bank/实验室安全与环保/整理版/第一章_实验室安全概述.md",
       "category": "实验室安全与环保",
-      "title": "实验室安全与环保课程课件",
-      "original": "question-bank/实验室安全与环保/原档/实验室安全与环保.pdf",
-      "id": "ks-b32c601ab232"
+      "title": "第一章 实验室安全概述",
+      "original": "question-bank/实验室安全与环保/原档/第一章_实验室安全概述.pdf",
+      "id": "ks-483fa1c6114a"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/原档/第二章_火灾预防与逃生.pdf",
+      "category": "实验室安全与环保",
+      "title": "第二章 火灾预防与逃生",
+      "id": "ks-09d537b4a150"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/整理版/第二章_火灾预防与逃生.md",
+      "category": "实验室安全与环保",
+      "title": "第二章 火灾预防与逃生",
+      "original": "question-bank/实验室安全与环保/原档/第二章_火灾预防与逃生.pdf",
+      "id": "ks-9f6cd4d9345a"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/原档/第三章_危险化学品.pdf",
+      "category": "实验室安全与环保",
+      "title": "第三章 危险化学品",
+      "id": "ks-5369b80d988d"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/整理版/第三章_危险化学品.md",
+      "category": "实验室安全与环保",
+      "title": "第三章 危险化学品",
+      "original": "question-bank/实验室安全与环保/原档/第三章_危险化学品.pdf",
+      "id": "ks-8eb6ffe4b940"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/原档/第四章_化学实验室安全用电.pdf",
+      "category": "实验室安全与环保",
+      "title": "第四章 化学实验室安全用电",
+      "id": "ks-a51df656754f"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/整理版/第四章_化学实验室安全用电.md",
+      "category": "实验室安全与环保",
+      "title": "第四章 化学实验室安全用电",
+      "original": "question-bank/实验室安全与环保/原档/第四章_化学实验室安全用电.pdf",
+      "id": "ks-fa261e8506b3"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/原档/第五章_玻璃仪器与机械设备安全.pdf",
+      "category": "实验室安全与环保",
+      "title": "第五章 玻璃仪器与机械设备安全",
+      "id": "ks-493d9fc73fe2"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/整理版/第五章_玻璃仪器与机械设备安全.md",
+      "category": "实验室安全与环保",
+      "title": "第五章 玻璃仪器与机械设备安全",
+      "original": "question-bank/实验室安全与环保/原档/第五章_玻璃仪器与机械设备安全.pdf",
+      "id": "ks-8eec099167de"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/原档/第六章_实验室生物安全基础.pdf",
+      "category": "实验室安全与环保",
+      "title": "第六章 实验室生物安全基础",
+      "id": "ks-7cc76b8360a2"
+    },
+    {
+      "path": "question-bank/实验室安全与环保/整理版/第六章_实验室生物安全基础.md",
+      "category": "实验室安全与环保",
+      "title": "第六章 实验室生物安全基础",
+      "original": "question-bank/实验室安全与环保/原档/第六章_实验室生物安全基础.pdf",
+      "id": "ks-a9abbc55683b"
     }
   ]
 }

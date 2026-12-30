@@ -164,12 +164,14 @@ def build_knowledge(root=ROOT):
                          'searchText': search_text, 'excerpt': search_text[:105],
                          'minutes': max(1, math.ceil(len(search_text) / 450)),
                          'sources': article_sources})
+    material_order = {m['path']: number for number, m in enumerate(materials)}
     for source in sources:
         if source['type'] == 'pdf' and source['path'] not in paired_pdfs:
             search_text = ' '.join(pdf_text[source['path']])
             material = next((m for m in materials if m['path'] == source['path']), None)
             articles.append({'id': 'kp-' + source['id'][3:], 'title': (material or {}).get('title') or pathlib.Path(source['name']).stem,
-                             'kind': 'pdf', 'category': material['category'] if material else '汇编资料', 'order': 40,
+                             'kind': 'pdf', 'category': material['category'] if material else '汇编资料',
+                             'order': 50 + material_order[source['path']] if source['path'] in material_order else 40,
                              'body': '', 'html': '', 'headings': [], 'searchText': search_text,
                              'excerpt': '原始 PDF 汇编资料，可直接打开阅读。',
                              'minutes': 0, 'sources': [{'id': source['id'], 'page': 1}]})
