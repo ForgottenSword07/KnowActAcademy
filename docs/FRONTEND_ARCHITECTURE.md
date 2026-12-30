@@ -8,7 +8,7 @@
 | 维度 | 说明 |
 | --- | --- |
 | 主前端源码 | `src/`、根目录 `index.html` |
-| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `120` 文件 / `10.64 MiB`） |
+| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `119` 文件 / `10.64 MiB`） |
 | 完整数据拆包与校验 | `npm run build:split` / `npm run verify:split`（`_site/` 轻壳 + `assets/` 全量数据） |
 | 外部数据与重资产（R2） | `assets/` → `r2:assets-study/`（共 `2,835` 文件 / `904.09 MiB`，覆盖全部 14 类可扩展数据与媒体路径） |
 | 运行时配置与离线协议 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；`dist/sw.js` 支持同源壳 + R2 数据混合离线缓存 |
@@ -141,7 +141,7 @@ npm run build:web    # 只构建 .vite-dist/
 | Node 单元测试 | `npm test` | 255 / 255 |
 | Python 单元测试 | `npm run test:python` | 70 / 70 |
 | Vite 构建 | `npm run build:web` | 入口 CSS 69.92 kB（gzip 12.07 kB），15 个功能页均为独立 chunk |
-| 静态校验 | `npm run build:split && npm run verify:split` | 10,012 题（含课程包 399 + 119 + 1069 题）、40,879 张共享插图、52 份知识资料、454 份四六级资料、35 个 Vite 前端文件 |
+| 静态校验 | `npm run build:split && npm run verify:split` | 10,012 题（含课程包 399 + 119 + 1069 题）、40,879 张共享插图、52 份知识资料、454 份四六级资料、34 个 Vite 前端文件 |
 | 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
 
 ---
