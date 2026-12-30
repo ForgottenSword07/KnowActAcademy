@@ -33,7 +33,7 @@
 - 选择题选项可放在 `options` 或 `stem.options`，答案必须与选项 ID 匹配，否则导入失败。
 - `quality.quarantined: true` 的记录默认跳过；加 `--include-quarantined` 时并入但标记为不可评分（`answerVerified: false`）。
 - `tags.difficulty` 1–5 映射为 `easy`（1–2）/ `medium`（3）/ `hard`（4–5）；`tags.kp_ids` 中第一个有效章节 ID 决定所属章节。
-- 题干、答案、解析中的 Markdown 转为 HTML，LaTeX 公式原样保留给 KaTeX 渲染。
+- 题干、答案、解析中的 Markdown 由 `scripts/rich_markdown.py` 统一转为安全 HTML，单行/多行 LaTeX 公式（`$...$`、`$$...$$`、`\(...\)`、`\[...\]`）原样保留给 KaTeX 渲染（公式内换行不会被 `<br>` 切碎）。
 
 > [!NOTE]
 > 课程包源目录不在仓库中（交接时放在被 `.gitignore` 忽略的 `tmp/`，区域国别与跨文化沟通源目录为 `tmp/regional-intercultural-source/`，实验室安全与环保源目录为 `tmp/lab-safety-source/`）。仓库只保存导入结果 `data/packs/<id>/`。如需重新导入，请保留一份源目录，并核对 `meta.json` 中 `sha256` 与源文件一致。
