@@ -1,5 +1,5 @@
 {
-  "revision": "knowledge-62856975586b08b8",
+  "revision": "knowledge-aec668d99785619f",
   "sources": [
     {
       "id": "ks-ccafc8830605",
@@ -339,23 +339,6 @@
       "sha256": "9b191aafa16051d15aae762c0e98503311f1dbd1b62fbc343b4f9a9d2526311b"
     },
     {
-      "id": "ks-163183a0812e",
-      "path": "question-bank/高等数学/原档/高等数学公式.pdf",
-      "name": "高等数学公式.pdf",
-      "type": "pdf",
-      "bytes": 343657,
-      "sha256": "570b780a369924a3303f7c8267e3047d228e4aa75b68befcf5b00ae21f0ff7d2",
-      "pages": 15
-    },
-    {
-      "id": "ks-2dedca0ad57e",
-      "path": "question-bank/高等数学/整理版/高等数学公式.md",
-      "name": "高等数学公式.md",
-      "type": "md",
-      "bytes": 18056,
-      "sha256": "295c7c1bf9a1861396bbc0db7e67f045c7e6b3df3c7861a141f75d35fcf67406"
-    },
-    {
       "id": "ks-031e9d892973",
       "path": "question-bank/实验室安全与环保/原档/第一章_实验室安全概述.pdf",
       "name": "第一章_实验室安全概述.pdf",
@@ -458,5 +441,5 @@
       "sha256": "4f2acb2e006221c8b32ced4b7ec59cf76baf564bf2de368208c1c9985a5cc2a6"
     }
   ],
-  "materialsSha256": "7850d6cc2a0aa2b89be8223af29d428b277912d4e91505a3716518fae203bd08"
+  "materialsSha256": "c8088b82d5b336c6946463d9043866fd2d0cdb29a9e206278fad4b92c1cf1446"
 }
