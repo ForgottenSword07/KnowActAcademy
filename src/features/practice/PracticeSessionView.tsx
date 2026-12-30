@@ -445,6 +445,24 @@ export default function PracticeSessionView({
   const navStart = Math.floor(sessionIdx / NAV_PAGE_SIZE) * NAV_PAGE_SIZE;
   const navEnd = Math.min(session.questionIds.length, navStart + NAV_PAGE_SIZE);
   const navSlice = session.questionIds.slice(navStart, navEnd);
+  const navPage = Math.floor(sessionIdx / NAV_PAGE_SIZE) + 1;
+  const navTotalPages = Math.max(1, Math.ceil(session.questionIds.length / NAV_PAGE_SIZE));
+  const [navPageInput, setNavPageInput] = useState<string>(() => String(navPage));
+
+  useEffect(() => {
+    setNavPageInput(String(navPage));
+  }, [navPage]);
+
+  const applyNavPageJump = () => {
+    const raw = navPageInput.trim();
+    const n = Number(raw);
+    if (!raw || !Number.isInteger(n) || n < 1 || n > navTotalPages) {
+      showToast(`请输入 1–${navTotalPages} 之间的页码`);
+      setNavPageInput(String(navPage));
+      return;
+    }
+    jumpToIndex((n - 1) * NAV_PAGE_SIZE);
+  };
 
   const isCurrentUnansweredFlag = Boolean(
     savedResponse?.unanswered && (!feedback || feedback.correct === null),
@@ -550,20 +568,51 @@ export default function PracticeSessionView({
                 );
               })}
               {session.questionIds.length > NAV_PAGE_SIZE && (
-                <div class="ml-1 inline-flex items-center gap-1 text-[11px] text-on-surface-variant">
+                <div class="ml-1 inline-flex flex-wrap items-center gap-1.5 text-[11px] text-on-surface-variant">
                   <button
                     type="button"
                     disabled={navStart === 0}
                     onClick={() => jumpToIndex(Math.max(0, navStart - NAV_PAGE_SIZE))}
-                    class="rounded-full border border-outline-variant/60 px-2 py-0.5 cursor-pointer disabled:opacity-40"
+                    class="h-7 rounded-full border border-outline-variant/60 px-2.5 cursor-pointer disabled:opacity-40 hover:bg-surface-container"
                   >
                     上页
                   </button>
+                  <form
+                    class="inline-flex items-center gap-1"
+                    onSubmit={e => {
+                      e.preventDefault();
+                      applyNavPageJump();
+                    }}
+                  >
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={navTotalPages}
+                      aria-label="跳转到指定题号页"
+                      value={navPageInput}
+                      onFocus={e => (e.target as HTMLInputElement).select()}
+                      onInput={e => setNavPageInput((e.target as HTMLInputElement).value)}
+                      onBlur={() => {
+                        if (!navPageInput.trim()) setNavPageInput(String(navPage));
+                      }}
+                      class="h-7 w-12 rounded-full border border-outline-variant bg-surface-lowest px-2 text-center text-[11.5px] font-medium tabular-nums text-on-surface outline-none focus:border-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <span class="tabular-nums">/ {navTotalPages} 页</span>
+                    <IconButton
+                      type="submit"
+                      icon="arrowRight"
+                      label="跳转到指定页"
+                      variant="tonal"
+                      size={14}
+                      class="!h-7 !w-7"
+                    />
+                  </form>
                   <button
                     type="button"
                     disabled={navEnd >= session.questionIds.length}
                     onClick={() => jumpToIndex(navEnd)}
-                    class="rounded-full border border-outline-variant/60 px-2 py-0.5 cursor-pointer disabled:opacity-40"
+                    class="h-7 rounded-full border border-outline-variant/60 px-2.5 cursor-pointer disabled:opacity-40 hover:bg-surface-container"
                   >
                     下页
                   </button>

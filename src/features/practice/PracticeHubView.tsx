@@ -250,6 +250,24 @@ export default function PracticeHubView({
   const totalPages = Math.max(1, Math.ceil(scopePool.length / PRACTICE_PAGE_SIZE));
   const currentPage = Math.max(1, Math.min(totalPages, parsedQuery.page));
   const offset = (currentPage - 1) * PRACTICE_PAGE_SIZE;
+  const [pageJumpInput, setPageJumpInput] = useState<string>(() => String(currentPage));
+
+  useEffect(() => {
+    setPageJumpInput(String(currentPage));
+  }, [currentPage]);
+
+  const applyPageJump = () => {
+    const raw = pageJumpInput.trim();
+    const n = Number(raw);
+    if (!raw || !Number.isInteger(n) || n < 1 || n > totalPages) {
+      showToast(`请输入 1–${totalPages} 之间的页码`);
+      setPageJumpInput(String(currentPage));
+      return;
+    }
+    if (n !== currentPage) {
+      updateHubQuery({ page: n });
+    }
+  };
   const pageRows = useMemo(
     () => scopePool.slice(offset, offset + PRACTICE_PAGE_SIZE),
     [scopePool, offset],
@@ -1049,8 +1067,40 @@ export default function PracticeHubView({
                     下一页
                   </Button>
                 )}
-                <span class="ml-2 text-[12px] text-on-surface-variant tabular-nums">
-                  第 {currentPage} / {totalPages} 页 · 共 {scopePool.length.toLocaleString()} 题
+                <form
+                  class="ml-1 inline-flex items-center gap-1.5 text-[12px] text-on-surface-variant"
+                  onSubmit={e => {
+                    e.preventDefault();
+                    applyPageJump();
+                  }}
+                >
+                  <span class="whitespace-nowrap">跳至</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={totalPages}
+                    aria-label="跳转到指定页码"
+                    value={pageJumpInput}
+                    onFocus={e => (e.target as HTMLInputElement).select()}
+                    onInput={e => setPageJumpInput((e.target as HTMLInputElement).value)}
+                    onBlur={() => {
+                      if (!pageJumpInput.trim()) setPageJumpInput(String(currentPage));
+                    }}
+                    class="h-8 w-16 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-center text-[12.5px] font-medium tabular-nums text-on-surface outline-none focus:border-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                  <span class="whitespace-nowrap tabular-nums">/ {totalPages} 页</span>
+                  <IconButton
+                    type="submit"
+                    icon="arrowRight"
+                    label="跳转到指定页"
+                    variant="tonal"
+                    size={16}
+                    class="!h-8 !w-8"
+                  />
+                </form>
+                <span class="text-[12px] text-on-surface-variant tabular-nums">
+                  · 共 {scopePool.length.toLocaleString()} 题
                 </span>
               </nav>
             )}
