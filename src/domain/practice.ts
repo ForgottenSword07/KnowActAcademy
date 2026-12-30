@@ -63,6 +63,7 @@ export interface PracticeBatch {
 export interface PracticeSessionScope extends PracticeScope {
   order: PracticeOrder;
   batchSize: number;
+  origin?: 'practice' | 'compose';
 }
 
 export interface PracticeSession {
@@ -783,6 +784,75 @@ export function buildPracticePath(params: PracticePathParams): string {
   const qs = sp.toString();
   const base = `#/${segments.join('/')}`;
   return qs ? `${base}?${qs}` : base;
+}
+
+export function toggleTextbookChapters(
+  allSubjectChapters: ChapterNode[],
+  selectedIds: string[],
+  textbookTopChapterIds: string[],
+): string[] {
+  if (!textbookTopChapterIds.length) return normalizeSelectedChapters(allSubjectChapters, selectedIds);
+  const tbSet = new Set(textbookTopChapterIds);
+  const tbDescendants = new Set<string>(textbookTopChapterIds);
+  for (const topId of textbookTopChapterIds) {
+    for (const childId of descendants(allSubjectChapters, topId)) {
+      tbDescendants.add(childId);
+    }
+  }
+  const allChecked = textbookTopChapterIds.every(
+    id => chapterSelectionState(allSubjectChapters, selectedIds, id) === 'checked',
+  );
+  const others = selectedIds.filter(id => !tbDescendants.has(id));
+  if (allChecked) {
+    return normalizeSelectedChapters(allSubjectChapters, others);
+  }
+  return normalizeSelectedChapters(allSubjectChapters, [...others, ...tbSet]);
+}
+
+export function buildComposeHash(params: {
+  subjectId?: string;
+  chapterIds?: string[];
+  allTopChapterIds?: string[];
+  count?: number;
+  order?: PracticeOrder;
+  page?: number;
+  type?: string;
+  status?: PracticeStatusFilter;
+  search?: string;
+}): string {
+  const sp = new URLSearchParams();
+  if (params.subjectId) sp.set('subject', params.subjectId);
+  if (params.chapterIds !== undefined) {
+    const allIds = params.allTopChapterIds ?? [];
+    const selectedSet = new Set(params.chapterIds);
+    const isAllSelected =
+      allIds.length > 0 &&
+      params.chapterIds.length === allIds.length &&
+      allIds.every(id => selectedSet.has(id));
+    if (params.chapterIds.length === 0) {
+      sp.set('chapters', 'none');
+    } else if (!isAllSelected) {
+      if (params.chapterIds.length === 1) {
+        sp.set('chapter', params.chapterIds[0]);
+      } else {
+        sp.set('chapters', params.chapterIds.join(','));
+      }
+    }
+  }
+  if (params.count !== undefined && params.count !== 10) {
+    sp.set('count', String(params.count));
+  }
+  if (params.order === 'random') {
+    sp.set('order', 'random');
+  }
+  if (params.page !== undefined && params.page > 1) {
+    sp.set('page', String(params.page));
+  }
+  if (params.type) sp.set('type', params.type);
+  if (params.status) sp.set('status', params.status);
+  if (params.search) sp.set('q', params.search);
+  const qs = sp.toString();
+  return qs ? `#/compose?${qs}` : '#/compose';
 }
 
 export function buildPracticeHubHash(params: PracticePathParams): string {

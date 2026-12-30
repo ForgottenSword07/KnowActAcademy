@@ -100,7 +100,7 @@ python scripts/import_course_pack.py <source> --id calculus-jnu \
 
 - `pack.json` 会写入 `extendsSubjectId`、`textbook`（及可选 `defaultTextbookName`），并自动为章节 ID 添加 `<textbook-id>-` 前缀防冲突。
 - 构建期 `compose_bank()` 会为各科目补全默认教材条目（`calculus` / `linear` → `NEUMath`，`chemistry` → `普通化学原理`，其余科目如 `lab-safety`、`regional-intercultural` → `默认`），再并入新教材章节与题目（保留 `source.format: "pack"`，`dist/question-evidence.mjs` 自动跳过）。
-- 练习页使用四级 Hash 路由 `#/practice/:subjectId/:textbookId/:chapterId/:questionId`，仅对多教材科目显示教材切换条；单教材科目无感直通。
+- 练习页使用四级 Hash 路由 `#/practice/:subjectId/:textbookId/:chapterId/:questionId`（纯树形浏览，仅对多教材科目显示教材切换条，单教材科目无感直通）；跨章节与跨教材自由组题已拆出为独立一级模块 `#/compose`（`src/features/compose/`），支持按教材独立全选或全选本科目全部教材。
 - 轻量进度备份（`zhixing.progress-backup.v1`）允许在同为 `pdf-*` 的托管题库扩展后继续恢复，只要备份引用的全部 `questionId` 在当前题库中存在即可。
 
 ## 8. 新增一门课程的步骤

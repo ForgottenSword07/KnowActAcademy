@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { getBankIndex, hasMultipleTextbooks, topLevelChapters } from '@/domain/bank';
 import {
+  buildComposeHash,
   buildPracticeHubHash,
   buildPracticePath,
   buildPracticeSession,
@@ -32,31 +33,6 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
       setActiveSubject(parsedQuery.subjectId);
     }
   }, [parsedQuery.subjectId, parsedQuery.routeDepth, activeSubjectId]);
-
-  // In-memory manual question exclusions per subject (persisted into session.scope.excludedIds when starting)
-  const [excludedBySubject, setExcludedBySubject] = useState<Record<string, string[]>>({});
-  const currentExcludedIds = excludedBySubject[parsedQuery.subjectId] ?? [];
-
-  const handleToggleExclude = (questionId: string) => {
-    const sid = parsedQuery.subjectId;
-    if (!sid) return;
-    setExcludedBySubject(prev => {
-      const current = prev[sid] ?? [];
-      const next = current.includes(questionId)
-        ? current.filter(id => id !== questionId)
-        : [...current, questionId];
-      return { ...prev, [sid]: next };
-    });
-  };
-
-  const handleClearExcluded = () => {
-    const sid = parsedQuery.subjectId;
-    if (!sid) return;
-    setExcludedBySubject(prev => {
-      if (!prev[sid]?.length) return prev;
-      return { ...prev, [sid]: [] };
-    });
-  };
 
   // Local ephemeral session for explicit `?ids=...` deep links so we don't clobber saved hub sessions
   const idsKey = parsedQuery.explicitIds.join(',');
@@ -267,23 +243,30 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
 
     const handleExitToHub = () => {
       const scope = resumableSession.scope;
-      if (scope?.subjectId && scope.excludedIds?.length) {
-        setExcludedBySubject(prev => ({
-          ...prev,
-          [scope.subjectId]: [...(scope.excludedIds ?? [])],
-        }));
+      const targetSubjectId = scope?.subjectId || parsedQuery.subjectId;
+      const targetSubject = bank.subjects?.find((s: any) => s.id === targetSubjectId);
+      if (scope?.origin === 'compose') {
+        const allTopChapterIds = topLevelChapters(targetSubject).map(c => c.id);
+        navigate(
+          buildComposeHash({
+            subjectId: targetSubjectId,
+            chapterIds: scope.chapterIds,
+            allTopChapterIds,
+            count: scope.batchSize,
+            order: scope.order,
+            type: scope.type,
+            status: scope.status,
+            search: scope.search,
+          }),
+        );
+        return;
       }
-      const targetSubject = bank.subjects?.find((s: any) => s.id === (scope?.subjectId || parsedQuery.subjectId));
       const targetTextbookId = scope?.textbookId || parsedQuery.textbookId;
-      const allTopChapterIds = topLevelChapters(targetSubject, targetTextbookId).map(c => c.id);
       navigate(
-        buildPracticeHubHash({
-          subjectId: scope?.subjectId || parsedQuery.subjectId,
-          ...(hasMultipleTextbooks(targetSubject) ? { textbookId: targetTextbookId } : {}),
-          chapterIds: scope?.chapterIds,
-          allTopChapterIds,
-          count: scope?.batchSize,
-          order: scope?.order,
+        buildPracticePath({
+          subjectId: targetSubjectId,
+          textbookId: hasMultipleTextbooks(targetSubject) || scope?.chapterIds?.length === 1 ? targetTextbookId : undefined,
+          focusedChapterId: scope?.chapterIds?.length === 1 ? scope.chapterIds[0] : undefined,
           type: scope?.type,
           status: scope?.status,
           search: scope?.search,
@@ -319,11 +302,8 @@ export default function PracticePage({ path, query, navigate }: FeaturePageProps
       bank={bank}
       state={state}
       parsedQuery={parsedQuery}
-      excludedIds={currentExcludedIds}
       resumableSession={resumableSession}
       navigate={navigate}
-      onToggleExclude={handleToggleExclude}
-      onClearExcluded={handleClearExcluded}
       onStartSession={handleStartSession}
     />
   );

@@ -166,3 +166,57 @@ test('normalizeStudySettings preserves valid textbooks map and omits empty map',
   const valid = prefs.normalizeStudySettings({ textbooks: { calculus: 'jnu', chemistry: 'alt', bad: 'UPPER' } });
   assert.deepEqual(valid.textbooks, { calculus: 'jnu', chemistry: 'alt' });
 });
+
+test('toggleTextbookChapters toggles one textbook without affecting another textbook in the same subject', () => {
+  const bank = makeMultiTextbookBank();
+  const calc = bank.subjects[0];
+  const allChapters = calc.chapters;
+
+  // Start with default chapter selected; select jnu textbook chapters
+  const both = practiceDomain.toggleTextbookChapters(allChapters, ['ch1'], ['jnu-ch1']);
+  assert.deepEqual(both.sort(), ['ch1', 'jnu-ch1']);
+
+  // Pool resolves questions across both textbooks seamlessly
+  const mergedPool = practiceDomain.resolvePracticePool(bank, core.emptyState(), {
+    subjectId: 'calculus',
+    chapterIds: both,
+  });
+  assert.deepEqual(mergedPool.map(q => q.id).sort(), ['q-def-1', 'q-jnu-1']);
+
+  // Deselect default textbook; jnu remains intact
+  const onlyJnu = practiceDomain.toggleTextbookChapters(allChapters, both, ['ch1']);
+  assert.deepEqual(onlyJnu, ['jnu-ch1']);
+
+  // Deselecting jnu subsection child inside jnu clears cleanly when toggling whole jnu on then off
+  const partialJnu = practiceDomain.toggleTextbookChapters(allChapters, ['ch1', 'jnu-ch1-1'], ['jnu-ch1']);
+  assert.deepEqual(partialJnu.sort(), ['ch1', 'jnu-ch1']);
+  const clearedJnu = practiceDomain.toggleTextbookChapters(allChapters, partialJnu, ['jnu-ch1']);
+  assert.deepEqual(clearedJnu, ['ch1']);
+});
+
+test('buildComposeHash round-trips subject, cross-textbook chapters, count, and order', () => {
+  const hash = practiceDomain.buildComposeHash({
+    subjectId: 'calculus',
+    chapterIds: ['ch1', 'jnu-ch1'],
+    allTopChapterIds: ['ch1', 'jnu-ch1'],
+    count: 20,
+    order: 'random',
+    type: 'solution',
+    status: 'unseen',
+    search: '极限',
+  });
+  assert.equal(hash.startsWith('#/compose?'), true);
+  assert.equal(hash.includes('chapters='), false);
+  const partial = practiceDomain.buildComposeHash({
+    subjectId: 'calculus',
+    chapterIds: ['jnu-ch1'],
+    allTopChapterIds: ['ch1', 'jnu-ch1'],
+  });
+  assert.equal(partial, '#/compose?subject=calculus&chapter=jnu-ch1');
+  const none = practiceDomain.buildComposeHash({
+    subjectId: 'calculus',
+    chapterIds: [],
+    allTopChapterIds: ['ch1', 'jnu-ch1'],
+  });
+  assert.equal(none, '#/compose?subject=calculus&chapters=none');
+});

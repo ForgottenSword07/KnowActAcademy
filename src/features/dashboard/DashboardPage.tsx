@@ -284,11 +284,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
               )}
             </div>
             <a
-              href={buildPracticePath({
-                subjectId: activeSubject.id,
-                textbookId: multiTextbook ? activeTextbookId : undefined,
-                order: 'random',
-              })}
+              href={`#/compose?subject=${encodeURIComponent(activeSubject.id)}&order=random`}
               class="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
             >
               随机抽题

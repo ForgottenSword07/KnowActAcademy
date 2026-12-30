@@ -1,6 +1,7 @@
 import type { FeatureModule, NavGroup, MobileTab } from './types';
 import { dashboardFeature } from '@/features/dashboard/manifest';
 import { practiceFeature } from '@/features/practice/manifest';
+import { composeFeature } from '@/features/compose/manifest';
 import { examsFeature } from '@/features/exams/manifest';
 import { spacedFeature } from '@/features/spaced/manifest';
 import { knowledgeFeature } from '@/features/knowledge/manifest';
@@ -26,6 +27,7 @@ import { aboutFeature } from '@/features/about/manifest';
 export const FEATURES: FeatureModule[] = [
   dashboardFeature,
   practiceFeature,
+  composeFeature,
   spacedFeature,
   examsFeature,
   knowledgeFeature,
