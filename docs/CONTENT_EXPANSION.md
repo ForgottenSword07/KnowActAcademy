@@ -1,6 +1,6 @@
 # 题库与资料库扩充指南
 
-> 更新：2026-12-29 · 适用于新版 Vite 前端与 Cloudflare Pages + R2 拆分部署架构
+> 更新：2026-12-30 · 适用于新版 Vite 前端与 Cloudflare Pages + R2 拆分部署架构
 >
 > **AI Agent 技能配套**：本文档已拆分为工作区技能组（`.agents/skills/knowact-*`，共 10 个按「源形态 × 内容形态」正交拆分的 Skill），由 [knowact-content-router](../.agents/skills/knowact-content-router/SKILL.md) 统一分诊并串联执行。目录结构、发现机制与维护规范见[第 7 节](#7-ai-agent-skills-配置与维护说明)。
 
@@ -13,18 +13,19 @@
 | 你想扩充的内容 | 对应入口 | 推荐管线 | 主要改动/生成路径 | 进 Git？ | 改变 `bank.revision`？ | 需同步 R2？ |
 | --- | --- | --- | --- | --- | --- | --- |
 | **新增一门学科题库**（如普化、大物、离散等） | `#/practice`、`#/exams`、`#/spaced` | 课程包管线（`import_course_pack.py`） | `data/packs/<id>/pack.json` + `assets/` | **是** | **是**（合并出新 `pdf-*`） | **是** |
-| **新增学习资料 / 讲义 / PDF / DOCX / MD / TXT** | `#/knowledge` | 知识库索引（`index_knowledge.py`） | `question-bank/...` + `data/study-materials.json` + `data/knowledge-sources.json` + `dist/data/knowledge.json` | 登记表进 Git，原件与 `dist/data/` 不进 Git | 否 | **是** |
+| **新增学习资料 / 讲义 / 总结 / 公式汇总（非试卷类）** | `#/knowledge` | 知识库索引（`index_knowledge.py`） | `question-bank/...` + `data/study-materials.json` + `data/knowledge-sources.json` + `dist/data/knowledge.json` | 登记表进 Git，原件与 `dist/data/` 不进 Git | 否 | **是** |
 | **新增/编辑数学小节知识卡** | `#/knowledge` | 小节卡片生成（`section_knowledge.py`） | `data/section-knowledge.json` → `dist/section-knowledge.mjs` | **是** | 否 | 否（前端壳随 Pages 发布） |
-| **新增历年期末真题试卷** | `#/final-exams` | 期末卷发布（`publish_final_exams.py`） | `question-bank/期末考试/` + `experiments/pdf-documents/final-exam-reviewed/` + `data/final-exam-sources.json` + `dist/final-exams/` | 校对稿与来源登记进 Git，PDF 与 `dist/final-exams/` 不进 Git | 否 | **是** |
+| **新增历年期末 / 模拟 / 自测真题试卷（含原档链接）** | `#/final-exams` | 期末卷发布（`publish_final_exams.py`） | `question-bank/期末考试/` + `experiments/pdf-documents/final-exam-reviewed/` + `data/final-exam-papers/` + `data/final-exam-sources.json` + `dist/final-exams/` | 校对稿、结构化卷与来源登记进 Git，PDF 与 `dist/final-exams/` 不进 Git | 否 | **是** |
 | **新增英语四六级真题 / 听力 / 写译笔记** | `#/cet` | 四六级管线（`import_cet.py` 等） | `四六级原始资料/` → `dist/cet-content/` + `dist/data/cet-*.json` + `dist/cet6-supplements.mjs` | 仅 `cet6-supplements.mjs` 进 Git，其余大文件不进 Git | 否 | **是** |
 | **补充数学主库解析 / 清晰公式 / 新增数学题** | `#/practice` | 编辑层脚本或课程包/转写管线 | `data/supplemental-analysis.json` / `data/readable-formulas.json` / 独立课程包 | **是** | 编辑层否；改主库/课程包是 | 改主库/课程包时**是** |
 
 > [!IMPORTANT]
-> **必须遵守的四条红线**
+> **必须遵守的五条红线**
 > 1. **禁止往数学主库（`dist/data/bank.json`）塞入非数学科目**：新科目一律走课程包（`data/packs/<id>/`）。
-> 2. **禁止随意更改已有题号、章节 ID、资料 ID**：学习记录、错题本、收藏、手写笔迹（`zhixing-ink`）与云端同步都以这些 ID 为主键。
+> 2. **禁止随意更改已有题号、章节 ID、资料 ID、期末卷 ID**：学习记录、错题本、收藏、手写笔迹（`zhixing-ink`）与云端同步都以这些 ID 为主键。
 > 3. **保持 `revision` 为 `pdf-` + 16 位十六进制**：云端同步后端校验此格式。
 > 4. **扩充任何数据或媒体后，不能只运行 `npm run build:pages`**：主站仅包含前端轻壳（约 10 MiB），全部 14 类数据/媒体资产托管在 R2（`assetsBase`），必须走拆包构建并增量同步 R2（见第 6 节）。
+> 5. **禁止在学习资料中存储试卷，试卷与原档一律归入真题模块**：之后所有历年期末/期中真题、模拟卷、自测卷及试卷答案（含整理版与原档 PDF）一律存入真题模块（`#/final-exams` 或 `#/cet`）对应试卷下，原档在对应试卷页内作为链接给出（如 `final-exam-source/<sha256[:16]>.pdf`）；学习资料库（`#/knowledge`、`data/study-materials.json`）仅收录非试卷类讲义、总结、公式汇总与指南。混合批次必须先拆分分流，遇暂不匹配命名/Schema 的试卷应扩展真题管线而非降级写入学习资料。
 
 ---
 
@@ -157,6 +158,10 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
 学习资料页包含三类内容：**通用学习资料**、**习概配对笔记**和**数学小节知识卡**。所有原始学习资料都放在 `question-bank/` 下，由 `scripts/study_sources.py` 与 `scripts/check_bank.py` 强制登记与 SHA-256 校验——**未登记的文件会直接阻断构建**。
 
+> [!IMPORTANT]
+> **边界准则：禁止在学习资料中存储试卷**
+> 历年期末/期中真题、模拟卷、自测卷及其参考答案（无论原档 PDF 还是整理版 Markdown）**一律不得**再写入 `data/study-materials.json` 或放进学习资料分类目录，而必须归入真题模块（第 3 节 `#/final-exams` 或第 4 节 `#/cet`）对应试卷下，原档在其中作为链接给出。学习资料库仅用于存放课程讲义、知识点总结、公式汇总、指南与笔记；同一批资料若同时包含总结与试卷，须先拆分分流。
+
 ### 2.1 路径 A：新增通用学习资料（讲义 / 指南 / 课程笔记）
 
 支持 `.pdf`、`.md`、`.docx`、`.txt` 四种格式：
@@ -223,7 +228,13 @@ python3 scripts/import_course_pack.py tmp/<pack-id>-source --id <pack-id> --symb
 
 ## 3. 扩充历年期末真题库（`#/final-exams`）
 
-期末真题采用「原始扫描 PDF（用于原卷对照和去水印渲染） + 逐页校对 Markdown（用于清晰文字与 KaTeX 渲染）」双轨机制，由 `scripts/final_exam_sources.py` 强制校验每份原件的每一页都被完整转写。
+期末真题采用「原始扫描 PDF（用于原卷对照、去水印渲染与**试卷内原档链接**） + 逐页校对 Markdown（用于清晰文字与 KaTeX 渲染） + 可选结构化互动答题 JSON（`data/final-exam-papers/`）」多轨融合机制，由 `scripts/final_exam_sources.py` 强制校验每份原件的每一页都被完整转写。
+
+> [!IMPORTANT]
+> **试卷唯一归属与原档链接准则**
+> - 所有高校课程期末/期中真题、模拟卷、自测卷及其整理版、原档 PDF 均统一收纳到 `#/final-exams` 对应试卷下，**不得**在 `#/knowledge`（`data/study-materials.json`）中存储或重复登记。
+> - 原档 PDF 随试卷存入 `question-bank/期末考试/<school-id>/`，构建期由 `publish_exam_sources()` 自动发布至 `final-exam-source/<sha256[:16]>.pdf`，在对应试卷页内作为原档链接提供查阅/下载；同时拥有整理版/结构化题目的试卷优先共用同一 `<paper-id>` 合并为混合卷。
+> - 若遇到无明确学年或自测/模拟卷等暂不契合现有命名或 Schema 的试卷，应扩展本模块配置与解析规则后再入库，严禁降级塞入学习资料库。
 
 ### 3.1 新增高数（上）/ 线代期末试卷的标准流程
 
@@ -477,7 +488,7 @@ npm run deploy -- --with-tests --push
 
 ```text
 .agents/skills/
-├── knowact-content-router/       # 总入口：二维分诊矩阵、四条红线、拆包校验与 R2 发布收口
+├── knowact-content-router/       # 总入口：二维分诊矩阵、六条红线、拆包校验与 R2 发布收口
 │   └── SKILL.md
 ├── knowact-source-plaintext/     # 源形态 1：纯文本（MD/TXT/纯文字 DOCX/干净文本 PDF/粘贴文本）
 │   └── SKILL.md
@@ -487,7 +498,7 @@ npm run deploy -- --with-tests --push
 │   └── SKILL.md
 ├── knowact-source-media/         # 源形态 4：音视频与听力媒体（MP3/M4A 波形、套次对齐、字幕/转写）
 │   └── SKILL.md
-├── knowact-source-web/           # 源形态 5：网页与在线仓库（来源固定、防盗链图片本地化、外链补充）
+├── knowact-source-web/           # 源形态 5：从 Web 直接获取（公开检索、静态/浏览器抓取、直链下载、来源固定与本地化）
 │   └── SKILL.md
 ├── knowact-ingest-materials/     # 目标形态 1：静态学习资料与笔记（#/knowledge、习概配对、四六级写译）
 │   └── SKILL.md

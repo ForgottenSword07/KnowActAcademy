@@ -75,8 +75,9 @@ description: >-
 3. 任何无法 100% 确认原题条件的记录设 `"quality": {"quarantined": true}`；AI 补解设 `"answer": {"md": "...", "origin": "ai"}`。
 4. 下一步：转交 [knowact-ingest-questions](../knowact-ingest-questions/SKILL.md)。
 
-### 2.4 扫描版学习资料（目标为 `#/knowledge`）
+### 2.4 扫描版学习资料（目标为 `#/knowledge`，仅限非试卷类）
 
+- **试卷/模拟卷/自测卷的扫描件严禁走本节**，一律走 2.1（期末真题）或 2.2（四六级真题），原档在真题模块对应试卷下作为链接提供。
 - 若主要供查阅且版式复杂（大量图表、批注）：**直接保留原始 `.pdf`** 走 [knowact-ingest-materials](../knowact-ingest-materials/SKILL.md)，避免 OCR 破坏版面。
 - 若需转成可检索的 Markdown 笔记：OCR 后按 `# 标题` / `## 小节` 整理并核对关键术语与公式，同时建议保留原 PDF 以便对照。
 

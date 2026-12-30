@@ -21,7 +21,7 @@ description: >-
 | **含图片/图形/自动编号的 `.docx` 学习资料** | `scripts/read_study_document.py` 检测到 `drawing`/`pict`/`object`/`altChunk`/`numPr` 会显式拒绝，防止内容静默丢失 | **二选一**：① 若图文并重或排版固定，用 LibreOffice 导出为 `.pdf` 作为 PDF 资料登记；② 若需网页流式阅读，用 Pandoc/Python 转为 `.md`（自动编号展开为 Markdown 列表；若含图片注意学习资料当前不自动复制 MD 本地图片，优先方案 ①） |
 | **`.doc` / `.rtf` / `.pptx` / `.epub` / HTML 资料** | `scripts/study_sources.py` 仅支持 `{.pdf, .md, .docx, .txt}` | 转换为 `.pdf`（保版式）或 `.md`（纯文本阅读），原件留在 `tmp/` 不放进 `question-bank/` |
 | **公式定界符/HTML 标签不契合** | 课程包导入器期望 Markdown + `$...$`/`$$...$$`/`\(...\)`/`\[...\]`，对 HTML 实体会转义 | 清洗第三方 HTML（`<p>`/`<br>`/`<img>`/`<sup>`/`<sub>`）为干净 Markdown 与 LaTeX；把 `<img>` 下载/提取到 `assets/` 并改写为 `figures[]` |
-| **期末真题 PDF 命名、学校归属或合订结构不符** | `publish_final_exams.py` 依据 `data/final-exam-schools.json` 强校验学校目录/前缀、科目别名、目录深度（仅 1–2 级）与题答分界 | 先核对或补充 `data/final-exam-schools.json`；优先归入 `question-bank/期末考试/<school-id>/`（可省文件名前缀，严禁建 3 级子目录或前缀与目录学校冲突），按 `<科目别名><YYYY-YYYY>[春|秋|秋季]期末试卷...pdf` 重命名；合订卷记录答案起始页供写入 `SEPARATE_KEYS` |
+| **期末真题 PDF 命名、学校归属或合订结构不符** | `publish_final_exams.py` 依据 `data/final-exam-schools.json` 强校验学校目录/前缀、科目别名、目录深度（仅 1–2 级）与题答分界 | 先核对或补充 `data/final-exam-schools.json`；优先归入 `question-bank/期末考试/<school-id>/`（可省文件名前缀，严禁建 3 级子目录或前缀与目录学校冲突），按 `<科目别名><YYYY-YYYY>[春|秋|秋季]期末试卷...pdf` 重命名；合订卷记录答案起始页供写入 `SEPARATE_KEYS`。**若为无明确学年、模拟卷或自测卷等暂不匹配正则的试卷，须扩展真题管线规则再入库，严禁降级写入学习资料（`data/study-materials.json`）**，原档统一在真题模块对应试卷下以链接给出 |
 | **四六级目录扁平/文件名无套次标识** | `import_cet.py` 依赖 `<四级真题|六级真题>/<YYYY.MM>/<类别>/` 目录层级，`build_cet_listening_sets.py` 按 `第[123一二三]套` 或 `_\d.pdf` 匹配音频 | 整理到规范三级目录，并在文件名补齐套次标识（不要改动文件二进制内容以外的校验依据） |
 
 ## 2. 第三方题库 → 课程包标准映射清单

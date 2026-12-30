@@ -12,6 +12,12 @@ description: >-
 
 负责将已校对或适配好的整套试卷发布到 `#/final-exams` 或 `#/cet`。若扫描件尚未 OCR/校对或文件名/目录结构不规范，先运行 [knowact-source-ocr](../knowact-source-ocr/SKILL.md) 或 [knowact-source-adapt](../knowact-source-adapt/SKILL.md)。
 
+> [!IMPORTANT]
+> **试卷唯一归属与原档链接准则**
+> 1. **唯一归属真题模块**：之后所有历年期末/期中真题、模拟卷、自测卷及试卷答案（含整理版与原档 PDF）一律存储到真题模块（`#/final-exams` 或 `#/cet`）对应试卷下，**严禁**再存储或冗余登记到学习资料库（`#/knowledge`、`data/study-materials.json`）。
+> 2. **原档在对应试卷下以链接给出**：试卷原档 PDF 随试卷归档在 `question-bank/期末考试/<school-id>/`（经 `publish_exam_sources()` 发布为 `final-exam-source/<sha256[:16]>.pdf`）或 `#/cet` 对应考次下，在真题模块该试卷页内作为原档链接提供查阅/下载；禁止拆出「原档」「整理版」到学习资料库。
+> 3. **同卷合流（混合卷优先）**：同时具备原档 PDF 与整理版/结构化题目时，共用同一 `<paper-id>` 合并为混合卷（互动答题 + 原卷阅读 + 原档链接）；若遇无明确学年或自测/模拟卷等暂不契合现有命名或 Schema 的试卷，应扩展真题模块规则（`data/final-exam-schools.json`、`publish_final_exams.py` 或附件字段）再入库，**不得降级写入学习资料**。
+
 ## 1. 路径 A：历年期末真题（`#/final-exams`）
 
 ### 1.1 原件放置与命名规则
@@ -61,11 +67,6 @@ npm run check:bank
 - **核心约束**：`format` 必须为 `"zhixing.final-exam-paper.v1"`；文件名 stem 与 `id` 一致并遵守学校前缀规则；`school`/`subject` 已登记于 `data/final-exam-schools.json`；题目经 `validate_practice_questions()` 强校验（唯一 `id`、选项与答案匹配、可选 `section`/`number`/`score`/`acceptedAnswers`/`difficulty`/`answerOrigin`/`answerVerified`）。
 - **状态隔离**：作答进度独立保存于 `localStorage['zhixing.final-exams.progress.v1']`（不污染主题库统计/错题/收藏/云同步），手写草稿复用 `zhixing-ink` 并以 `fe:<paper>:<question>` 隔离。
 - 完成后同样运行第 1.3 节的 `publish_final_exams.py`、`test_final_exams.py` 与 `tests/final-exams.test.mjs`。
-
-### 1.5 预留：刷题格式真题互动答题区（`data/final-exam-papers/`）
-若真题已整理为结构化题目（`single` / `multiple` / `boolean` / `fill` / `solution`），可按 `zhixing.final-exam-paper.v1` 格式放入 `data/final-exam-papers/<paper-id>.json`：
-- 与已有 PDF 同名 `paper-id` 时自动合并为「混合卷」（前端支持切换「互动答题 / 原卷阅读」）；无 PDF 时发布为纯结构化卷（`parts: {}`）。
-- 互动答题进度隔离存储在 `localStorage['zhixing.final-exams.progress.v1']`，不写入主题库统计与云同步；手写笔迹使用 `finalExamInkId` 隔离存储。
 
 ---
 

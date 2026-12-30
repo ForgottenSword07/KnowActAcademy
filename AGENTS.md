@@ -80,6 +80,7 @@ Preserve these invariants so legacy and new frontends share user data safely:
 4. **Bank revision prefix**: keep `revision = 'pdf-' + sha256(...)[:16]` (the sync backend validates the `pdf-` hex format).
 5. **Reusing legacy domain logic**: in `src/`, import shared grading/review/formatting logic via `@legacy/*.mjs` rather than re-implementing it.
 6. **Multi-school GPA policies**: policy definitions live in `src/domain/gpa.ts` (`neu`, `jnu`); keep rounding and precision rules faithful to each school's official regulation.
+7. **No exam papers in study materials (single home in exam modules)**: going forward, never store exam papers, mock/self-test papers, answer-key papers, or their original PDF archives in `#/knowledge` (`data/study-materials.json`). Always ingest them under the corresponding paper in the exam modules (`#/final-exams` via `question-bank/期末考试/` + `publish_final_exams.py` / `data/final-exam-papers/`, or `#/cet` for CET-4/6), and expose the original archive (e.g. `final-exam-source/<sha256[:16]>.pdf`) as a link inside that paper rather than as a separate study-material entry. Keep `#/knowledge` strictly for non-exam documents (handouts, summaries, formula sheets, guides, notes); split mixed batches before ingestion, and extend the exam pipeline if a paper (such as an undated past paper or self-test set) does not yet fit current naming/schema rules instead of falling back to `study-materials.json`.
 
 ## 6. Adding a Feature Page (New Frontend)
 
