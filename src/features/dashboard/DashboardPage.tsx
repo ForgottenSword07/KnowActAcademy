@@ -92,7 +92,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
                     label="关闭提示"
                     size={16}
                     onClick={handleCloseAiBanner}
-                    class="!h-7 !w-7"
+                    class="!h-9 !w-9"
                   />
                 </span>
               </div>
@@ -129,7 +129,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
                   label="关闭提示"
                   size={18}
                   onClick={handleCloseAiBanner}
-                  class="!h-8 !w-8"
+                  class="!h-9 !w-9"
                 />
               </span>
             </div>

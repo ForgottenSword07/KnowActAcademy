@@ -44,6 +44,9 @@
   --md-on-surface-variant: #44474f;
   --md-outline: #74777f;
   --md-outline-variant: #c4c6d0;
+  --md-inverse-surface: #2e3036;
+  --md-inverse-on-surface: #eff0f7;
+  --md-inverse-primary: #a9c7ff;
   --md-scrim: rgb(0 0 0 / 0.36);
 
   /* Shape tokens */
@@ -51,12 +54,13 @@
   --md-shape-sm: 8px;
   --md-shape-md: 12px;
   --md-shape-lg: 16px;
-  --md-shape-xl: 24px;
+  --md-shape-xl: 28px;
   --md-shape-full: 9999px;
 
   /* Elevation */
   --md-elevation-1: 0 1px 2px rgb(0 0 0 / 0.08), 0 1px 3px 1px rgb(0 0 0 / 0.05);
   --md-elevation-2: 0 1px 2px rgb(0 0 0 / 0.1), 0 2px 6px 2px rgb(0 0 0 / 0.06);
+  --md-elevation-3: 0 4px 8px 3px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.14);
 
   /* Motion (standard MD3 + restrained pure-CSS MD3e spring curve) */
   --md-motion-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -113,10 +117,14 @@
   --md-on-surface-variant: #c4c6d0;
   --md-outline: #8e9099;
   --md-outline-variant: #44474f;
+  --md-inverse-surface: #e1e2ea;
+  --md-inverse-on-surface: #2e3036;
+  --md-inverse-primary: #2b5ea7;
   --md-scrim: rgb(0 0 0 / 0.56);
 
   --md-elevation-1: 0 1px 3px 1px rgb(0 0 0 / 0.25), 0 1px 2px rgb(0 0 0 / 0.35);
   --md-elevation-2: 0 2px 6px 2px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.4);
+  --md-elevation-3: 0 4px 8px 3px rgb(0 0 0 / 0.34), 0 1px 3px rgb(0 0 0 / 0.44);
 }
 
 @theme inline {
@@ -157,6 +165,14 @@
   --color-surface-container: var(--md-surface-container);
   --color-surface-high: var(--md-surface-container-high);
   --color-surface-highest: var(--md-surface-container-highest);
+  --color-surface-container-lowest: var(--md-surface-container-lowest);
+  --color-surface-container-low: var(--md-surface-container-low);
+  --color-surface-container-high: var(--md-surface-container-high);
+  --color-surface-container-highest: var(--md-surface-container-highest);
+
+  --color-inverse-surface: var(--md-inverse-surface);
+  --color-inverse-on-surface: var(--md-inverse-on-surface);
+  --color-inverse-primary: var(--md-inverse-primary);
 
   --color-on-surface: var(--md-on-surface);
   --color-on-surface-variant: var(--md-on-surface-variant);

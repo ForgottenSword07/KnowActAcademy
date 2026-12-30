@@ -31,10 +31,12 @@ import {
   Button,
   Card,
   Chip,
+  ChoiceOptionList,
   Dialog,
   LinearProgress,
   PageHeader,
   SegmentedButton,
+  questionTypeChipTone,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { setActiveSubject, showToast, toggleQuestionFavorite } from '@/state/store';
@@ -889,7 +891,7 @@ export default function PracticeHubView({
                       <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {isExcluded && <Chip tone="warning">已减除</Chip>}
                         {chapterName && <Chip>{chapterName}</Chip>}
-                        <Chip tone="primary">{QUESTION_TYPE_LABELS[q.type] || q.type}</Chip>
+                        <Chip tone={questionTypeChipTone(q.type)}>{QUESTION_TYPE_LABELS[q.type] || q.type}</Chip>
                         {q.difficulty && <Chip>{DIFFICULTY_LABELS[q.difficulty] || q.difficulty}</Chip>}
                         {q.previewHasImages && <Chip tone="warning">含图</Chip>}
                         {latest && (
@@ -1097,7 +1099,7 @@ export default function PracticeHubView({
         ) : previewQuestion ? (
           <div class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-              <Chip tone={previewQuestion.type === 'multiple' ? 'warning' : 'primary'}>
+              <Chip tone={questionTypeChipTone(previewQuestion.type)}>
                 {QUESTION_TYPE_LABELS[previewQuestion.type] || previewQuestion.type}
               </Chip>
               {previewQuestion.difficulty && (
@@ -1111,25 +1113,19 @@ export default function PracticeHubView({
             </div>
 
             {Array.isArray(previewQuestion.options) && previewQuestion.options.length > 0 && (
-              <div class="space-y-2">
-                {previewQuestion.options.map((opt: any, i: number) => (
-                  <div
-                    key={opt.id ?? i}
-                    class="flex items-start gap-2.5 rounded-xl border border-outline-variant/60 bg-surface-low/50 px-3.5 py-2.5 text-[14px]"
-                  >
-                    <span
-                      class={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center text-[11px] font-semibold ${
-                        previewQuestion.type === 'multiple'
-                          ? 'rounded-md border border-outline/50 bg-surface-lowest'
-                          : 'rounded-full bg-surface-highest'
-                      }`}
-                    >
-                      {OPTION_KEYS[i] ?? opt.id}
-                    </span>
-                    <RichHtml html={opt.text} class="min-w-0 flex-1 overflow-x-auto" />
-                  </div>
-                ))}
-              </div>
+              <ChoiceOptionList
+                preview
+                mode={previewQuestion.type === 'multiple' ? 'multiple' : 'single'}
+                options={previewQuestion.options.map((opt: any, i: number) => {
+                  const value = opt.id ?? opt.label ?? OPTION_KEYS[i] ?? String(i);
+                  return {
+                    value,
+                    label: OPTION_KEYS[i] ?? opt.id ?? value,
+                    content: <RichHtml html={opt.text} class="text-[14px]" />,
+                  };
+                })}
+                selectedValues={[]}
+              />
             )}
 
             <div class="flex flex-wrap justify-end gap-2 border-t border-outline-variant/50 pt-3">

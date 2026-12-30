@@ -47,7 +47,15 @@ import {
 import { loadKnowledgeBundle, type KnowledgeArticle } from '@/infra/knowledge';
 import { loadQuestionContent, loadedQuestion } from '@/infra/question-content';
 import { deleteInk, loadInk } from '@/infra/ink-store';
-import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import {
+  Button,
+  Card,
+  Chip,
+  ChoiceOptionList,
+  PageHeader,
+  SegmentedButton,
+  questionTypeChipTone,
+} from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
@@ -1126,7 +1134,7 @@ export default function AiPracticePage({
           {/* Question header & actions */}
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
-              <Chip tone={currentQuestion.type === 'multiple' ? 'warning' : 'primary'}>
+              <Chip tone={questionTypeChipTone(currentQuestion.type)}>
                 {TYPE_LABELS[currentQuestion.type]}
               </Chip>
               <Chip>{DIFF_LABELS[currentQuestion.difficulty]}</Chip>
@@ -1201,103 +1209,38 @@ export default function AiPracticePage({
           {/* Options */}
           {Array.isArray(currentQuestion.options) && currentQuestion.options.length > 0 && (() => {
             const isMultiple = currentQuestion.type === 'multiple';
+            const answerList = (Array.isArray(currentQuestion.answer)
+              ? currentQuestion.answer
+              : [currentQuestion.answer]
+            ).filter((v: unknown): v is string => v != null);
             return (
-              <div class="space-y-2.5">
-                {isMultiple && (
-                  <div class="flex items-center justify-between gap-2 text-[12px] text-on-surface-variant">
-                    <span>多选题 · 可选择多个选项</span>
-                    {!currentResp.feedback && currentResp.multiSelected.length > 0 && (
-                      <span class="font-medium text-primary tabular-nums">
-                        已选 {currentResp.multiSelected.length} 项
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div
-                  class="space-y-2.5"
-                  role={isMultiple ? 'group' : 'radiogroup'}
-                  aria-label="选项"
-                >
-                  {currentQuestion.options.map(opt => {
-                    const isSelected = isMultiple
-                      ? currentResp.multiSelected.includes(opt.id)
-                      : currentResp.selected === opt.id;
-                    const answerList = Array.isArray(currentQuestion.answer)
-                      ? currentQuestion.answer
-                      : [currentQuestion.answer];
-                    const isRight = Boolean(currentResp.feedback && answerList.includes(opt.id));
-                    const isWrong = Boolean(currentResp.feedback && isSelected && !isRight);
-
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role={isMultiple ? 'checkbox' : 'radio'}
-                        aria-checked={isSelected}
-                        disabled={Boolean(currentResp.feedback)}
-                        onClick={() => {
-                          if (isMultiple) {
-                            patchResponse(currentQuestion.id, prev => ({
-                              ...prev,
-                              multiSelected: prev.multiSelected.includes(opt.id)
-                                ? prev.multiSelected.filter(v => v !== opt.id)
-                                : [...prev.multiSelected, opt.id],
-                            }));
-                          } else {
-                            patchResponse(currentQuestion.id, prev => ({ ...prev, selected: opt.id }));
-                          }
-                        }}
-                        class={`md-press flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left cursor-pointer disabled:cursor-default ${
-                          isRight
-                            ? 'border-success bg-success-container/60 text-on-success-container'
-                            : isWrong
-                              ? 'border-error bg-error-container/60 text-on-error-container'
-                              : isSelected
-                                ? 'border-primary bg-primary-container/60 text-on-primary-container'
-                                : 'border-outline-variant/70 bg-surface-low/50 text-on-surface hover:bg-surface-container'
-                        }`}
-                      >
-                        <span
-                          class={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center text-[12px] font-semibold ${
-                            isMultiple ? 'rounded-md border-2' : 'rounded-full'
-                          } ${
-                            isRight
-                              ? `${isMultiple ? 'border-transparent ' : ''}bg-success text-on-success`
-                              : isWrong
-                                ? `${isMultiple ? 'border-transparent ' : ''}bg-error text-on-error`
-                                : isSelected
-                                  ? `${isMultiple ? 'border-transparent ' : ''}bg-primary text-on-primary`
-                                  : isMultiple
-                                    ? 'border-outline/60 bg-surface-lowest text-on-surface-variant'
-                                    : 'bg-surface-highest text-on-surface-variant'
-                          }`}
-                        >
-                          {opt.id}
-                        </span>
-                        <div class="min-w-0 flex-1 overflow-x-auto">
-                          <SafeAiText text={opt.text} katexReady={katexReady} class="text-[15px]" />
-                        </div>
-                        {isMultiple && (
-                          <span
-                            aria-hidden="true"
-                            class={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors ${
-                              isRight
-                                ? 'border-success bg-success text-on-success'
-                                : isWrong
-                                  ? 'border-error bg-error text-on-error'
-                                  : isSelected
-                                    ? 'border-primary bg-primary text-on-primary'
-                                    : 'border-outline-variant bg-surface-lowest text-transparent'
-                            }`}
-                          >
-                            {(isSelected || isRight) && <Icon name="check" size={13} />}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              <ChoiceOptionList
+                mode={isMultiple ? 'multiple' : 'single'}
+                modeLabel={TYPE_LABELS[currentQuestion.type]}
+                options={currentQuestion.options.map(opt => ({
+                  value: opt.id,
+                  label: opt.id,
+                  content: <SafeAiText text={opt.text} katexReady={katexReady} class="text-[15px]" />,
+                }))}
+                selectedValues={
+                  isMultiple ? currentResp.multiSelected : currentResp.selected ? [currentResp.selected] : []
+                }
+                correctValues={answerList}
+                graded={Boolean(currentResp.feedback)}
+                disabled={Boolean(currentResp.feedback)}
+                onSelect={optId => {
+                  if (isMultiple) {
+                    patchResponse(currentQuestion.id, prev => ({
+                      ...prev,
+                      multiSelected: prev.multiSelected.includes(optId)
+                        ? prev.multiSelected.filter(v => v !== optId)
+                        : [...prev.multiSelected, optId],
+                    }));
+                  } else {
+                    patchResponse(currentQuestion.id, prev => ({ ...prev, selected: optId }));
+                  }
+                }}
+              />
             );
           })()}
 

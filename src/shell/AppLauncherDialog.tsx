@@ -42,7 +42,7 @@ export function AppLauncherDialog({
                         onNavigate(`#${feature.route}`);
                         onClose();
                       }}
-                      class={`md-press relative flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center cursor-pointer ${
+                      class={`md-press flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center cursor-pointer ${
                         selected
                           ? 'border-primary bg-primary-container/70 text-on-primary-container'
                           : 'border-outline-variant/60 bg-surface-low text-on-surface hover:bg-surface-container'
@@ -57,8 +57,12 @@ export function AppLauncherDialog({
                       </span>
                       <span class="text-[13px] font-medium leading-tight">{feature.title}</span>
                       {badge != null && badge > 0 && (
-                        <span class="absolute right-2.5 top-2.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-on-primary">
-                          {badge}
+                        <span
+                          class={`text-[11px] tabular-nums leading-none ${
+                            selected ? 'text-on-primary-container/80' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {badge > 999 ? '999+' : badge} 项
                         </span>
                       )}
                     </button>

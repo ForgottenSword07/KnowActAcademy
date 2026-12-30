@@ -61,7 +61,7 @@ export function ThemeMenu({
         <div
           role="menu"
           aria-label="选择主题模式"
-          class={`absolute ${panelPos} z-40 min-w-[148px] rounded-2xl border border-outline-variant/60 bg-surface-high p-1.5 shadow-lg md-enter`}
+          class={`absolute ${panelPos} z-40 min-w-[148px] rounded-xl border border-outline-variant/60 bg-surface-container p-1.5 shadow-[var(--md-elevation-2)] md-enter`}
         >
           {THEME_OPTIONS.map(option => {
             const selected = option.value === current.value;

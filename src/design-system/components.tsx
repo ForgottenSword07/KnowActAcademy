@@ -19,13 +19,13 @@ interface ButtonProps extends Omit<ComponentProps<'button'>, 'size'> {
 
 const BUTTON_STYLES: Record<ButtonTone, Record<ButtonVariant, string>> = {
   default: {
-    filled: 'bg-primary text-on-primary hover:opacity-92 shadow-sm border border-transparent',
+    filled: 'bg-primary text-on-primary hover:opacity-92 border border-transparent',
     tonal: 'bg-secondary-container text-on-secondary-container hover:brightness-97 border border-transparent',
-    outlined: 'bg-transparent text-primary border border-outline-variant hover:bg-surface-container',
+    outlined: 'bg-transparent text-primary border border-outline hover:bg-surface-container',
     text: 'bg-transparent text-primary hover:bg-primary/8 border border-transparent',
   },
   danger: {
-    filled: 'bg-error text-on-error hover:opacity-92 shadow-sm border border-transparent',
+    filled: 'bg-error text-on-error hover:opacity-92 border border-transparent',
     tonal: 'bg-error-container text-on-error-container hover:brightness-97 border border-transparent',
     outlined: 'bg-transparent text-error border border-error/60 hover:bg-error-container/40',
     text: 'bg-transparent text-error hover:bg-error/10 border border-transparent',
@@ -110,17 +110,22 @@ export function Card({ tone = 'lowest', padding = 'md', class: className = '', c
 
 interface ChipProps {
   children: ComponentChildren;
-  tone?: 'neutral' | 'primary' | 'success' | 'warning' | 'error';
+  tone?: 'neutral' | 'primary' | 'tertiary' | 'success' | 'warning' | 'error';
   class?: string;
 }
 
 const CHIP_TONES = {
   neutral: 'bg-surface-container text-on-surface-variant border-outline-variant/60',
   primary: 'bg-primary-container text-on-primary-container border-transparent',
+  tertiary: 'bg-tertiary-container text-on-tertiary-container border-transparent',
   success: 'bg-success-container text-on-success-container border-transparent',
   warning: 'bg-warning-container text-on-warning-container border-transparent',
   error: 'bg-error-container text-on-error-container border-transparent',
 };
+
+export function questionTypeChipTone(type?: string): 'primary' | 'tertiary' {
+  return type === 'multiple' ? 'tertiary' : 'primary';
+}
 
 export function Chip({ children, tone = 'neutral', class: className = '' }: ChipProps) {
   return (
@@ -331,3 +336,5 @@ export function SecretInput({
     />
   );
 }
+
+export { ChoiceOptionList, type ChoiceOptionItem, type ChoiceOptionListProps } from './ChoiceOptionList';

@@ -7,7 +7,14 @@ import {
   type KnowledgeArticle,
   type KnowledgeBundle,
 } from '@/infra/knowledge';
-import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import {
+  Button,
+  Card,
+  Chip,
+  PageHeader,
+  SegmentedButton,
+  questionTypeChipTone,
+} from '@/design-system/components';
 import { toggleKnowledgeFavorite, toggleQuestionFavorite, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
@@ -143,7 +150,9 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
     <Card key={row.id} padding="sm" class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0 flex-1 space-y-1">
         <div class="flex flex-wrap items-center gap-2">
-          <Chip tone="primary">{QUESTION_TYPE_LABELS[row.question.type] || '单选题'}</Chip>
+          <Chip tone={questionTypeChipTone(row.question.type)}>
+            {QUESTION_TYPE_LABELS[row.question.type] || '单选题'}
+          </Chip>
           <span class="text-[14px] font-medium text-on-surface truncate">
             {row.subjectName}
             {row.chapterName ? ` · ${row.chapterName}` : ''}

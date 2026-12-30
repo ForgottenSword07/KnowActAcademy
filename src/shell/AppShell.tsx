@@ -82,7 +82,7 @@ export function AppShell({
       {/* Desktop Navigation Rail / Drawer (pure MD3 surface container, zero glass/WebGL) */}
       <aside
         class={`hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-outline-variant/60 bg-surface-low py-4 transition-[width] duration-200 ${
-          sidebarCollapsed ? 'lg:w-[72px] px-2' : 'lg:w-64 px-3'
+          sidebarCollapsed ? 'lg:w-20 px-2' : 'lg:w-64 px-3'
         }`}
       >
         <div class={`mb-5 flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-2 px-1'}`}>
@@ -136,10 +136,10 @@ export function AppShell({
                           href={`#${feature.route}`}
                           aria-current={selected ? 'page' : undefined}
                           aria-label={sidebarCollapsed ? navAriaLabel : undefined}
-                          title={sidebarCollapsed ? feature.title : undefined}
+                          title={sidebarCollapsed ? navAriaLabel : undefined}
                           class={`md-nav-indicator ${
                             sidebarCollapsed
-                              ? 'relative mx-auto flex h-10 w-10 items-center justify-center rounded-full'
+                              ? 'relative mx-auto flex h-8 w-14 items-center justify-center rounded-full'
                               : 'flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[14px] font-medium'
                           } ${
                             selected
@@ -149,15 +149,13 @@ export function AppShell({
                         >
                           <Icon name={feature.nav!.icon} size={19} />
                           {!sidebarCollapsed && <span class="flex-1 truncate">{feature.title}</span>}
-                          {badge != null && badge > 0 && (
+                          {!sidebarCollapsed && badge != null && badge > 0 && (
                             <span
-                              class={
-                                sidebarCollapsed
-                                  ? 'absolute right-0.5 top-0.5 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] leading-4 text-center font-semibold'
-                                  : 'rounded-full bg-primary text-on-primary px-2 py-0.5 text-[11px] font-semibold'
-                              }
+                              class={`shrink-0 text-[12px] font-medium tabular-nums ${
+                                selected ? 'text-on-secondary-container/80' : 'text-on-surface-variant'
+                              }`}
                             >
-                              {sidebarCollapsed && badge > 99 ? '99+' : badge}
+                              {badge > 999 ? '999+' : badge}
                             </span>
                           )}
                         </a>
@@ -197,7 +195,7 @@ export function AppShell({
       {/* Main Content Area */}
       <div class="flex-1 min-w-0 flex flex-col">
         {/* Top App Bar */}
-        <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface/95 px-4 lg:px-8 backdrop-blur-sm">
+        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface px-4 lg:px-8">
           <div class="flex items-center gap-1.5 min-w-0">
             <IconButton
               icon="apps"
@@ -273,7 +271,7 @@ export function AppShell({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="底部导航"
-        class="lg:hidden fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-outline-variant/60 bg-surface-low/95 px-2 py-1.5 backdrop-blur-sm"
+        class="lg:hidden fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-outline-variant/60 bg-surface-container px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         {mobileTabs.map(({ feature }) => {
           const selected = feature.id === activeNavId;
@@ -285,7 +283,7 @@ export function AppShell({
               class="flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium"
             >
               <span
-                class={`md-nav-indicator inline-flex h-7 w-14 items-center justify-center rounded-full ${
+                class={`md-nav-indicator inline-flex h-8 w-16 items-center justify-center rounded-full ${
                   selected ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'
                 }`}
               >
@@ -304,7 +302,7 @@ export function AppShell({
         <div
           role="status"
           aria-live="polite"
-          class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-on-surface px-5 py-2.5 text-[14px] font-medium text-surface shadow-lg md-enter"
+          class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-32px)] rounded-xl bg-inverse-surface px-5 py-2.5 text-[14px] font-medium text-inverse-on-surface shadow-[var(--md-elevation-3)] md-enter"
         >
           {appState.toast}
         </div>

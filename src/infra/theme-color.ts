@@ -54,6 +54,9 @@ export const DYNAMIC_MD_TOKEN_KEYS = [
   '--md-on-surface-variant',
   '--md-outline',
   '--md-outline-variant',
+  '--md-inverse-surface',
+  '--md-inverse-on-surface',
+  '--md-inverse-primary',
 ] as const;
 
 export function normalizeHexColor(value: unknown): string | null {
@@ -160,6 +163,9 @@ export function buildMd3TokenMap(seedHex: string, dark: boolean): Record<string,
     '--md-on-surface-variant': hexFromArgb(scheme.onSurfaceVariant),
     '--md-outline': hexFromArgb(scheme.outline),
     '--md-outline-variant': hexFromArgb(scheme.outlineVariant),
+    '--md-inverse-surface': hexFromArgb(scheme.inverseSurface),
+    '--md-inverse-on-surface': hexFromArgb(scheme.inverseOnSurface),
+    '--md-inverse-primary': hexFromArgb(scheme.inversePrimary),
   };
 }
 
