@@ -2,17 +2,38 @@
 
 Master guide for AI agents working on **KnowAct Academy** (`ForgottenSword07/KnowActAcademy`, forked from `PilotMiku/KnowActAcademy`).
 
-## 1. Git Commit Cadence
+## 1. Git Commit & Push Cadence
 
 > [!IMPORTANT]
-> **Commit changes before entering the next stage/phase — NOT immediately after finishing each individual edit or sub-task.**
+> **Commit at the end of every turn that modifies files. Push only when the user explicitly asks — and every push is a full `npm run deploy -- --push`.**
 
-- Group cohesive edits belonging to the current stage (e.g. a feature module, a doc sync, a refactor round, or a fix + its tests) and verify them first.
-- Right **before moving on to the next distinct phase** (not immediately on every single completed change), create a clean commit covering the finished phase.
-- Whenever switching to a **new direction, feature area, or phase** (including when the user starts a new direction in a follow-up turn), check `git status` first and commit any verified uncommitted work from the previous direction **before** editing files for the new direction.
-- **Do not push (`git push`) unless the user explicitly asks to push.**
-- Never commit untracked scratch/build outputs (`tmp/`, `_site/`, `.vite-dist/`, `.build/`, `.cache/`, `artifacts/`).
-- Never revert or overwrite unrelated user changes already in the working tree.
+### 1.1 Commit rules
+
+A **part** is a feature area / module (e.g. the CET page, the chemistry course pack, the GPA calculator, a doc sync), not an individual file.
+
+1. **Per-turn commit**: At the end of every turn that changes tracked files, create a commit. If a single turn touches several parts, put them all in **one** commit.
+2. **Fold consecutive same-part edits**: If the next file-modifying turn changes the **same part** as the previous turn's commit, fold the new changes into that commit (`git commit --amend`, rewriting the message to describe the combined scope) instead of creating a new commit — unless that commit is sealed (see 1.2). Folding may chain across any number of consecutive turns (A → A → A → one commit). Turns that modify no files (questions, discussion, read-only investigation) do not break the chain.
+3. **User-requested commit**: When the user explicitly asks to commit, commit immediately. That commit is **sealed**.
+4. **Part completed and moved on**: A part counts as completed once, judging from context, the conversation (for now) stops modifying it — i.e. the next file-modifying turn works on a different part. At that point the part's last commit is **sealed**. If the conversation later returns to that part, create a **new** commit; never amend or squash back into the sealed one.
+
+### 1.2 Sealed commits
+
+A commit is sealed — never amend, squash, fixup, or rebase into it — once any of the following holds:
+
+- it was created at the user's explicit request (1.1.3);
+- its part was completed and the conversation moved to another part (1.1.4);
+- it has been pushed to any remote;
+- it was created in a previous conversation/session.
+
+### 1.3 Push & R2 sync
+
+- **Never push (`git push`) unless the user explicitly asks.**
+- When the user asks to push, always run the full unified deploy: `npm run deploy -- --push` (typecheck + `build:split` + `verify:split` + incremental R2 sync to `r2:assets-study/` + `git push`), so R2 assets are synced before the Pages deployment is triggered. Commit any pending work first; after pushing, all pushed commits are sealed.
+
+### 1.4 Hygiene
+
+- Stage only files you changed (`git add <paths>`); never sweep in, revert, or overwrite unrelated user changes already in the working tree.
+- Never commit untracked scratch/build outputs (`tmp/`, `_site/`, `.vite-dist/`, `.build/`, `.cache/`, `artifacts/`, `assets/`).
 
 ## 2. Project Overview & Frontend / Hosting Status
 
