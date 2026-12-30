@@ -470,7 +470,7 @@ export default function PracticeHubView({
               </span>
               选择科目与章节范围
             </h2>
-            <Chip tone={parsedQuery.chapterIds.length ? 'primary' : 'neutral'}>{effectiveScopeSummary}</Chip>
+            <Chip wrap tone={parsedQuery.chapterIds.length ? 'primary' : 'neutral'}>{effectiveScopeSummary}</Chip>
           </div>
 
           {/* Subject Tabs */}
@@ -955,7 +955,7 @@ export default function PracticeHubView({
 
                       <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {isExcluded && <Chip tone="warning">已减除</Chip>}
-                        {chapterName && <Chip>{chapterName}</Chip>}
+                        {chapterName && <Chip wrap>{chapterName}</Chip>}
                         <Chip tone={questionTypeChipTone(q.type)}>{QUESTION_TYPE_LABELS[q.type] || q.type}</Chip>
                         {q.difficulty && <Chip>{DIFFICULTY_LABELS[q.difficulty] || q.difficulty}</Chip>}
                         {q.previewHasImages && <Chip tone="warning">含图</Chip>}

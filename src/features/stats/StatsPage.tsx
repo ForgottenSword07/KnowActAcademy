@@ -132,15 +132,15 @@ export default function StatsPage({ navigate }: FeaturePageProps) {
             <div key={subject.id} class="space-y-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-[14px]">
                 <div class="flex items-center gap-2 font-medium text-on-surface">
-                  <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-secondary-container text-[13px] font-bold text-on-secondary-container">
+                  <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-[13px] font-bold text-on-secondary-container">
                     {subjectSymbol(subject)}
                   </span>
                   <span>{subject.name}</span>
                 </div>
-                <div class="flex items-center gap-3 text-[12px] text-on-surface-variant tabular-nums">
-                  <span>覆盖 {covered} / {totalQuestions}</span>
-                  <span>作答 {attempts}</span>
-                  <span>{accuracy != null ? `正确率 ${accuracy}%` : '暂无判分'}</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-on-surface-variant tabular-nums">
+                  <span class="whitespace-nowrap">覆盖 {covered} / {totalQuestions}</span>
+                  <span class="whitespace-nowrap">作答 {attempts}</span>
+                  <span class="whitespace-nowrap">{accuracy != null ? `正确率 ${accuracy}%` : '暂无判分'}</span>
                 </div>
               </div>
               <LinearProgress value={covered} max={Math.max(1, totalQuestions)} label={`${subject.name} 覆盖率`} />
@@ -166,15 +166,15 @@ export default function StatsPage({ navigate }: FeaturePageProps) {
                   onClick={() => navigate(`#/practice?ids=${encodeURIComponent(attempt.questionId)}`)}
                   class="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-surface-low rounded-xl px-2 cursor-pointer"
                 >
-                  <div class="min-w-0 flex items-center gap-2.5">
+                  <div class="min-w-0 flex-1 flex items-center gap-2.5">
                     <Chip tone={attempt.correct === true ? 'success' : attempt.correct === false ? 'error' : 'neutral'}>
                       {attempt.correct === true ? '正确' : attempt.correct === false ? '错误' : '自评'}
                     </Chip>
-                    <span class="truncate text-[13px] text-on-surface">
+                    <span class="min-w-0 flex-1 truncate text-[13px] text-on-surface">
                       {subject?.name || attempt.subjectId} · <span class="font-mono text-[12px] text-on-surface-variant">{attempt.questionId}</span>
                     </span>
                   </div>
-                  <span class="shrink-0 text-[12px] text-on-surface-variant">
+                  <span class="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-on-surface-variant">
                     {new Date(attempt.at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </button>

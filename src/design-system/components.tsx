@@ -111,6 +111,7 @@ export function Card({ tone = 'lowest', padding = 'md', class: className = '', c
 interface ChipProps {
   children: ComponentChildren;
   tone?: 'neutral' | 'primary' | 'tertiary' | 'success' | 'warning' | 'error';
+  wrap?: boolean;
   class?: string;
 }
 
@@ -127,10 +128,12 @@ export function questionTypeChipTone(type?: string): 'primary' | 'tertiary' {
   return type === 'multiple' ? 'tertiary' : 'primary';
 }
 
-export function Chip({ children, tone = 'neutral', class: className = '' }: ChipProps) {
+export function Chip({ children, tone = 'neutral', wrap = false, class: className = '' }: ChipProps) {
   return (
     <span
-      class={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${CHIP_TONES[tone]} ${className}`}
+      class={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${
+        wrap ? 'whitespace-normal break-words' : 'shrink-0 whitespace-nowrap'
+      } ${CHIP_TONES[tone]} ${className}`}
     >
       {children}
     </span>
