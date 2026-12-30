@@ -3,6 +3,15 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-30 实验室安全与环保课程包扩充：silab 平台题库
+
+将暨南大学实验室安全管控平台（silab.jnu.edu.cn）新增题库并入 `lab-safety` 课程包：
+
+- **入库范围**：平台原始拉取 1140 题，分类内去重后 1134 题；按规范化题干/选项/答案合并跨分类完全重复 106 题后，新增 1028 题（另有 16 组“同题干但选项/题型不同”的变体题保持独立）。合并后课程包共 **1069 题**（判断 664、单选 314、多选 90、主观 1），按现有课程包 5 章 + 新增第 6 章（实验室生物安全基础）归为 6 章、19 个知识节点。
+- **分类与模型对比**：30 题分层抽样中，常规模型与 `google/gemini-decision-2` 在 25 道无歧义题均 25/25 一致，全量 30 题分别为 28/30、29/30，分歧集中在跨主题边界题；`gemini-decision-2` 置信度更有区分度且成本更低，因此采用“`gemini-decision-2` 全量初筛 + 置信度 <0.7 的 154 题常规模型复核”的混合流程（一致 107、分歧 47，最终采用复核结果并保留原始预测）。
+- **口径与文档**：silab 题目答案来自平台接口 `rightAnswer`（`answerOrigin: official`），无逐题解析；原分类、未合并序号、questionId 与知识分类页面保留在 `source` 字段。数学主库保持 8,425 条不变；合并后站点题目索引 8,425 + 302 + 119 + 1069 = **9,915** 条。同步更新 README（中英文）、`docs/COURSE_PACKS.md`、`docs/FRONTEND_ARCHITECTURE.md`、`AGENTS.md`；原始拉取与按章归类证据保留在 `tmp/silab-source/organized/chapters/`。
+- 验证：`npm run check:bank`、`npm run typecheck`、`npm test`（242 项）、`npm run test:python`（61 项）、`npm run build:split`、`npm run verify:split` 全部通过。
+
 ## 2026-12-30 课程包：实验室安全与环保
 
 基于 `tmp/实验室安全与环保.pdf` 课件中的课堂练习、投票题与主观题新增课程包 `lab-safety`：
