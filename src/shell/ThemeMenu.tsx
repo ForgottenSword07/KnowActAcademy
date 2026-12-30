@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from '@/design-system/Icon';
-import { IconButton } from '@/design-system/components';
+import { IconButton, Tooltip } from '@/design-system/components';
 import type { IconName } from '@/registry/types';
 import type { ThemeChoice } from '@/infra/preferences';
 
@@ -48,14 +48,21 @@ export function ThemeMenu({
 
   return (
     <div ref={containerRef} class={`relative inline-flex ${className}`}>
-      <IconButton
-        icon={current.icon}
+      <Tooltip
         label={`主题：${current.label}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        active={open}
-        onClick={() => setOpen(v => !v)}
-      />
+        placement={placement === 'top-end' ? 'top' : 'bottom'}
+        class={open ? 'md-tooltip-suppressed' : undefined}
+      >
+        <IconButton
+          icon={current.icon}
+          label={`主题：${current.label}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          active={open}
+          showTooltip={false}
+          onClick={() => setOpen(v => !v)}
+        />
+      </Tooltip>
 
       {open && (
         <div

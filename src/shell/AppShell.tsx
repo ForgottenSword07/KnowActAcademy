@@ -93,6 +93,7 @@ export function AppShell({
             aria-controls="desktop-sidebar-nav"
             onClick={toggleSidebar}
             size={22}
+            tooltipPlacement="bottom"
           />
           {!sidebarCollapsed && (
             <a

@@ -594,6 +594,12 @@ dialog.md-dialog::backdrop {
   transform: translateX(-50%) translateY(0);
 }
 
+/* Suppress the bubble while an attached menu/popover is open (trigger stays mounted). */
+.md-tooltip-host.md-tooltip-suppressed > .md-tooltip-bubble {
+  opacity: 0;
+  visibility: hidden;
+}
+
 @media (hover: none) {
   .md-tooltip-host:hover > .md-tooltip-bubble {
     opacity: 0;
