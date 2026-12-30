@@ -95,8 +95,8 @@ Full details: [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
 ## 7. Course Packs
 
 - Import/update: `python3 scripts/import_course_pack.py <source-dir> --id <id> --symbol <sym>`
-- Current packs: `chemistry` (302 written-response questions from 328 source records, 26 quarantined, 13 chapters, AI-derived answers labeled in UI) and `regional-intercultural` (119 questions: 23 true/false, 60 multiple-choice, 36 case-analysis; 6 units, 24 nodes; based on Unit 1, 2, 3, 5, 6, 9 answer keys).
-- Math core remains 8,425 records (8,380 gradable, 45 reference-only); combined site index is 8,846.
+- Current packs: `chemistry` (302 written-response questions from 328 source records, 26 quarantined, 13 chapters, AI-derived answers labeled in UI), `regional-intercultural` (119 questions: 23 true/false, 60 multiple-choice, 36 case-analysis; 6 units, 24 nodes; based on Unit 1, 2, 3, 5, 6, 9 answer keys), and `lab-safety` (41 questions: 25 single-choice, 15 multiple-choice, 1 subjective; 5 chapters, 13 nodes, 15 courseware figures; AI-derived reference answers labeled in UI).
+- Math core remains 8,425 records (8,380 gradable, 45 reference-only); combined site index is 8,887.
 - Full details: [docs/COURSE_PACKS.md](docs/COURSE_PACKS.md).
 
 ## 8. Documentation Conventions

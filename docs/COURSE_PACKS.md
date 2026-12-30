@@ -3,16 +3,19 @@
 > 更新：2026-12-30 · 相关提交 `a19eb5f`、`f064e63`、`5375ea6`、`c916d8c`、`b1736fc`
 > 如需完整的 JSON Schema 示例（覆盖单选/多选/判断/填空/解答题）以及学习资料、期末真题、四六级与 R2 发布的完整扩充指南，请一并参阅 [题库与资料库扩充指南](CONTENT_EXPANSION.md)。
 
-课程包用来在**不改动数学主库**（`dist/data/bank.json`）的前提下增加新科目。构建时由 `scripts/course_packs.py` 把 `data/packs/*/pack.json` 合并进站点题库。目前有两个课程包：
+课程包用来在**不改动数学主库**（`dist/data/bank.json`）的前提下增加新科目。构建时由 `scripts/course_packs.py` 把 `data/packs/*/pack.json` 合并进站点题库。目前有三个课程包：
 
 | 课程包 | 课程代码 | 来源记录 | 并入 | 排除（隔离） | 章节 / 知识节点 | 插图 |
 | --- | --- | ---: | ---: | ---: | --- | ---: |
 | `chemistry`（普通化学） | 019165 | 328 | 302 | 26 | 13 章 / 41 个节点 | 9 |
 | `regional-intercultural`（区域国别与跨文化沟通） | RIC | 119 | 119 | 0 | 6 个 Unit / 24 个节点 | 0 |
+| `lab-safety`（实验室安全与环保） | LSEP | 41 | 41 | 0 | 5 章 / 13 个节点 | 15 |
 
 普通化学 302 题均为解答题，`answerOrigin` 为 `ai`（AI 参考推导，界面会标注），不是官方评分答案。来源说明见 `pack.json` 的 `notes` 字段。
 
 区域国别与跨文化沟通收录 Unit 1、2、3、5、6、9 答案键中的判断题（23）、选择题（60）与 Blind Box 案例分析（36），不含 Discussion Questions、Translation、Toolkit Reflection 与 Writing Task。原文件为答案键而非完整试卷，部分题干/选项依据答案键解释整理还原，具体口径见 `pack.json` 的 `notes` 字段。
+
+实验室安全与环保收录《实验室安全与环保》课件课堂练习/投票/主观题共 41 题（单选 25、多选 15、主观解答 1），按课件归为 5 章、13 个知识节点；图片类题目裁切课件原图为选项/题干插图（15 张）。参考答案依据课件正文与通用安全知识整理，统一标注 `answerOrigin: ai`；课件重复幻灯片中的同名题目已合并去重，具体口径见 `pack.json` 的 `notes` 字段。
 
 ## 1. 源目录格式
 
@@ -33,7 +36,7 @@
 - 题干、答案、解析中的 Markdown 转为 HTML，LaTeX 公式原样保留给 KaTeX 渲染。
 
 > [!NOTE]
-> 课程包源目录不在仓库中（交接时放在被 `.gitignore` 忽略的 `tmp/`，区域国别与跨文化沟通源目录为 `tmp/regional-intercultural-source/`）。仓库只保存导入结果 `data/packs/<id>/`。如需重新导入，请保留一份源目录，并核对 `meta.json` 中 `sha256` 与源文件一致。
+> 课程包源目录不在仓库中（交接时放在被 `.gitignore` 忽略的 `tmp/`，区域国别与跨文化沟通源目录为 `tmp/regional-intercultural-source/`，实验室安全与环保源目录为 `tmp/lab-safety-source/`）。仓库只保存导入结果 `data/packs/<id>/`。如需重新导入，请保留一份源目录，并核对 `meta.json` 中 `sha256` 与源文件一致。
 
 ## 2. 导入
 
@@ -62,14 +65,14 @@ python scripts/import_course_pack.py <source> --id chemistry --symbol C
 ## 4. 题量口径
 
 - 数学主库：8,425 条记录（README 与 [QUESTION_COUNTS.md](QUESTION_COUNTS.md) 只统计这部分，`scripts/count_questions.py --check` 也只核对主库）。
-- 合并后站点题目索引：8,425 + 302 + 119 = **8,846** 条（`verify_site.py` 输出与新版前端学习概览显示此数）。
+- 合并后站点题目索引：8,425 + 302 + 119 + 41 = **8,887** 条（`verify_site.py` 输出与新版前端学习概览显示此数）。
 - 数学证据、难度初评、独立复算等报告只覆盖数学主库，不包含课程包。
 
 ## 5. 测试
 
 | 测试 | 覆盖 |
 | --- | --- |
-| `tests/test_course_packs.py` | 普通化学包加载与合并（不修改主库对象）、插图复制与校验、只用校验通过的新包替换旧包、选择题选项与判分值及富文本解析保留 |
+| `tests/test_course_packs.py` | 课程包加载与合并（不修改主库对象）、插图复制与校验（按全部课程包资产汇总）、只用校验通过的新包替换旧包、选择题选项与判分值及富文本解析保留 |
 | `tests/course-pack.test.mjs` | `normalizeBank` 保留科目符号 / `sourceRevision` / `answerOrigin`、合并后数学证据映射不错位、AI 参考推导在反馈中明确标注 |
 | `tests/test_offline_manifest.py` | 离线清单收录 `course-pack-assets/` |
 | `tests/local-bank-browser.mjs` 等浏览器用例 | 合并题库后旧版界面的科目切换、题量与备份恢复 |

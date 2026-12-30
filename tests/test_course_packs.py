@@ -52,11 +52,12 @@ class CoursePackTests(unittest.TestCase):
         self.assertTrue(all(q['source']['format'] == 'pack' for q in chem_questions))
 
     def test_copy_and_verify_pack_assets(self):
+        expected = sum(len(pack.get('assets', {})) for pack, _ in load_packs(ROOT))
         with tempfile.TemporaryDirectory() as tmp:
             copied = copy_pack_assets(ROOT, tmp)
-            self.assertEqual(copied, 9)
+            self.assertEqual(copied, expected)
             verified = verify_pack_assets(ROOT, tmp)
-            self.assertEqual(verified, 9)
+            self.assertEqual(verified, expected)
 
     def test_import_replaces_only_a_validated_pack(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(import_course_pack, 'ROOT', Path(tmp)):

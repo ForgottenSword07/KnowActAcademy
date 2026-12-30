@@ -26,6 +26,7 @@ You can practice section by section alongside your classes, or take a chapter di
 | Practice linear algebra with fresh numbers | Open **Linear Algebra Practice** (`#/linear-practice`) across 7 chapters and 70 templates, with per-blank grading and solutions. |
 | Practice general chemistry | In **Question Bank**, select **General Chemistry** (`#/practice?subject=chemistry`) for 302 written-response questions across 13 chapters. |
 | Practice regional studies & intercultural communication | In **Question Bank**, select **Regional Studies & Intercultural Communication** (`#/practice?subject=regional-intercultural`) for 119 true/false, multiple-choice, and Blind Box case-analysis questions across Units 1, 2, 3, 5, 6, and 9. |
+| Practice lab safety & environmental protection | In **Question Bank**, select **Lab Safety & Environmental Protection** (`#/practice?subject=lab-safety`) for 41 courseware quiz and short-answer questions organized by lecture chapter. |
 | Find what to review before an exam | Run a chapter diagnostic in **Exam Prep** (`#/prepare`), then set your exam date and daily time budget in **Review Calendar** (`#/calendar`). |
 | Retry mistakes | Filter by chapter or mistake type in **Mistake Book** (`#/review`), or check due items in **Spaced Review** (`#/spaced`). |
 | Take a full paper | Switch schools in **Past Finals** (`#/final-exams`, currently hosting 41 Northeastern University papers with a reserved Jinan University slot) to browse by year, or build weighted mock exams in **Mock Exams** (`#/exams`). |
@@ -76,7 +77,9 @@ The 45 reference-only records have missing content or unverified answers and are
 
 **General Chemistry** is bundled separately as a course pack: **302 written-response questions** reviewed from 328 source records (26 quarantined), covering **13 chapters and 41 knowledge nodes**. Reference answers are AI-derived and labeled in the UI—please verify them against your textbook.
 
-**Regional Studies & Intercultural Communication** is bundled as a course pack with **119 questions** (23 true/false, 60 multiple-choice, 36 Blind Box case-analysis) organized into 6 units and 24 knowledge nodes, based on the Unit 1, 2, 3, 5, 6, and 9 answer keys. Only true/false, multiple-choice, and case-analysis items were ingested; missing stems/options were reconstructed from the answer-key explanations where necessary. Including both course packs, the site contains **8,846 questions** in total.
+**Regional Studies & Intercultural Communication** is bundled as a course pack with **119 questions** (23 true/false, 60 multiple-choice, 36 Blind Box case-analysis) organized into 6 units and 24 knowledge nodes, based on the Unit 1, 2, 3, 5, 6, and 9 answer keys. Only true/false, multiple-choice, and case-analysis items were ingested; missing stems/options were reconstructed from the answer-key explanations where necessary.
+
+**Lab Safety & Environmental Protection** is bundled as a course pack with **41 questions** (25 single-choice, 15 multiple-choice, and 1 short-answer self-assessment item) extracted from the courseware's in-class quizzes, polls, and subjective prompts. It covers 5 chapters and 13 knowledge nodes and includes 15 cropped courseware figures for experimental-operation, hazard-label, and electric-shock questions. Reference answers are AI-derived and labeled in the UI. Including all three course packs, the site contains **8,887 questions** in total.
 
 If you spot an issue, check **Question Quality** (`#/quality`). When reporting a problem, include the question ID, specific doubt, and your derivation or screenshot.
 

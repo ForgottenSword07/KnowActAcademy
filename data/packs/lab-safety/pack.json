@@ -1,0 +1,2321 @@
+{
+  "format": "zhixing.course-pack.v1",
+  "id": "lab-safety",
+  "courseCode": "LSEP",
+  "subject": {
+    "id": "lab-safety",
+    "name": "实验室安全与环保",
+    "description": "依据《实验室安全与环保》课件课堂练习、投票与主观题整理的实验室安全练习库，覆盖实验室安全概述、火灾预防与逃生、危险化学品、化学实验室安全用电、玻璃仪器与机械设备安全等章节。",
+    "symbol": "安",
+    "chapters": [
+      {
+        "id": "lab.ch1",
+        "name": "第1章 实验室安全概述",
+        "children": [
+          {
+            "id": "lab.ch1.basics",
+            "name": "安全基础与个人防护"
+          },
+          {
+            "id": "lab.ch1.hazards",
+            "name": "安全隐患与操作规范"
+          }
+        ]
+      },
+      {
+        "id": "lab.ch2",
+        "name": "第2章 火灾预防与逃生",
+        "children": [
+          {
+            "id": "lab.ch2.combustion",
+            "name": "燃烧与爆炸"
+          },
+          {
+            "id": "lab.ch2.extinguisher",
+            "name": "消防设施与灭火器"
+          }
+        ]
+      },
+      {
+        "id": "lab.ch3",
+        "name": "第3章 危险化学品",
+        "children": [
+          {
+            "id": "lab.ch3.general",
+            "name": "危险化学品概述与分类"
+          },
+          {
+            "id": "lab.ch3.reactive",
+            "name": "易燃、自燃与遇湿易燃物质"
+          },
+          {
+            "id": "lab.ch3.oxidizer",
+            "name": "氧化剂与有机过氧化物"
+          },
+          {
+            "id": "lab.ch3.toxic",
+            "name": "毒性、腐蚀与放射性物质"
+          },
+          {
+            "id": "lab.ch3.labels",
+            "name": "危化品标识与储存"
+          }
+        ]
+      },
+      {
+        "id": "lab.ch4",
+        "name": "第4章 化学实验室安全用电",
+        "children": [
+          {
+            "id": "lab.ch4.basics",
+            "name": "电气基础与安全限值"
+          },
+          {
+            "id": "lab.ch4.shock",
+            "name": "触电类型与急救"
+          }
+        ]
+      },
+      {
+        "id": "lab.ch5",
+        "name": "第5章 玻璃仪器与机械设备安全",
+        "children": [
+          {
+            "id": "lab.ch5.glassware",
+            "name": "玻璃仪器使用安全"
+          },
+          {
+            "id": "lab.ch5.equipment",
+            "name": "高温高压设备与离心机"
+          }
+        ]
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "labsafe-1-01",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch1.hazards",
+      "type": "multiple",
+      "stem": "<p>图中不规范的实验操作有哪些？</p><p><img src=\"./course-pack-assets/lab-safety/q51_operations.png\" alt=\"实验基本操作图示①—⑧\"><br><small>图中操作①—⑧分别对应选项 A—H</small></p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>夹子倾斜夹住试管加热液体</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>水倒入浓硫酸</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>蒸发食盐水</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>检查装置气密性</p>"
+        },
+        {
+          "id": "E",
+          "text": "<p>火柴点燃酒精灯</p>"
+        },
+        {
+          "id": "F",
+          "text": "<p>直接闻气体气味</p>"
+        },
+        {
+          "id": "G",
+          "text": "<p>镊子加固体药品</p>"
+        },
+        {
+          "id": "H",
+          "text": "<p>滴管滴加液体药品</p>"
+        }
+      ],
+      "answer": [
+        "B",
+        "F",
+        "G"
+      ],
+      "analysis": "<p>选项与图中操作①—⑧依次对应：B（②稀释浓硫酸）将水倒入浓硫酸，正确做法应将浓硫酸沿器壁慢慢倒入水中并不断搅拌；F（⑥闻气体气味）直接将鼻子凑近瓶口，应用手在瓶口轻轻扇动闻气味；G（⑦加固体药品）将试管竖直后从管口直接投入固体，块状固体应用镊子放在横放的试管口，再慢慢竖立试管使固体滑入底部。A、C、D、E、H 图示操作规范。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "实验操作",
+        "安全隐患",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "安全隐患与操作规范"
+      ],
+      "sourceLabel": "课件幻灯片 51（第一章 良好实验习惯）",
+      "searchText": "课件幻灯片 51（第一章 良好实验习惯） 图中不规范的实验操作有哪些？ 图中操作①—⑧分别对应选项 A—H",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 51（第一章 良好实验习惯）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-1-02",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch1.basics",
+      "type": "single",
+      "stem": "<p>在化学实验过程中能不能戴隐形眼镜？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>能</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>不能</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>化学实验过程中不可佩戴隐形眼镜。隐形眼镜（尤其软镜）材质多为多孔亲水高分子，易吸附酸碱、有机溶剂和挥发性毒气，甚至被部分有机溶剂溶解；发生溅入时镜片会滞留有害物质并阻碍冲洗，加重角膜损伤。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "隐形眼镜",
+        "个人防护",
+        "投票题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "安全基础与个人防护"
+      ],
+      "sourceLabel": "课件幻灯片 99（第一章 个人防护用具）",
+      "searchText": "课件幻灯片 99（第一章 个人防护用具） 在化学实验过程中能不能戴隐形眼镜？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 99（第一章 个人防护用具）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-1-03",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch1.basics",
+      "type": "single",
+      "stem": "<p>拿氢氟酸用什么手套？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>乳胶</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>丁基</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>聚乙烯</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>聚氯乙烯</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>氢氟酸属高危腐蚀性试剂，课件《实验室常用手套选择指南》中丁基合成橡胶手套用于浓硫酸、氢氟酸、二甲基甲酰胺（DMF）等高危试剂操作，化学渗透阻力强、气密性优异；乳胶、聚乙烯、聚氯乙烯手套均不适合。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "氢氟酸",
+        "手套",
+        "个人防护",
+        "投票题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "安全基础与个人防护"
+      ],
+      "sourceLabel": "课件幻灯片 118、120（第一章 个人防护用具）",
+      "searchText": "课件幻灯片 118、120（第一章 个人防护用具） 拿氢氟酸用什么手套？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 118、120（第一章 个人防护用具）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-01",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.combustion",
+      "type": "single",
+      "stem": "<p>本身自燃和受热自燃的火灾，哪个燃烧更剧烈些？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>一样</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>本身自燃</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>受热自燃</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>无法判断</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>本身自燃是可燃物质靠自身内部的化学、物理或生物作用产热，达到自燃点后由内向外燃烧，不需要外来火源，火灾危险性更大；受热自燃由外部热源加热引起，火焰一般由外向内。课件强调能发生本身自燃的物质潜伏的火灾危险性更大。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "自燃",
+        "燃烧类型",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "燃烧与爆炸"
+      ],
+      "sourceLabel": "课件幻灯片 142—144（第二章 自燃）",
+      "searchText": "课件幻灯片 142—144（第二章 自燃） 本身自燃和受热自燃的火灾，哪个燃烧更剧烈些？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 142—144（第二章 自燃）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-02",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.combustion",
+      "type": "solution",
+      "stem": "<p>可燃性液体灭火，关键是？</p>",
+      "options": [],
+      "answer": "<p>阻止蒸汽挥发</p>",
+      "analysis": "<p>可燃液体本身通常并不燃烧，燃烧的是其蒸发产生的蒸气。因此扑救可燃液体火灾的关键是阻止蒸气挥发，可通过覆盖、隔绝空气、降低温度等方式控制蒸气与空气形成可燃混合物。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "可燃液体",
+        "灭火",
+        "主观题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "燃烧与爆炸"
+      ],
+      "sourceLabel": "课件幻灯片 159—160（第二章 液体燃烧与灭火）",
+      "searchText": "课件幻灯片 159—160（第二章 液体燃烧与灭火） 可燃性液体灭火，关键是？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 159—160（第二章 液体燃烧与灭火）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-03",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.combustion",
+      "type": "single",
+      "stem": "<p>爆炸物遇到空气就发生爆炸吗？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>对</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>不对</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>不会。爆炸性混合物需要可燃物与空气（氧气）混合并达到爆炸极限范围，同时遇到明火或足够的引燃能量才会发生爆炸；并非爆炸物遇到空气就无条件爆炸。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "爆炸",
+        "爆炸极限",
+        "判断题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "燃烧与爆炸"
+      ],
+      "sourceLabel": "课件幻灯片 189—192（第二章 爆炸极限）",
+      "searchText": "课件幻灯片 189—192（第二章 爆炸极限） 爆炸物遇到空气就发生爆炸吗？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 189—192（第二章 爆炸极限）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-04",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.combustion",
+      "type": "multiple",
+      "stem": "<p>有效防止化学爆炸的手段有哪些？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>不让可燃气体泄漏</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>用氮气隔氧</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>禁止明火</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>用氧气隔氧</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "analysis": "<p>防止化学爆炸需控制爆炸性混合物形成和消除点火源：防止可燃气体泄漏、加强通风使浓度低于爆炸下限、用氮气等惰性气体隔绝空气、保持系统正压、设置气体检测报警，并禁止明火、消除电火花、高温及静电。氧气具有助燃性，不能用于隔氧，故 D 错误。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "防爆",
+        "化学爆炸",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "燃烧与爆炸"
+      ],
+      "sourceLabel": "课件幻灯片 219（第二章 防爆技术措施）",
+      "searchText": "课件幻灯片 219（第二章 防爆技术措施） 有效防止化学爆炸的手段有哪些？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 219（第二章 防爆技术措施）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-05",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.extinguisher",
+      "type": "single",
+      "stem": "<p>关于泡沫灭火器（主要成分含 Al₂(SO₄)₃ 和 NaHCO₃）的使用范围及限制，下列说法正确的是（ ）</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>不能用于扑灭油类物质引发的火灾</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>因泡沫导电，不可用于扑灭电器设备着火</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>灭火后现场无需清理即可恢复实验</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>泡沫灭火器适用于一般固体及油类物质初起火灾；但泡沫能导电，不能用于扑灭电器设备着火，且灭火后现场清理较麻烦。A、C 与课件第304页内容相反。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "泡沫灭火器",
+        "灭火器",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "消防设施与灭火器"
+      ],
+      "sourceLabel": "课件幻灯片 301、304（第二章 选择灭火器的原则）",
+      "searchText": "课件幻灯片 301、304（第二章 选择灭火器的原则） 关于泡沫灭火器（主要成分含 Al₂(SO₄)₃ 和 NaHCO₃）的使用范围及限制，下列说法正确的是（ ）",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 301、304（第二章 选择灭火器的原则）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-06",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.extinguisher",
+      "type": "single",
+      "stem": "<p>使用二氧化碳灭火器（液态 CO₂）时，需重点防范的安全风险是（ ）</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>灭火后产生有毒气体污染实验环境</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>手接触喇叭筒导致冻伤</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>罐体受高温影响发生爆炸</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>导电导致操作人员触电</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>液态二氧化碳喷出时迅速汽化吸热，温度骤降，手若握在喇叭筒上容易被冻伤；二氧化碳不导电，但灭火后应注意狭小空间缺氧窒息风险。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "二氧化碳灭火器",
+        "灭火器",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "消防设施与灭火器"
+      ],
+      "sourceLabel": "课件幻灯片 302、304（第二章 选择灭火器的原则）",
+      "searchText": "课件幻灯片 302、304（第二章 选择灭火器的原则） 使用二氧化碳灭火器（液态 CO₂）时，需重点防范的安全风险是（ ）",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 302、304（第二章 选择灭火器的原则）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-2-07",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch2.extinguisher",
+      "type": "single",
+      "stem": "<p>某实验室同时存在“油类泄漏着火”“电器设备短路着火”“少量遇水燃烧物质（如氢化钙）起火”三种火情，下列哪种灭火器可兼顾扑救这三类火灾（ ）</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>泡沫灭火器</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>二氧化碳灭火器</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>干粉灭火器</p>"
+        }
+      ],
+      "answer": "C",
+      "analysis": "<p>干粉灭火器可用于油类、电器设备、可燃气体及遇水燃烧等物质着火。泡沫灭火器导电，不能用于电器设备火灾；二氧化碳灭火器不适用于遇水燃烧物质，且对油类火灾易复燃。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "干粉灭火器",
+        "灭火器",
+        "综合应用",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "消防设施与灭火器"
+      ],
+      "sourceLabel": "课件幻灯片 303—304（第二章 选择灭火器的原则）",
+      "searchText": "课件幻灯片 303—304（第二章 选择灭火器的原则） 某实验室同时存在“油类泄漏着火”“电器设备短路着火”“少量遇水燃烧物质（如氢化钙）起火”三种火情，下列哪种灭火器可兼顾扑救这三类火灾（ ）",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 303—304（第二章 选择灭火器的原则）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-01",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.general",
+      "type": "single",
+      "stem": "<p>以下哪种气体既属有毒的气体又属易燃气体？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>一氧化碳</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>氯气</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>氧气</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>氮气</p>"
+        }
+      ],
+      "answer": "A",
+      "analysis": "<p>一氧化碳（CO）既是有毒气体（与血红蛋白结合导致组织缺氧），又是易燃气体；氯气有毒但本身不燃，氧气属助燃/氧化性气体，氮气不燃且大量存在时具有窒息性。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "一氧化碳",
+        "气体分类",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危险化学品概述与分类"
+      ],
+      "sourceLabel": "课件幻灯片 351（第三章 气体与气体的使用安全）",
+      "searchText": "课件幻灯片 351（第三章 气体与气体的使用安全） 以下哪种气体既属有毒的气体又属易燃气体？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 351（第三章 气体与气体的使用安全）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-02",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.reactive",
+      "type": "single",
+      "stem": "<p>易燃液体是指闭杯闪点小于等于（ ）时放出易燃蒸气的液体或液体混合物。</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>35℃</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>60℃</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>93℃</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>23℃</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>课件定义：闪点在 60℃以下的液体叫作易燃液体；闭杯试验闪点小于等于 60℃时放出易燃蒸气的液体或液体混合物属于易燃液体。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "易燃液体",
+        "闪点",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "易燃、自燃与遇湿易燃物质"
+      ],
+      "sourceLabel": "课件幻灯片 379（第三章 易燃液体）",
+      "searchText": "课件幻灯片 379（第三章 易燃液体） 易燃液体是指闭杯闪点小于等于（ ）时放出易燃蒸气的液体或液体混合物。",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 379（第三章 易燃液体）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-03",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.reactive",
+      "type": "multiple",
+      "stem": "<p>实验室中常见自燃物质有（多选）</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>白磷</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>二硫化碳</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>三乙基铝</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>硫粉</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "C"
+      ],
+      "analysis": "<p>白磷（黄磷）着火点低，暴露空气中即剧烈氧化自燃；三乙基铝属一级自燃物品，遇空气立即自燃。二硫化碳属于易燃液体（闪点极低），硫粉属于易燃固体，均不属于自燃物质。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "自燃物质",
+        "白磷",
+        "三乙基铝",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "易燃、自燃与遇湿易燃物质"
+      ],
+      "sourceLabel": "课件幻灯片 368—380（第三章 自燃物质）",
+      "searchText": "课件幻灯片 368—380（第三章 自燃物质） 实验室中常见自燃物质有（多选）",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 368—380（第三章 自燃物质）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-04",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.reactive",
+      "type": "multiple",
+      "stem": "<p>下列哪些化学品属遇湿易燃物质</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>钠</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>过氧化钠</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>氢氧化钠</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>硼氢化钠</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "D"
+      ],
+      "analysis": "<p>钠与水剧烈反应生成氢气并放热，属遇湿易燃物品；硼氢化钠遇水/潮湿空气放出氢气，同属遇湿易燃物质。过氧化钠主要属于氧化剂（遇水放出氧气并放热），氢氧化钠溶于水放热但不产生易燃气体。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "medium",
+      "tags": [
+        "遇湿易燃",
+        "钠",
+        "硼氢化钠",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "易燃、自燃与遇湿易燃物质"
+      ],
+      "sourceLabel": "课件幻灯片 372—381（第三章 遇水放出易燃气体的物质）",
+      "searchText": "课件幻灯片 372—381（第三章 遇水放出易燃气体的物质） 下列哪些化学品属遇湿易燃物质",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 372—381（第三章 遇水放出易燃气体的物质）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-05",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.oxidizer",
+      "type": "multiple",
+      "stem": "<p>对有机过氧化物描述正确的是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>分子组成中含有过氧基（-O-O-）的有机物质，对热不稳定，可能发生放热的自加速分解</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>本身易燃、易爆、极易分解，对热、震动和摩擦极为敏感</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>一些有机过氧化物具有腐蚀性，尤其对眼睛</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>较强的氧化性，遇酸、碱、还原剂可发生剧烈的氧化还原反应，遇易燃品、则有引起燃烧、爆炸的危险</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "analysis": "<p>四项均符合课件对有机过氧化物的描述：含过氧基（—O—O—）、过氧键不稳定，本身易燃易爆，对热、震动、摩擦敏感；部分品种有腐蚀性（尤其对眼睛），并具强氧化性，与酸碱、还原剂、易燃物接触可发生剧烈反应甚至燃烧爆炸。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "有机过氧化物",
+        "过氧基",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "氧化剂与有机过氧化物"
+      ],
+      "sourceLabel": "课件幻灯片 385、389（第三章 有机过氧化物）",
+      "searchText": "课件幻灯片 385、389（第三章 有机过氧化物） 对有机过氧化物描述正确的是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 385、389（第三章 有机过氧化物）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-06",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.oxidizer",
+      "type": "multiple",
+      "stem": "<p>氧化剂危险特性描述正确的是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>遇酸碱、高温、易燃物品、还原剂等能迅速分解，引发燃爆危险</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>具有较强的氧化性</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>具有较强的获得电子能力</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>具有较强的腐蚀性</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "analysis": "<p>氧化剂处于高氧化态，具有较强的获得电子能力和较强氧化性；遇酸、碱、高温、震动摩擦、易燃物或还原剂等能迅速分解放热并可能引起燃烧爆炸。课件未将“较强腐蚀性”列为所有氧化剂的共同危险特性（部分品种如高浓度过氧化氢、有机过氧化物有腐蚀性），故不选 D。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "medium",
+      "tags": [
+        "氧化剂",
+        "危险特性",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "氧化剂与有机过氧化物"
+      ],
+      "sourceLabel": "课件幻灯片 383、390（第三章 氧化性物质）",
+      "searchText": "课件幻灯片 383、390（第三章 氧化性物质） 氧化剂危险特性描述正确的是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 383、390（第三章 氧化性物质）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-07",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.toxic",
+      "type": "multiple",
+      "stem": "<p>属于剧毒品的无机药品有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>氰化物及氢氰酸</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>黄磷</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>Cr、As、Cd、Pb、Hg、Tl等的化合物</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>汞</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "analysis": "<p>课件将无机剧毒化合物概括为含氰基、汞、磷、砷、硒、铅等的无机化合物：氰化物/氢氰酸、黄磷含磷、Cr/As/Cd/Pb/Hg/Tl 等重金属化合物及汞均属毒性极强的无机药品，故四项均符合题意。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "medium",
+      "tags": [
+        "剧毒品",
+        "无机药品",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "毒性、腐蚀与放射性物质"
+      ],
+      "sourceLabel": "课件幻灯片 395、402（第三章 剧毒化学品分类）",
+      "searchText": "课件幻灯片 395、402（第三章 剧毒化学品分类） 属于剧毒品的无机药品有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 395、402（第三章 剧毒化学品分类）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-08",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.toxic",
+      "type": "multiple",
+      "stem": "<p>实验室中常见药品中，既属于腐蚀品，还属于剧毒品的化学药品是（ ）</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>氢氟酸</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>硫酸</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>重铬酸钠</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>氢氧化钠</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "C"
+      ],
+      "analysis": "<p>氢氟酸属酸性腐蚀品，课件指出许多腐蚀品有毒甚至剧毒，并举例氢氟酸；重铬酸钠既是腐蚀性/氧化性药品，又列入剧毒化学品管理。硫酸和氢氧化钠具有腐蚀性但不属于剧毒品。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "medium",
+      "tags": [
+        "腐蚀品",
+        "剧毒品",
+        "氢氟酸",
+        "重铬酸钠",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "毒性、腐蚀与放射性物质"
+      ],
+      "sourceLabel": "课件幻灯片 255、261、412（第三章 腐蚀品与剧毒品）",
+      "searchText": "课件幻灯片 255、261、412（第三章 腐蚀品与剧毒品） 实验室中常见药品中，既属于腐蚀品，还属于剧毒品的化学药品是（ ）",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 255、261、412（第三章 腐蚀品与剧毒品）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-09",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.toxic",
+      "type": "multiple",
+      "stem": "<p>放射性物质指那些能自然地向外辐射能量，发出（ ）射线的物质。</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>α射线</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>β射线</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>γ射线</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>中子流</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "analysis": "<p>放射性物质能自发、不断地放出肉眼无法觉察的射线。课件列出的常见射线种类包括 α 射线、β 射线、γ 射线和中子流，并分别说明其穿透与屏蔽要求，故四项均属于常见放射性辐射类型。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "放射性物质",
+        "射线",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "毒性、腐蚀与放射性物质"
+      ],
+      "sourceLabel": "课件幻灯片 414—420（第三章 放射性物质与辐射防护）",
+      "searchText": "课件幻灯片 414—420（第三章 放射性物质与辐射防护） 放射性物质指那些能自然地向外辐射能量，发出（ ）射线的物质。",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 414—420（第三章 放射性物质与辐射防护）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-10",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.labels",
+      "type": "single",
+      "stem": "<p>下面的危险化学品警示标志中，表示爆炸品的是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q431_A.png\" alt=\"爆炸品警示标志图形\"></p>"
+        },
+        {
+          "id": "B",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q431_B.png\" alt=\"易燃物质火焰图形\"></p>"
+        },
+        {
+          "id": "C",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q431_C.png\" alt=\"放射性物质警示标志图形\"></p>"
+        },
+        {
+          "id": "D",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q431_D.png\" alt=\"氧化剂警示标志图形\"></p>"
+        }
+      ],
+      "answer": "A",
+      "analysis": "<p>爆炸品主标志为橙红色底、正在爆炸的炸弹图形；B 为火焰图形（易燃物），C 为三叶形放射性标志，D 为圆圈上火焰图形（氧化剂）。因此表示爆炸品的是 A。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "危险化学品标志",
+        "爆炸品",
+        "图片题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危化品标识与储存"
+      ],
+      "sourceLabel": "课件幻灯片 423—431（第三章 危险化学品标识）",
+      "searchText": "课件幻灯片 423—431（第三章 危险化学品标识） 下面的危险化学品警示标志中，表示爆炸品的是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 423—431（第三章 危险化学品标识）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-11",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.labels",
+      "type": "single",
+      "stem": "<p>下面表示化学品危险性的警示标志特征图形中，表示易燃性的是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q432_A.png\" alt=\"腐蚀性图形（试管液体滴向金属板和手）\"></p>"
+        },
+        {
+          "id": "B",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q432_B.png\" alt=\"火焰图形\"></p>"
+        },
+        {
+          "id": "C",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q432_C.png\" alt=\"环境危害图形（枯树与死鱼）\"></p>"
+        },
+        {
+          "id": "D",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q432_D.png\" alt=\"爆炸品图形\"></p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>易燃性警示标志的特征图形为火焰（黑色或白色）；A 为腐蚀品图形，C 为环境危害图形，D 为爆炸品图形。故选 B。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "危险化学品标志",
+        "易燃性",
+        "图片题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危化品标识与储存"
+      ],
+      "sourceLabel": "课件幻灯片 432（第三章 危险化学品标识）",
+      "searchText": "课件幻灯片 432（第三章 危险化学品标识） 下面表示化学品危险性的警示标志特征图形中，表示易燃性的是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 432（第三章 危险化学品标识）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-12",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.labels",
+      "type": "single",
+      "stem": "<p>下面的危险化学品警示标志中，表示放射性物质的是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q433_A.png\" alt=\"生物危害警告图形\"></p>"
+        },
+        {
+          "id": "B",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q433_B.png\" alt=\"放射性三叶形警告图形\"></p>"
+        },
+        {
+          "id": "C",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q433_C.png\" alt=\"有毒物质骷髅头图形\"></p>"
+        },
+        {
+          "id": "D",
+          "text": "<p><img src=\"./course-pack-assets/lab-safety/q433_D.png\" alt=\"腐蚀品警告图形\"></p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>放射性物质的三叶形（核辐射）标志对应选项 B；A 为生物危害，C 为有毒物质，D 为腐蚀品。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "危险化学品标志",
+        "放射性",
+        "图片题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危化品标识与储存"
+      ],
+      "sourceLabel": "课件幻灯片 433（第三章 危险化学品标识）",
+      "searchText": "课件幻灯片 433（第三章 危险化学品标识） 下面的危险化学品警示标志中，表示放射性物质的是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 433（第三章 危险化学品标识）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-13",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.toxic",
+      "type": "single",
+      "stem": "<p>关于危险化学品经皮肤吸收的过程，下列说法正确的是？</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>相对分子量大于300的物质更容易通过无损皮肤被吸收</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>表皮角质层下的连接角质层能有效阻止脂溶性物质通过</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>脂溶性毒物在经表皮吸收后，还需具备一定的水溶性才能进一步扩散进入真皮</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>毛囊不是毒物吸收的途径之一</p>"
+        }
+      ],
+      "answer": "C",
+      "analysis": "<p>课件第440页：相对分子量大于 300 的物质不易透过无损皮肤（A 错）；连接角质层阻止水溶性物质而不阻止脂溶性物质（B 错）；脂溶性毒物经表皮吸收后还需有一定水溶性才能进一步扩散进入真皮（C 对）；毛囊是次要吸收途径之一，电解质和汞等可经毛囊吸收（D 错）。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "medium",
+      "tags": [
+        "皮肤吸收",
+        "毒物侵入途径",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "毒性、腐蚀与放射性物质"
+      ],
+      "sourceLabel": "课件幻灯片 440—441（第三章 危化品进入人体的途径）",
+      "searchText": "课件幻灯片 440—441（第三章 危化品进入人体的途径） 关于危险化学品经皮肤吸收的过程，下列说法正确的是？",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 440—441（第三章 危化品进入人体的途径）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-14",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.general",
+      "type": "single",
+      "stem": "<p>实验室常用的酸中，下列哪种不在易制毒化学品名录中</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>醋酸酐</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>硫酸</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>盐酸</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>硝酸</p>"
+        }
+      ],
+      "answer": "D",
+      "analysis": "<p>醋酸酐、硫酸、盐酸均列入易制毒化学品管理；硝酸不属于易制毒化学品名录（属强腐蚀性、强氧化性危险化学品，并受易制爆等相应管理）。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "易制毒化学品",
+        "硝酸",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危险化学品概述与分类"
+      ],
+      "sourceLabel": "课件幻灯片 476（第三章 实验室常用酸与危化品分类）",
+      "searchText": "课件幻灯片 476（第三章 实验室常用酸与危化品分类） 实验室常用的酸中，下列哪种不在易制毒化学品名录中",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 476（第三章 实验室常用酸与危化品分类）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-15",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.general",
+      "type": "single",
+      "stem": "<p>下列说法正确的是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>爆炸混合物极限范围越窄、下限越低，其爆炸危险性就越大</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>爆炸混合物极限范围越宽、下限越低，其爆炸危险性就越大</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>爆炸混合物极限范围越宽、下限越高，其爆炸危险性就越大</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>爆炸混合物极限范围越窄、下限越高，其爆炸危险性就越大</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>爆炸极限范围越宽，说明可燃物在更宽的浓度范围内遇火源即可爆炸；爆炸下限越低，越容易在少量泄漏时达到爆炸浓度。因此爆炸极限范围越宽、下限越低，爆炸危险性越大。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "爆炸极限",
+        "危险性判断",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危险化学品概述与分类"
+      ],
+      "sourceLabel": "课件幻灯片 477（第二章/第三章 爆炸极限）",
+      "searchText": "课件幻灯片 477（第二章/第三章 爆炸极限） 下列说法正确的是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 477（第二章/第三章 爆炸极限）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-3-16",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch3.general",
+      "type": "multiple",
+      "stem": "<p>危险化学品是指具有（ ）等性质，对人体、设施、环境具有危害的剧毒化学品和其他化学品。</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>爆炸</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>助燃</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>毒害</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>腐蚀</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "analysis": "<p>课件定义：危险化学品是指具有毒害、腐蚀、爆炸、燃烧、助燃等性质，对人体、设施、环境具有危害的剧毒化学品和其他化学品。题中四项均属于其危险性质。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "危险化学品定义",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "危险化学品概述与分类"
+      ],
+      "sourceLabel": "课件幻灯片 478（第三章 危险化学品概述）",
+      "searchText": "课件幻灯片 478（第三章 危险化学品概述） 危险化学品是指具有（ ）等性质，对人体、设施、环境具有危害的剧毒化学品和其他化学品。",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 478（第三章 危险化学品概述）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-01",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.basics",
+      "type": "multiple",
+      "stem": "<p>三相五线制的电路中，下列是相线的电线是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>蓝色</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>绿色</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>黄色</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>棕色</p>"
+        }
+      ],
+      "answer": [
+        "B",
+        "C"
+      ],
+      "analysis": "<p>课件第593页三相五线制色标：A 相黄色、B 相绿色、C 相红色；N 零线蓝色或黑色，PE 地线黄绿相间。选项中绿色（B 相）和黄色（A 相）为相线，蓝色为零线，棕色不在所列相线色标中。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "三相五线制",
+        "相线",
+        "电线颜色",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "电气基础与安全限值"
+      ],
+      "sourceLabel": "课件幻灯片 593、596（第四章 三相五线制）",
+      "searchText": "课件幻灯片 593、596（第四章 三相五线制） 三相五线制的电路中，下列是相线的电线是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 593、596（第四章 三相五线制）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-02",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.basics",
+      "type": "single",
+      "stem": "<p>人体电阻的大概范围是</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>1K-2M欧姆之间</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>几乎不导电</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>几乎没有电阻</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>10-500欧姆之间</p>"
+        }
+      ],
+      "answer": "A",
+      "analysis": "<p>人体电阻由内部电阻（约 500 Ω）和皮肤电阻（受干燥、潮湿、伤口、导电粉尘、接触面积与压力影响）组成，总体约在 1 kΩ～2 MΩ 之间变化；皮肤干燥洁净时电阻高，潮湿或破损时显著降低。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "人体电阻",
+        "安全用电",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "电气基础与安全限值"
+      ],
+      "sourceLabel": "课件幻灯片 600、606（第四章 人体电阻）",
+      "searchText": "课件幻灯片 600、606（第四章 人体电阻） 人体电阻的大概范围是",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 600、606（第四章 人体电阻）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-03",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.basics",
+      "type": "single",
+      "stem": "<p>当电流大约多少时，人就不能自主摆脱</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>100 mA</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>1 A</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>10 mA</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>5 mA</p>"
+        }
+      ],
+      "answer": "C",
+      "analysis": "<p>50 Hz 工频交流电的摆脱电流约为 9～25 mA（成年女性平均约 9 mA、成年男性约 16 mA）；当电流约 10 mA 时已接近/达到难以自主摆脱的水平，肌肉自控中断、手部麻木。课件选项答案为 10 mA。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "摆脱电流",
+        "安全电流",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "电气基础与安全限值"
+      ],
+      "sourceLabel": "课件幻灯片 598、607（第四章 安全电流）",
+      "searchText": "课件幻灯片 598、607（第四章 安全电流） 当电流大约多少时，人就不能自主摆脱",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 598、607（第四章 安全电流）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-04",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.shock",
+      "type": "multiple",
+      "stem": "<p>电击对人体造成的伤害主要有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>电弧刺激</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>电流的机械效应</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>电流的热效应</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>电流的化学效应</p>"
+        }
+      ],
+      "answer": [
+        "B",
+        "C",
+        "D"
+      ],
+      "analysis": "<p>电击指电流通过人体内部造成的伤害，主要涉及电流的机械效应、热效应和化学效应；电弧刺激/电弧灼伤属于电伤（局部外部伤害）相关类别，不作为电击的伤害效应。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "电击",
+        "电流效应",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "触电类型与急救"
+      ],
+      "sourceLabel": "课件幻灯片 631—632（第四章 电击与电伤）",
+      "searchText": "课件幻灯片 631—632（第四章 电击与电伤） 电击对人体造成的伤害主要有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 631—632（第四章 电击与电伤）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-05",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.shock",
+      "type": "single",
+      "stem": "<p>图中所示的电击类型为</p><p><img src=\"./course-pack-assets/lab-safety/q671_diagram.png\" alt=\"电击类型示意图（人体单手接触一相导线）\"></p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>单相电击</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>两相电击</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>电弧电击</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>跨步电击</p>"
+        }
+      ],
+      "answer": "A",
+      "analysis": "<p>图中人体站在地面，仅一只手触及一相（火线），电流经人体与大地形成回路，属于单相触电（单相电击）。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "单相电击",
+        "触电类型",
+        "图片题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "触电类型与急救"
+      ],
+      "sourceLabel": "课件幻灯片 609、671（第四章 直接接触触电）",
+      "searchText": "课件幻灯片 609、671（第四章 直接接触触电） 图中所示的电击类型为",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 609、671（第四章 直接接触触电）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-06",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.shock",
+      "type": "single",
+      "stem": "<p>图中所示的电击类型为</p><p><img src=\"./course-pack-assets/lab-safety/q672_diagram.png\" alt=\"电击类型示意图（人体双手接触两相导线）\"></p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>两相电击</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>电弧电击</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>跨步电击</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>漏电电击</p>"
+        }
+      ],
+      "answer": "A",
+      "analysis": "<p>图中人体两手分别接触两相（绿色 B 相与红色 C 相）导线，电流直接经人体在两相之间形成回路，属于两相触电（两相电击），危害通常比单相触电更大。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "两相电击",
+        "触电类型",
+        "图片题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "触电类型与急救"
+      ],
+      "sourceLabel": "课件幻灯片 610、672（第四章 直接接触触电）",
+      "searchText": "课件幻灯片 610、672（第四章 直接接触触电） 图中所示的电击类型为",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 610、672（第四章 直接接触触电）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-4-07",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch4.shock",
+      "type": "single",
+      "stem": "<p>在同一电路中，保护接地和保护接零是可以混用。</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>√</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>×</p>"
+        }
+      ],
+      "answer": "B",
+      "analysis": "<p>错误。在同一台变压器供电的低压系统中，保护接地与保护接零不能混用：若混用，接地设备发生碰壳漏电时可能使零线带电，导致其他保护接零设备外壳带电，反而增加触电危险。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "保护接地",
+        "保护接零",
+        "判断题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "触电类型与急救"
+      ],
+      "sourceLabel": "课件幻灯片 660—673（第四章 保护接地与保护接零）",
+      "searchText": "课件幻灯片 660—673（第四章 保护接地与保护接零） 在同一电路中，保护接地和保护接零是可以混用。",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 660—673（第四章 保护接地与保护接零）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-01",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.glassware",
+      "type": "single",
+      "stem": "<p>使用玻璃仪器错误的做法</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>安装可能破碎的玻璃仪器时，用布包裹着操作</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>使用带胶塞的玻璃瓶存放碱性溶液</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>在容量瓶中配制溶液</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>使用厚壁玻璃进行真空或加压操作</p>"
+        }
+      ],
+      "answer": "C",
+      "analysis": "<p>容量瓶只能用于定容，不能用来直接溶解溶质或配制溶液（应在烧杯中溶解后转移并定容），属于错误做法。A 用布/毛巾包裹可防止割伤；B 碱性溶液可用玻璃瓶配橡胶塞保存（不能用磨口玻璃塞）；D 厚壁玻璃耐压，可用于真空/加压场景。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "容量瓶",
+        "玻璃仪器",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "玻璃仪器使用安全"
+      ],
+      "sourceLabel": "课件幻灯片 690（第五章 玻璃仪器安全使用）",
+      "searchText": "课件幻灯片 690（第五章 玻璃仪器安全使用） 使用玻璃仪器错误的做法",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 690（第五章 玻璃仪器安全使用）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-02",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.glassware",
+      "type": "single",
+      "stem": "<p>下面玻璃仪器中可以加热的有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>漏斗</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>量筒</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>容量瓶</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>烧杯</p>"
+        }
+      ],
+      "answer": "D",
+      "analysis": "<p>烧杯可垫石棉网加热；漏斗、量筒、容量瓶均不能直接加热（量筒和容量瓶为精密量器，受热会变形影响精度甚至破裂）。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "可加热仪器",
+        "玻璃仪器",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "玻璃仪器使用安全"
+      ],
+      "sourceLabel": "课件幻灯片 691（第五章 玻璃仪器分类与使用）",
+      "searchText": "课件幻灯片 691（第五章 玻璃仪器分类与使用） 下面玻璃仪器中可以加热的有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 691（第五章 玻璃仪器分类与使用）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-03",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.glassware",
+      "type": "single",
+      "stem": "<p>洗涤玻璃仪器要选择合适的去污剂，尽量不要用（ ）洗液洗，容易造成环境污染，同时洗涤盛有机物的仪器可能出现事故。</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>洗涤剂</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>氢氧化钠洗液</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>洗衣粉</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>铬酸洗液</p>"
+        }
+      ],
+      "answer": "D",
+      "analysis": "<p>铬酸洗液含铬（VI），污染环境且具有强氧化性，遇有机物可能发生危险反应，应尽量少用/不用；普通洗涤剂、肥皂粉或氢氧化钠洗液相对安全。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "铬酸洗液",
+        "仪器清洗",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "玻璃仪器使用安全"
+      ],
+      "sourceLabel": "课件幻灯片 692（第五章 玻璃仪器清洗规范）",
+      "searchText": "课件幻灯片 692（第五章 玻璃仪器清洗规范） 洗涤玻璃仪器要选择合适的去污剂，尽量不要用（ ）洗液洗，容易造成环境污染，同时洗涤盛有机物的仪器可能出现事故。",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 692（第五章 玻璃仪器清洗规范）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-04",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.glassware",
+      "type": "single",
+      "stem": "<p>下面玻璃仪器中不能加热的有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>试管</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>烧杯</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>烧瓶</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>漏斗</p>"
+        }
+      ],
+      "answer": "D",
+      "analysis": "<p>试管可直接加热，烧杯、烧瓶可垫石棉网加热；漏斗不能加热。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "不可加热仪器",
+        "玻璃仪器",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "玻璃仪器使用安全"
+      ],
+      "sourceLabel": "课件幻灯片 693（第五章 玻璃仪器分类与使用）",
+      "searchText": "课件幻灯片 693（第五章 玻璃仪器分类与使用） 下面玻璃仪器中不能加热的有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 693（第五章 玻璃仪器分类与使用）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-05",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.glassware",
+      "type": "multiple",
+      "stem": "<p>使用玻璃仪器正确的做法有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>用玻璃仪器前要仔细检查仪器完好性，避免使用有裂纹的仪器，尤其是用于减压、加压或加热等操作</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>使用厚壁玻璃进行真空或加压操作</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>用干净的玻璃仪器，必要时要对玻璃仪器进行干燥</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>使用带磨口塞的玻璃瓶存放碱性溶液</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "analysis": "<p>A 检查裂纹（尤其减压、加压、加热）正确；B 厚壁玻璃器皿可用于真空或加压操作正确；C 使用洁净、必要时干燥的仪器正确；D 错误，碱性溶液会腐蚀玻璃磨口并使磨口塞粘连，应改用橡胶塞/塑料瓶。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "玻璃仪器",
+        "减压加压",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "玻璃仪器使用安全"
+      ],
+      "sourceLabel": "课件幻灯片 694（第五章 玻璃仪器安全使用）",
+      "searchText": "课件幻灯片 694（第五章 玻璃仪器安全使用） 使用玻璃仪器正确的做法有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 694（第五章 玻璃仪器安全使用）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-06",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.equipment",
+      "type": "single",
+      "stem": "<p>指出对高温设备不当的操作</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>使用时要穿着佩戴高温防护用品，防范高温对人体的辐射</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>在高温情况下耐火材料导电性会增加，不要拿金属棒接触电炉材料，以免触电</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>不要用手接触电炉金属部位，以防烫伤</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>高温试验时，可以佩戴用水浸湿的棉布手套用以降温</p>"
+        }
+      ],
+      "answer": "D",
+      "analysis": "<p>高温操作必须佩戴干燥手套；用水浸湿的棉布手套受热后水分汽化会严重烫伤手部，属于不当操作。A、B、C 均为正确的高温设备安全操作。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "高温设备",
+        "防护手套",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "高温高压设备与离心机"
+      ],
+      "sourceLabel": "课件幻灯片 769、771（第五章 高温设备安全）",
+      "searchText": "课件幻灯片 769、771（第五章 高温设备安全） 指出对高温设备不当的操作",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 769、771（第五章 高温设备安全）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-07",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.equipment",
+      "type": "multiple",
+      "stem": "<p>高温装置在使用时需要注意的事项有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>禁止用敞开式电炉加热挥发性易燃物质。</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>熟悉装置使用方法，小心、规范操作。</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>高温装置需要安装在防火、耐火台面，使用专用电气装置，配备适合的灭火设备。</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>穿着佩戴高温防护用品，防范高温对人体的辐射。</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "analysis": "<p>四项均为高温装置使用注意事项：不得用敞开式电炉加热挥发性易燃物质，应熟悉并规范操作，安装在防火耐火台面并配备适配灭火设备，操作时穿戴高温防护用品。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "高温装置",
+        "安全注意事项",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "高温高压设备与离心机"
+      ],
+      "sourceLabel": "课件幻灯片 772（第五章 高温设备安全）",
+      "searchText": "课件幻灯片 772（第五章 高温设备安全） 高温装置在使用时需要注意的事项有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 772（第五章 高温设备安全）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    },
+    {
+      "id": "labsafe-5-08",
+      "subjectId": "lab-safety",
+      "chapterId": "lab.ch5.equipment",
+      "type": "multiple",
+      "stem": "<p>使用离心机正确的操作有</p>",
+      "options": [
+        {
+          "id": "A",
+          "text": "<p>分离结束后，先关闭离心机，在离心机停止转动后，方可打开离心机盖，再取出样品，不可用外力强制其停止运动。</p>"
+        },
+        {
+          "id": "B",
+          "text": "<p>离心管必须对称放入套管中，防止机身振动，若只有一支样品管，另外一支要用等质量的水代替。</p>"
+        },
+        {
+          "id": "C",
+          "text": "<p>样品离心平稳，机器正常运行，实验者方可离开。</p>"
+        },
+        {
+          "id": "D",
+          "text": "<p>启动离心机时，应盖上离心机顶盖后，方可慢慢启动。</p>"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "analysis": "<p>A、B、D 符合离心机安全操作：停机后开盖取样品、不可外力强制制动；离心管对称配平，单管需用等质量水配平；启动前盖好顶盖并缓慢启动。C 错误：离心机运行时实验者不得擅自离开，应随时观察运行情况。</p>",
+      "acceptedAnswers": [],
+      "difficulty": "easy",
+      "tags": [
+        "离心机",
+        "设备安全",
+        "多选题",
+        "实验室安全与环保"
+      ],
+      "concepts": [
+        "高温高压设备与离心机"
+      ],
+      "sourceLabel": "课件幻灯片 1163（第五章 离心机操作）",
+      "searchText": "课件幻灯片 1163（第五章 离心机操作） 使用离心机正确的操作有",
+      "answerVerified": true,
+      "answerOrigin": "ai",
+      "analysisMissing": false,
+      "source": {
+        "format": "pack",
+        "packId": "lab-safety",
+        "batch": "lab-safety-2026-12",
+        "ref": "课件幻灯片 1163（第五章 离心机操作）",
+        "rights": "school-internal",
+        "url": "",
+        "answerOrigin": "ai"
+      }
+    }
+  ],
+  "assets": {
+    "q431_A.png": {
+      "sha256": "4e87b866c158e903c9ced386eddf2bb10b2dcb5070eb17d1f85f6200462a9232",
+      "bytes": 9911
+    },
+    "q431_B.png": {
+      "sha256": "1efd2242c49e7ad055f01401d373edf0835edd7da5a613d1c8e5cfc943fefe4f",
+      "bytes": 8476
+    },
+    "q431_C.png": {
+      "sha256": "b62479807d161a6145f1658256728e7014d7cdca0e4c62bc03ab9fb5df6c7c3f",
+      "bytes": 12200
+    },
+    "q431_D.png": {
+      "sha256": "c6a3a81747c2eaa9c4ad9922f797ed8e7864652b24aa48d5088b3f6cac65c6a7",
+      "bytes": 9408
+    },
+    "q432_A.png": {
+      "sha256": "82d5231ca57e990b98a4abbbbf7cdf8693e2da45358fed20d9c88d52eecd5059",
+      "bytes": 13140
+    },
+    "q432_B.png": {
+      "sha256": "35dbf6414f948d72133c9a4b88b4a2e47f81ea2b8035e7ad7abd028656accebc",
+      "bytes": 10072
+    },
+    "q432_C.png": {
+      "sha256": "6017a1878e7d651a2b7601a8f588994fc3b4c9509b8210b38aee6072056074f6",
+      "bytes": 13738
+    },
+    "q432_D.png": {
+      "sha256": "0bc7e195bd00371ecf937677b33e11cc4efc49c393fb967ecda9dcd5f6b34eb5",
+      "bytes": 12854
+    },
+    "q433_A.png": {
+      "sha256": "4d47e924d9d9ba902cf16d1e981ad302fcace32aa6879b556f1c06939b482a33",
+      "bytes": 15902
+    },
+    "q433_B.png": {
+      "sha256": "f722ff6d2c962b29b2d0d25d3f73e08bdac58fec87a96fb577c8c6457bad70f6",
+      "bytes": 15045
+    },
+    "q433_C.png": {
+      "sha256": "a7f05ca51f26b2c10d2198b013c8956f0c54c50065dbd4859ed3a3fb6fedc05c",
+      "bytes": 16054
+    },
+    "q433_D.png": {
+      "sha256": "70e3e5ca37da8f81866b1943500bd3b768adbf0eed4cfc72011c30e152710653",
+      "bytes": 16660
+    },
+    "q51_operations.png": {
+      "sha256": "35e3a9e64b439084ced38bdc2b1588e7cd4b7dd86f1262056ae3680614820edb",
+      "bytes": 115735
+    },
+    "q671_diagram.png": {
+      "sha256": "d4b1e5182b1c05a2e7c386d086e293eb8cadab0f528ff4d88e77abaa004c3895",
+      "bytes": 34128
+    },
+    "q672_diagram.png": {
+      "sha256": "ff923f54d3ddc196f05e45ce080da9c507443faf8d75faa6b597fa6b6c58d997",
+      "bytes": 42072
+    }
+  },
+  "notes": [
+    "题目来自《实验室安全与环保》课件中的课堂单选题、多选题、投票题与主观题（共 41 题）；课件中重复出现的幻灯片题目已合并去重。",
+    "课件未提供逐题官方答案；参考答案与解析依据课件正文整理并由 AI 推导，统一标注为 AI 参考推导，请以课程课件与教师要求为准。",
+    "图片类题目（实验操作识别、危险化学品警示标志、电击类型图）已裁切课件原图作为题干或选项插图；原课件中的投票题与判断题已按实际选项规范为单选题，主观题采用自评解答题。",
+    "课件原题分散在完整版与精简重排版中；本包按课程章节重新归并，重复题目仅保留一处。"
+  ],
+  "stats": {
+    "sourceTotal": 41,
+    "included": 41,
+    "skippedQuarantined": 0,
+    "assets": 15
+  }
+}

@@ -142,7 +142,7 @@ npm run build:web    # 只构建 .vite-dist/
 | Node 单元测试 | `npm test` | 194 / 194 |
 | Python 单元测试 | `npm run test:python` | 57 / 57 |
 | Vite 构建 | `npm run build:web` | 入口 CSS 44.92 kB（gzip 8.56 kB），15 个功能页均为独立 chunk（3–17.5 kB） |
-| 静态校验 | `npm run build:next && npm run verify` | 8,846 题（含课程包 302 + 119 题）、40,879 张共享插图、38 份知识资料、454 份四六级资料、20 个 Vite 前端文件 |
+| 静态校验 | `npm run build:next && npm run verify` | 8,887 题（含课程包 302 + 119 + 41 题）、40,879 张共享插图、54 份知识资料、454 份四六级资料、20 个 Vite 前端文件 |
 | 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
 
 ---
