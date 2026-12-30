@@ -195,12 +195,12 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
             { value: 'all', label: '全部' },
           ]}
         />
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <select
             aria-label="筛选科目"
             value={subjectFilter}
             onChange={e => setSubjectFilter((e.target as HTMLSelectElement).value)}
-            class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
+            class="h-9 min-w-0 flex-1 sm:flex-none rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
           >
             <option value="">全部科目</option>
             {(bank.subjects ?? []).map((s: any) => (
@@ -214,7 +214,7 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
             value={keyword}
             onInput={e => setKeyword((e.target as HTMLInputElement).value)}
             placeholder="搜索章节或题号…"
-            class="h-9 w-44 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
+            class="h-9 min-w-0 flex-1 basis-36 sm:flex-none sm:w-44 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
           />
         </div>
       </Card>
@@ -236,27 +236,32 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
       ) : (
         <div class="space-y-3">
           {rows.slice(0, 60).map(row => (
-            <Card key={row.id} data-question-id={row.id} padding="sm" class="flex flex-wrap items-center justify-between gap-3">
+            <Card
+              key={row.id}
+              data-question-id={row.id}
+              padding="sm"
+              class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+            >
               <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex min-w-0 items-center gap-2">
                   <Chip tone={row.meta.resolved ? 'success' : 'error'}>
                     {row.meta.resolved ? '已掌握' : `错 ${row.meta.wrongCount ?? 1} 次`}
                   </Chip>
-                  <span class="text-[14px] font-medium text-on-surface truncate">
+                  <span class="min-w-0 truncate text-[14px] font-medium text-on-surface">
                     {row.subjectName}
                     {row.chapterName ? ` · ${row.chapterName}` : ''}
                   </span>
                 </div>
-                <div class="flex flex-wrap items-center gap-3 text-[12px] text-on-surface-variant">
-                  {row.question.sourceLabel && <span>{row.question.sourceLabel}</span>}
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-on-surface-variant">
+                  {row.question.sourceLabel && <span class="break-words">{row.question.sourceLabel}</span>}
                   {row.meta.lastAt && (
-                    <span>最近：{new Date(row.meta.lastAt).toLocaleDateString('zh-CN')}</span>
+                    <span class="whitespace-nowrap">最近：{new Date(row.meta.lastAt).toLocaleDateString('zh-CN')}</span>
                   )}
                 </div>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/40 pt-2.5 md:shrink-0 md:justify-end md:gap-1.5 md:border-t-0 md:pt-0">
                 {showAi && (
-                  <>
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <Button
                       variant="outlined"
                       size="sm"
@@ -280,33 +285,35 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                     >
                       举一反三
                     </Button>
-                  </>
+                  </div>
                 )}
-                <IconButton
-                  icon={favSet.has(row.id) ? 'bookmarkFill' : 'bookmark'}
-                  label={favSet.has(row.id) ? '取消收藏' : '收藏'}
-                  active={favSet.has(row.id)}
-                  pressed={favSet.has(row.id)}
-                  size={18}
-                  class="!h-9 !w-9"
-                  onClick={() => toggleQuestionFavorite(row.id)}
-                />
-                <IconButton
-                  icon="playArrow"
-                  label="重做此题"
-                  variant="tonal"
-                  size={18}
-                  class="!h-9 !w-9"
-                  onClick={() => navigate(`#/practice?ids=${encodeURIComponent(row.id)}`)}
-                />
-                <IconButton
-                  icon={row.meta.resolved ? 'refresh' : 'taskAlt'}
-                  label={row.meta.resolved ? '重新复习' : '标记掌握'}
-                  variant="outlined"
-                  size={18}
-                  class="!h-9 !w-9"
-                  onClick={() => toggleResolved(row.id, !row.meta.resolved)}
-                />
+                <div class="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0">
+                  <IconButton
+                    icon={favSet.has(row.id) ? 'bookmarkFill' : 'bookmark'}
+                    label={favSet.has(row.id) ? '取消收藏' : '收藏'}
+                    active={favSet.has(row.id)}
+                    pressed={favSet.has(row.id)}
+                    size={18}
+                    class="!h-9 !w-9"
+                    onClick={() => toggleQuestionFavorite(row.id)}
+                  />
+                  <IconButton
+                    icon="playArrow"
+                    label="重做此题"
+                    variant="tonal"
+                    size={18}
+                    class="!h-9 !w-9"
+                    onClick={() => navigate(`#/practice?ids=${encodeURIComponent(row.id)}`)}
+                  />
+                  <IconButton
+                    icon={row.meta.resolved ? 'refresh' : 'taskAlt'}
+                    label={row.meta.resolved ? '重新复习' : '标记掌握'}
+                    variant="outlined"
+                    size={18}
+                    class="!h-9 !w-9"
+                    onClick={() => toggleResolved(row.id, !row.meta.resolved)}
+                  />
+                </div>
               </div>
             </Card>
           ))}
