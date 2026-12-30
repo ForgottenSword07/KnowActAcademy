@@ -15,7 +15,7 @@ import {
 } from '@/domain/gpa';
 import { normalizeStudySettings } from '@/infra/preferences';
 import { useAppState } from '@/state/store';
-import { Button, Card, Chip, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, Disclosure, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
 
 const POLICY_OPTIONS = GPA_POLICY_LIST.map(policy => ({
   value: policy.id,
@@ -260,9 +260,13 @@ export default function GpaPage() {
         </div>
       </Card>
 
-      <details class="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-5 text-[14px] text-on-surface-variant space-y-2">
-        <summary class="cursor-pointer font-semibold text-on-surface">计算公式与学校文件</summary>
-        <div class="mt-3 space-y-2">
+      <Disclosure
+        class="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-5 text-[14px] text-on-surface-variant"
+        summaryClass="font-semibold text-on-surface"
+        bodyClass="pt-3 space-y-2"
+        summary="计算公式与学校文件"
+      >
+        <div class="space-y-2">
           {policy.rules.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
@@ -280,7 +284,7 @@ export default function GpaPage() {
           <p class="font-medium text-on-surface">{policy.source.label}</p>
         )}
         <p>结果仅供估算，实际计入范围和成绩以教务系统为准。</p>
-      </details>
+      </Disclosure>
     </div>
   );
 }

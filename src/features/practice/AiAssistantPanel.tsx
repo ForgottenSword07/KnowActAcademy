@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Button, Chip } from '@/design-system/components';
+import { Button, Chip, Collapse, Disclosure } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import {
   AI_REASONING_EFFORT_OPTIONS,
@@ -203,12 +203,15 @@ function GradeCard({
       )}
 
       {result.parseFailed && result.rawFallback && (
-        <details class="rounded-xl border border-outline-variant/50 bg-surface-lowest/80 p-2.5 text-[12px]">
-          <summary class="cursor-pointer font-medium text-on-surface-variant">查看模型原始回复</summary>
-          <div class="mt-2">
-            <SafeAiText text={result.rawFallback} katexReady={katexReady} />
-          </div>
-        </details>
+        <Disclosure
+          class="rounded-xl border border-outline-variant/50 bg-surface-lowest/80 p-2.5 text-[12px]"
+          summaryClass="font-medium text-on-surface-variant"
+          bodyClass="pt-2"
+          chevronSize={14}
+          summary="查看模型原始回复"
+        >
+          <SafeAiText text={result.rawFallback} katexReady={katexReady} />
+        </Disclosure>
       )}
 
       {canSelfGrade && onApplySelfGrade && (
@@ -850,42 +853,12 @@ export default function AiAssistantPanel({
 
   const quickChips = thread ? getQuickFollowupChips(thread.mode, thread.lastGradeResult?.verdict) : [];
 
-  if (canCollapse && collapsed) {
-    return (
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/30 bg-surface-low/80 px-4 py-2.5 md-enter">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
-            <Icon name="sparkle" size={16} />
-          </span>
-          <span class="text-[14px] font-semibold text-on-surface">
-            AI 助教{thread ? ` · ${MODE_LABELS[thread.mode]}` : ''}
-          </span>
-          {thread?.mode === 'hint' && <Chip tone="primary">{thread.hintLevel}</Chip>}
-          <Chip>
-            {running
-              ? phaseLabel || '生成中…'
-              : thread?.turns.length
-                ? `${thread.turns.length} 条记录`
-                : '已收起'}
-          </Chip>
-        </div>
-        <Button
-          variant="tonal"
-          size="sm"
-          icon="chevronDown"
-          aria-expanded={false}
-          onClick={() => setPanelCollapsed(false)}
-        >
-          展开
-        </Button>
-      </div>
-    );
-  }
+  const isPanelExpanded = !(canCollapse && collapsed);
 
   return (
-    <div class="rounded-2xl border border-primary/30 bg-surface-low/80 p-4 space-y-3.5 md-enter">
+    <div class="rounded-2xl border border-primary/30 bg-surface-low/80 md-enter">
       {/* Header */}
-      <div class="space-y-2 border-b border-outline-variant/50 pb-2.5">
+      <div class={`space-y-2 ${isPanelExpanded ? 'px-4 pt-3.5 pb-2.5' : 'px-4 py-2.5'}`}>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
@@ -895,43 +868,69 @@ export default function AiAssistantPanel({
               AI 助教{thread ? ` · ${MODE_LABELS[thread.mode]}` : ''}
             </span>
             {thread?.mode === 'hint' && <Chip tone="primary">{thread.hintLevel}</Chip>}
+            {!isPanelExpanded && (
+              <Chip>
+                {running
+                  ? phaseLabel || '生成中…'
+                  : thread?.turns.length
+                    ? `${thread.turns.length} 条记录`
+                    : '已收起'}
+              </Chip>
+            )}
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
-            {running && (
-              <Button variant="tonal" tone="danger" size="sm" onClick={stopGeneration}>
-                停止生成
-              </Button>
-            )}
-            {thread && !running && (
+            {isPanelExpanded ? (
               <>
-                <Button
-                  variant="text"
-                  size="sm"
-                  icon="refresh"
-                  onClick={() => void executeAction(thread.mode, { hintLevel: thread.hintLevel })}
-                >
-                  重新生成
-                </Button>
-                <Button variant="text" size="sm" icon="delete" onClick={handleClearThread}>
-                  清空对话
-                </Button>
+                {running && (
+                  <Button variant="tonal" tone="danger" size="sm" onClick={stopGeneration}>
+                    停止生成
+                  </Button>
+                )}
+                {thread && !running && (
+                  <>
+                    <Button
+                      variant="text"
+                      size="sm"
+                      icon="refresh"
+                      onClick={() => void executeAction(thread.mode, { hintLevel: thread.hintLevel })}
+                    >
+                      重新生成
+                    </Button>
+                    <Button variant="text" size="sm" icon="delete" onClick={handleClearThread}>
+                      清空对话
+                    </Button>
+                  </>
+                )}
+                {canCollapse && (
+                  <Button
+                    variant="text"
+                    size="sm"
+                    icon="close"
+                    aria-expanded={true}
+                    onClick={() => setPanelCollapsed(true)}
+                  >
+                    收起
+                  </Button>
+                )}
               </>
-            )}
-            {canCollapse && (
+            ) : (
               <Button
-                variant="text"
+                variant="tonal"
                 size="sm"
-                icon="close"
-                aria-expanded={true}
-                onClick={() => setPanelCollapsed(true)}
+                icon="chevronDown"
+                aria-expanded={false}
+                onClick={() => setPanelCollapsed(false)}
               >
-                收起
+                展开
               </Button>
             )}
           </div>
         </div>
+      </div>
 
+      <Collapse open={isPanelExpanded}>
+        <div class="space-y-3.5 border-t border-outline-variant/50 px-4 pb-4 pt-3">
         {/* Live Model & Reasoning Effort Switcher */}
         <div class="flex flex-wrap items-center gap-2 text-[12px]">
           <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
@@ -989,7 +988,6 @@ export default function AiAssistantPanel({
             </span>
           )}
         </div>
-      </div>
 
       {/* Hard gatekeeper banner */}
       {blockedMessage && (
@@ -1020,22 +1018,27 @@ export default function AiAssistantPanel({
 
       {/* Collapsible Two-Stage OCR Transcript */}
       {thread?.ocrText && (
-        <details class="rounded-xl border border-outline-variant/60 bg-surface-lowest px-3.5 py-2.5 text-[12px]">
-          <summary class="cursor-pointer font-medium text-on-surface-variant select-none">
-            已由独立 OCR 模型（{thread.ocrModelLabel || 'OCR'}）转写图片/手写内容（点击展开核对）
-          </summary>
-          <div class="mt-2 border-t border-outline-variant/40 pt-2">
-            <SafeAiText text={thread.ocrText} katexReady={katexReady} />
-          </div>
-        </details>
+        <Disclosure
+          class="rounded-xl border border-outline-variant/60 bg-surface-lowest px-3.5 py-2.5 text-[12px]"
+          summaryClass="font-medium text-on-surface-variant"
+          bodyClass="mt-2 border-t border-outline-variant/40 pt-2"
+          chevronSize={14}
+          summary={`已由独立 OCR 模型（${thread.ocrModelLabel || 'OCR'}）转写图片/手写内容（点击展开核对）`}
+        >
+          <SafeAiText text={thread.ocrText} katexReady={katexReady} />
+        </Disclosure>
       )}
 
       {/* Prior hint carry-over notice */}
       {thread?.priorHintSummary && (
-        <details class="rounded-xl border border-outline-variant/50 bg-surface-lowest/70 px-3 py-2 text-[12px] text-on-surface-variant">
-          <summary class="cursor-pointer select-none">已带入提交前的提示摘要（避免重复讲解）</summary>
-          <div class="mt-1.5 whitespace-pre-wrap">{thread.priorHintSummary}</div>
-        </details>
+        <Disclosure
+          class="rounded-xl border border-outline-variant/50 bg-surface-lowest/70 px-3 py-2 text-[12px] text-on-surface-variant"
+          bodyClass="pt-1.5 whitespace-pre-wrap"
+          chevronSize={14}
+          summary="已带入提交前的提示摘要（避免重复讲解）"
+        >
+          {thread.priorHintSummary}
+        </Disclosure>
       )}
 
       {/* Conversation turns */}
@@ -1188,6 +1191,8 @@ export default function AiAssistantPanel({
           )}
         </div>
       )}
+        </div>
+      </Collapse>
     </div>
   );
 }

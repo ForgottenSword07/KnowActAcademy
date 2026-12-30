@@ -298,6 +298,30 @@
   animation: md-spring-enter var(--md-duration-medium) var(--md-motion-emphasized) backwards;
 }
 
+/* Smooth MD3 height collapse/expand (grid-template-rows 0fr <-> 1fr) */
+.md-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--md-duration-medium) var(--md-motion-emphasized),
+    opacity var(--md-duration-short) var(--md-motion-standard);
+}
+
+.md-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.md-collapse > .md-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.md-chevron {
+  transition: transform var(--md-duration-medium) var(--md-motion-emphasized);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

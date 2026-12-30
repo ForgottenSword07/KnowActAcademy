@@ -5,7 +5,7 @@ import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichH
 import { loadInk } from '@/infra/ink-store';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
-import { Button, Card, Chip, Dialog, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, Dialog, Disclosure, PageHeader, SegmentedButton } from '@/design-system/components';
 import { showToast, toggleQuestionFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import type { AiTriggerRequest } from '@/features/practice/AiAssistantPanel';
@@ -349,14 +349,15 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
                 </div>
               ) : aiQuestion ? (
                 <>
-                  <details class="rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3" open>
-                    <summary class="cursor-pointer text-[12px] font-semibold text-on-surface-variant select-none">
-                      题干预览（{aiQuestion.id}）
-                    </summary>
-                    <div class="mt-2 space-y-2">
-                      <CompactStemPreview html={aiQuestion.stem} />
-                    </div>
-                  </details>
+                  <Disclosure
+                    defaultOpen
+                    class="rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3"
+                    summaryClass="text-[12px] font-semibold text-on-surface-variant"
+                    bodyClass="pt-2 space-y-2"
+                    summary={`题干预览（${aiQuestion.id}）`}
+                  >
+                    <CompactStemPreview html={aiQuestion.stem} />
+                  </Disclosure>
 
                   <Suspense
                     fallback={

@@ -52,6 +52,8 @@ import {
   Card,
   Chip,
   ChoiceOptionList,
+  Collapse,
+  Disclosure,
   PageHeader,
   SegmentedButton,
   questionTypeChipTone,
@@ -706,7 +708,12 @@ export default function AiPracticePage({
         title="AI 出题"
         subtitle="生成临时练习题或导入单道题目，仅存于本地临时区，不写入主题库、学习统计与云端同步"
         actions={
-          <Button variant="tonal" size="sm" onClick={() => setPanelOpen(v => !v)}>
+          <Button
+            variant="tonal"
+            size="sm"
+            aria-expanded={panelOpen}
+            onClick={() => setPanelOpen(v => !v)}
+          >
             {panelOpen ? '收起出题/导入面板' : '出题 / 导入单题'}
           </Button>
         }
@@ -785,7 +792,8 @@ export default function AiPracticePage({
       )}
 
       {/* Generator & Single-Question Temp Import Panel */}
-      {panelOpen && (
+      <Collapse open={panelOpen} class="!mt-0">
+        <div class="pt-5">
         <Card class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <SegmentedButton<PanelTab>
@@ -1082,7 +1090,8 @@ export default function AiPracticePage({
             </div>
           )}
         </Card>
-      )}
+        </div>
+      </Collapse>
 
       {genWarnings.length > 0 && (
         <div class="rounded-2xl border border-warning/40 bg-warning-container/35 px-4 py-2.5 text-[12.5px] text-on-warning-container">
@@ -1331,7 +1340,7 @@ export default function AiPracticePage({
 
           {/* Optional Scratchpad for Objective / Fill */}
           {currentQuestion.type !== 'solution' && (
-            <div class="space-y-2">
+            <div>
               <button
                 type="button"
                 onClick={() => setScratchpadOpen(v => !v)}
@@ -1339,23 +1348,26 @@ export default function AiPracticePage({
                 class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-[12px] font-medium text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer transition-colors"
               >
                 <span>{scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}</span>
+                <Icon name="chevronDown" size={14} class={`md-chevron ${scratchpadOpen ? 'rotate-180' : ''}`} />
               </button>
-              {scratchpadOpen && (
-                <Suspense
-                  fallback={
-                    <div class="flex h-[220px] items-center justify-center rounded-2xl border border-outline-variant/60 bg-surface-lowest text-[13px] text-on-surface-variant">
-                      正在加载手写板…
-                    </div>
-                  }
-                >
-                  <HandwritingPad
-                    questionId={currentQuestion.id}
-                    height={220}
-                    placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
-                    onInkChange={setHasHandwriting}
-                  />
-                </Suspense>
-              )}
+              <Collapse open={scratchpadOpen} lazy>
+                <div class="pt-2">
+                  <Suspense
+                    fallback={
+                      <div class="flex h-[220px] items-center justify-center rounded-2xl border border-outline-variant/60 bg-surface-lowest text-[13px] text-on-surface-variant">
+                        正在加载手写板…
+                      </div>
+                    }
+                  >
+                    <HandwritingPad
+                      questionId={currentQuestion.id}
+                      height={220}
+                      placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
+                      onInkChange={setHasHandwriting}
+                    />
+                  </Suspense>
+                </div>
+              </Collapse>
             </div>
           )}
 
@@ -1505,14 +1517,15 @@ export default function AiPracticePage({
               </div>
 
               {currentQuestion.derivation && (
-                <details class="rounded-xl border border-outline-variant/50 bg-surface-lowest/70 px-3.5 py-2.5 text-[12.5px]">
-                  <summary class="cursor-pointer font-medium text-on-surface-variant select-none">
-                    查看 AI 内部验算过程（仅供参考）
-                  </summary>
-                  <div class="mt-2 border-t border-outline-variant/40 pt-2">
-                    <SafeAiText text={currentQuestion.derivation} katexReady={katexReady} class="text-[13px]" />
-                  </div>
-                </details>
+                <Disclosure
+                  class="rounded-xl border border-outline-variant/50 bg-surface-lowest/70 px-3.5 py-2.5 text-[12.5px]"
+                  summaryClass="font-medium text-on-surface-variant"
+                  bodyClass="mt-2 border-t border-outline-variant/40 pt-2"
+                  chevronSize={14}
+                  summary="查看 AI 内部验算过程（仅供参考）"
+                >
+                  <SafeAiText text={currentQuestion.derivation} katexReady={katexReady} class="text-[13px]" />
+                </Disclosure>
               )}
             </div>
           )}

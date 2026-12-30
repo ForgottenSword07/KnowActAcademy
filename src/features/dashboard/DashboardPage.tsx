@@ -184,7 +184,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-[16px] font-semibold text-on-surface">科目与题库</h2>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(bank.subjects ?? []).map((subject: any) => {
             const active = subject.id === activeSubject?.id;
             const list = bankIndex.subjectQuestions?.get(subject.id) ?? [];
@@ -199,7 +199,7 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
                   setActiveSubject(subject.id);
                   navigate(`#/?subject=${encodeURIComponent(subject.id)}`);
                 }}
-                class={`md-press flex items-center gap-3 rounded-2xl border p-4 text-left cursor-pointer ${
+                class={`md-press flex min-w-0 items-center gap-3 rounded-2xl border p-4 text-left cursor-pointer ${
                   active
                     ? 'border-primary bg-primary-container/60 text-on-primary-container'
                     : 'border-outline-variant/60 bg-surface-lowest text-on-surface hover:bg-surface-container'
@@ -240,14 +240,14 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
               <Icon name="arrowRight" size={15} />
             </a>
           </div>
-          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {chapters.map((chapter: any) => {
               const qCount = bankIndex.chapterQuestions?.get(activeSubject.id)?.get(chapter.id)?.length ?? 0;
               return (
                 <a
                   key={chapter.id}
                   href={`#/practice?subject=${encodeURIComponent(activeSubject.id)}&chapter=${encodeURIComponent(chapter.id)}`}
-                  class="md-press flex items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3.5 hover:bg-surface-container transition-colors"
+                  class="md-press flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3.5 hover:bg-surface-container transition-colors"
                 >
                   <div class="min-w-0">
                     <div class="truncate text-[14px] font-medium text-on-surface">{chapter.name}</div>

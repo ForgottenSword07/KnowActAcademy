@@ -9,7 +9,7 @@ import {
 } from '@/infra/knowledge';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
-import { Button, Card, Chip, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, Collapse, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast, toggleKnowledgeFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
@@ -342,7 +342,7 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
           <p class="py-8 text-center text-[14px] text-on-surface-variant">未找到匹配的学习资料。</p>
         </Card>
       ) : selectedGroup ? (
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {filteredArticles.map(renderArticleCard)}
         </div>
       ) : (
@@ -350,7 +350,7 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
           {groupedFilteredArticles.map(group => {
             const isCollapsed = Boolean(collapsedGroups[group.id]);
             return (
-              <section key={group.id} class="space-y-3">
+              <section key={group.id}>
                 <div class="flex items-center justify-between gap-3">
                   <button
                     type="button"
@@ -358,22 +358,13 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
                     onClick={() => toggleGroup(group.id)}
                     class="md-press flex items-center gap-2 min-w-0 rounded-full py-1 pr-2 text-left cursor-pointer hover:bg-surface-container transition-colors"
                   >
-                    <svg
-                      width={18}
-                      height={18}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width={1.9}
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden={true}
-                      class={`shrink-0 text-on-surface-variant transition-transform duration-200 motion-reduce:transition-none ${
+                    <Icon
+                      name="chevronDown"
+                      size={18}
+                      class={`md-chevron shrink-0 text-on-surface-variant ${
                         isCollapsed ? '-rotate-90' : 'rotate-0'
                       }`}
-                    >
-                      <path d="M6 9l6 6 6-6" />
-                    </svg>
+                    />
                     <h2 class="text-[16px] font-semibold tracking-tight text-on-surface truncate">
                       {group.name}
                     </h2>
@@ -385,11 +376,11 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
                     仅看此类
                   </Button>
                 </div>
-                {!isCollapsed && (
-                  <div class="grid gap-3 sm:grid-cols-2">
+                <Collapse open={!isCollapsed}>
+                  <div class="grid grid-cols-1 gap-3 pt-3 sm:grid-cols-2">
                     {group.articles.map(renderArticleCard)}
                   </div>
-                )}
+                </Collapse>
               </section>
             );
           })}

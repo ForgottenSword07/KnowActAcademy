@@ -1,5 +1,5 @@
 import type { ComponentChildren, ComponentProps } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import type { IconName } from '@/registry/types';
 
@@ -130,7 +130,7 @@ export function questionTypeChipTone(type?: string): 'primary' | 'tertiary' {
 export function Chip({ children, tone = 'neutral', class: className = '' }: ChipProps) {
   return (
     <span
-      class={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${CHIP_TONES[tone]} ${className}`}
+      class={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${CHIP_TONES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -338,3 +338,107 @@ export function SecretInput({
 }
 
 export { ChoiceOptionList, type ChoiceOptionItem, type ChoiceOptionListProps } from './ChoiceOptionList';
+
+interface CollapseProps {
+  open: boolean;
+  lazy?: boolean;
+  class?: string;
+  innerClass?: string;
+  children: ComponentChildren;
+}
+
+/**
+ * Pure-CSS MD3 smooth height collapse/expand (`grid-template-rows: 0fr <-> 1fr`).
+ * Uses no `transform`/`filter` so `position: fixed` descendants (e.g. fullscreen pads) work cleanly.
+ */
+export function Collapse({
+  open,
+  lazy = false,
+  class: className = '',
+  innerClass = '',
+  children,
+}: CollapseProps) {
+  const [mounted, setMounted] = useState(!lazy || open);
+  const [shown, setShown] = useState(open);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      if (!mounted) {
+        setMounted(true);
+        let raf2 = 0;
+        const raf1 = requestAnimationFrame(() => {
+          raf2 = requestAnimationFrame(() => setShown(true));
+        });
+        return () => {
+          cancelAnimationFrame(raf1);
+          if (raf2) cancelAnimationFrame(raf2);
+        };
+      }
+      setShown(true);
+      return;
+    }
+    setShown(false);
+  }, [open, mounted]);
+
+  useEffect(() => {
+    const el = containerRef.current as (HTMLDivElement & { inert?: boolean }) | null;
+    if (el) el.inert = !open;
+  }, [open, mounted]);
+
+  if (!mounted) return null;
+
+  return (
+    <div
+      ref={containerRef}
+      class={`md-collapse ${className}`}
+      data-open={shown ? 'true' : 'false'}
+      aria-hidden={!open}
+    >
+      <div class={`md-collapse-inner ${innerClass}`}>{children}</div>
+    </div>
+  );
+}
+
+interface DisclosureProps {
+  summary: ComponentChildren;
+  defaultOpen?: boolean;
+  class?: string;
+  summaryClass?: string;
+  bodyClass?: string;
+  chevronSize?: number;
+  children: ComponentChildren;
+}
+
+export function Disclosure({
+  summary,
+  defaultOpen = false,
+  class: className = '',
+  summaryClass = '',
+  bodyClass = '',
+  chevronSize = 15,
+  children,
+}: DisclosureProps) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div class={className}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+        class={`flex w-full cursor-pointer items-center justify-between gap-2 text-left select-none ${summaryClass}`}
+      >
+        <span class="min-w-0 flex-1">{summary}</span>
+        <Icon
+          name="chevronDown"
+          size={chevronSize}
+          class={`md-chevron shrink-0 text-on-surface-variant ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <Collapse open={open} lazy={!defaultOpen}>
+        <div class={bodyClass}>{children}</div>
+      </Collapse>
+    </div>
+  );
+}

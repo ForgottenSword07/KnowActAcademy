@@ -32,7 +32,9 @@ import {
   Card,
   Chip,
   ChoiceOptionList,
+  Collapse,
   Dialog,
+  Disclosure,
   LinearProgress,
   PageHeader,
   SegmentedButton,
@@ -49,6 +51,35 @@ const DIFFICULTY_LABELS: Record<string, string> = {
 };
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+function readResponsiveColumnCount(): 1 | 2 | 3 {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 3;
+  if (window.matchMedia('(min-width: 1024px)').matches) return 3;
+  if (window.matchMedia('(min-width: 640px)').matches) return 2;
+  return 1;
+}
+
+function useResponsiveColumns(): 1 | 2 | 3 {
+  const [cols, setCols] = useState<1 | 2 | 3>(readResponsiveColumnCount);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mqLg = window.matchMedia('(min-width: 1024px)');
+    const mqSm = window.matchMedia('(min-width: 640px)');
+    const update = () => {
+      setCols(mqLg.matches ? 3 : mqSm.matches ? 2 : 1);
+    };
+    update();
+    mqLg.addEventListener('change', update);
+    mqSm.addEventListener('change', update);
+    return () => {
+      mqLg.removeEventListener('change', update);
+      mqSm.removeEventListener('change', update);
+    };
+  }, []);
+
+  return cols;
+}
 
 interface PracticeHubViewProps {
   bank: any;
@@ -84,6 +115,17 @@ export default function PracticeHubView({
   );
   const allChapters = useMemo<any[]>(() => subject?.chapters ?? [], [subject]);
   const topChapters = useMemo(() => topLevelChapters(subject), [subject]);
+  const chapterCols = useResponsiveColumns();
+  const topChapterColumns = useMemo(() => {
+    const cols: Array<Array<{ ch: any; idx: number }>> = Array.from(
+      { length: chapterCols },
+      () => [],
+    );
+    topChapters.forEach((ch: any, idx: number) => {
+      cols[idx % chapterCols].push({ ch, idx });
+    });
+    return cols;
+  }, [topChapters, chapterCols]);
 
   const [expandedChapters, setExpandedChapters] = useState<string[]>([]);
   const [customOpen, setCustomOpen] = useState<boolean>(
@@ -493,98 +535,119 @@ export default function PracticeHubView({
               <span>支持单章或同科目多章组合</span>
             </div>
 
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="group" aria-label="选择章节范围">
-              {topChapters.map((ch: any) => {
-                const selState = chapterSelectionState(allChapters, parsedQuery.chapterIds, ch.id);
-                const children = allChapters.filter((c: any) => c.parentId === ch.id);
-                const qCount = bankIndex.chapterQuestions?.get(subject?.id)?.get(ch.id)?.length ?? 0;
-                const isExpanded = expandedChapters.includes(ch.id);
+            <div
+              class={`grid items-start gap-2 ${
+                chapterCols === 3 ? 'grid-cols-3' : chapterCols === 2 ? 'grid-cols-2' : 'grid-cols-1'
+              }`}
+              role="group"
+              aria-label="选择章节范围"
+            >
+              {topChapterColumns.map((colItems, colIdx) => (
+                <div key={colIdx} class="flex min-w-0 flex-col gap-2">
+                  {colItems.map(({ ch }) => {
+                    const selState = chapterSelectionState(allChapters, parsedQuery.chapterIds, ch.id);
+                    const children = allChapters.filter((c: any) => c.parentId === ch.id);
+                    const qCount = bankIndex.chapterQuestions?.get(subject?.id)?.get(ch.id)?.length ?? 0;
+                    const isExpanded = expandedChapters.includes(ch.id);
 
-                return (
-                  <div
-                    key={ch.id}
-                    class={`rounded-2xl border transition-colors ${
-                      selState === 'checked'
-                        ? 'border-primary bg-primary-container/35'
-                        : selState === 'indeterminate'
-                          ? 'border-primary/60 bg-primary-container/15'
-                          : 'border-outline-variant/60 bg-surface-lowest'
-                    }`}
-                  >
-                    <div class="flex items-center gap-2 px-3 py-2.5">
-                      <button
-                        type="button"
-                        aria-pressed={selState === 'checked'}
-                        onClick={() => {
-                          const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, ch.id);
-                          updateHubQuery({ chapterIds: nextIds, page: 1 });
-                        }}
-                        class="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+                    return (
+                      <div
+                        key={ch.id}
+                        class={`min-w-0 rounded-2xl border transition-colors ${
+                          selState === 'checked'
+                            ? 'border-primary bg-primary-container/35'
+                            : selState === 'indeterminate'
+                              ? 'border-primary/60 bg-primary-container/15'
+                              : 'border-outline-variant/60 bg-surface-lowest'
+                        }`}
                       >
-                        <span
-                          aria-hidden="true"
-                          class={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold ${
-                            selState === 'checked'
-                              ? 'border-primary bg-primary text-on-primary'
-                              : selState === 'indeterminate'
-                                ? 'border-primary bg-primary/20 text-primary'
-                                : 'border-outline-variant bg-surface-lowest'
-                          }`}
-                        >
-                          {selState === 'checked' ? '✓' : selState === 'indeterminate' ? '–' : ''}
-                        </span>
-                        <span class="min-w-0 flex-1 truncate text-[13px] font-medium text-on-surface">
-                          {ch.name}
-                        </span>
-                        <span class="shrink-0 text-[11px] text-on-surface-variant tabular-nums">{qCount}</span>
-                      </button>
-                      {children.length > 0 && (
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-label={`${isExpanded ? '收起' : '展开'}${ch.name}的小节`}
-                          onClick={() => toggleExpandChapter(ch.id)}
-                          class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
-                        >
-                          <Icon
-                            name="chevronDown"
-                            size={15}
-                            class={`transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-                          />
-                        </button>
-                      )}
-                    </div>
-
-                    {children.length > 0 && isExpanded && (
-                      <div class="flex flex-wrap gap-1.5 border-t border-outline-variant/40 px-3 py-2.5">
-                        {children.map((sub: any) => {
-                          const subState = chapterSelectionState(allChapters, parsedQuery.chapterIds, sub.id);
-                          const subCount = bankIndex.chapterQuestions?.get(subject?.id)?.get(sub.id)?.length ?? 0;
-                          return (
-                            <button
-                              key={sub.id}
-                              type="button"
-                              aria-pressed={subState === 'checked'}
-                              onClick={() => {
-                                const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, sub.id);
-                                updateHubQuery({ chapterIds: nextIds, page: 1 });
-                              }}
-                              class={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] cursor-pointer ${
-                                subState === 'checked'
-                                  ? 'border-primary bg-primary-container text-on-primary-container font-medium'
-                                  : 'border-outline-variant/60 bg-surface-low text-on-surface-variant hover:bg-surface-container'
+                        <div class={`flex min-w-0 gap-2 px-3 py-2.5 ${isExpanded ? 'items-start' : 'items-center'}`}>
+                          <button
+                            type="button"
+                            aria-pressed={selState === 'checked'}
+                            onClick={() => {
+                              const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, ch.id);
+                              updateHubQuery({ chapterIds: nextIds, page: 1 });
+                            }}
+                            class={`flex min-w-0 flex-1 gap-2.5 text-left cursor-pointer ${
+                              isExpanded ? 'items-start' : 'items-center'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              class={`${isExpanded ? 'mt-[2px] ' : ''}inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[11px] font-bold ${
+                                selState === 'checked'
+                                  ? 'border-primary bg-primary text-on-primary'
+                                  : selState === 'indeterminate'
+                                    ? 'border-primary bg-primary/20 text-primary'
+                                    : 'border-outline bg-surface-lowest'
                               }`}
                             >
-                              <span>{sub.name}</span>
-                              <span class="opacity-70 tabular-nums">{subCount}</span>
+                              {selState === 'checked' ? '✓' : selState === 'indeterminate' ? '–' : ''}
+                            </span>
+                            <span
+                              title={ch.name}
+                              class={`min-w-0 flex-1 text-[13px] font-medium text-on-surface ${
+                                isExpanded ? 'whitespace-normal break-words leading-snug' : 'truncate'
+                              }`}
+                            >
+                              {ch.name}
+                            </span>
+                            <span class={`${isExpanded ? 'mt-[2px] ' : ''}shrink-0 text-[11px] text-on-surface-variant tabular-nums`}>
+                              {qCount}
+                            </span>
+                          </button>
+                          {children.length > 0 && (
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              aria-label={`${isExpanded ? '收起' : '展开'}${ch.name}的小节`}
+                              onClick={() => toggleExpandChapter(ch.id)}
+                              class={`${isExpanded ? '-mt-0.5 ' : ''}inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer`}
+                            >
+                              <Icon
+                                name="chevronDown"
+                                size={15}
+                                class={`md-chevron ${isExpanded ? 'rotate-180' : ''}`}
+                              />
                             </button>
-                          );
-                        })}
+                          )}
+                        </div>
+
+                        {children.length > 0 && (
+                          <Collapse open={isExpanded} lazy>
+                            <div class="flex flex-wrap gap-1.5 border-t border-outline-variant/40 px-3 py-2.5">
+                              {children.map((sub: any) => {
+                                const subState = chapterSelectionState(allChapters, parsedQuery.chapterIds, sub.id);
+                                const subCount = bankIndex.chapterQuestions?.get(subject?.id)?.get(sub.id)?.length ?? 0;
+                                return (
+                                  <button
+                                    key={sub.id}
+                                    type="button"
+                                    aria-pressed={subState === 'checked'}
+                                    onClick={() => {
+                                      const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, sub.id);
+                                      updateHubQuery({ chapterIds: nextIds, page: 1 });
+                                    }}
+                                    class={`inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-left text-[11.5px] cursor-pointer ${
+                                      subState === 'checked'
+                                        ? 'border-primary bg-primary-container text-on-primary-container font-medium'
+                                        : 'border-outline-variant/60 bg-surface-low text-on-surface-variant hover:bg-surface-container'
+                                    }`}
+                                  >
+                                    <span class="break-words">{sub.name}</span>
+                                    <span class="shrink-0 opacity-70 tabular-nums">{subCount}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </Collapse>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -598,11 +661,12 @@ export default function PracticeHubView({
             >
               <Icon name="tune" size={15} />
               <span>更多筛选{hasAdvancedFilter ? '（已启用）' : ''}</span>
-              <Icon name="chevronDown" size={14} class={`transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+              <Icon name="chevronDown" size={14} class={`md-chevron ${filtersOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            {filtersOpen && (
-              <div class="mt-3 grid gap-3 rounded-2xl border border-outline-variant/50 bg-surface-lowest p-4 sm:grid-cols-3">
+            <Collapse open={filtersOpen} lazy>
+              <div class="pt-3">
+              <div class="grid grid-cols-1 gap-3 rounded-2xl border border-outline-variant/50 bg-surface-lowest p-4 sm:grid-cols-3">
                 <label class="flex flex-col gap-1 text-[12px] text-on-surface-variant">
                   题型
                   <select
@@ -678,7 +742,8 @@ export default function PracticeHubView({
                   </div>
                 )}
               </div>
-            )}
+              </div>
+            </Collapse>
           </div>
         </div>
 
@@ -981,108 +1046,116 @@ export default function PracticeHubView({
 
       {/* View B: Expandable Chapter Directory Cards */}
       {parsedQuery.view === 'chapters' && (
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {topChapters.map((ch: any, idx: number) => {
-            const questions = bankIndex.chapterQuestions?.get(subject?.id)?.get(ch.id) ?? [];
-            const eligible = questions.filter(isScorable);
-            const done = eligible.filter((q: any) => attemptIndex.latest.has(q.id)).length;
-            const children = allChapters.filter((c: any) => c.parentId === ch.id);
-            const selState = chapterSelectionState(allChapters, parsedQuery.chapterIds, ch.id);
+        <div
+          class={`grid items-start gap-3 ${
+            chapterCols === 3 ? 'grid-cols-3' : chapterCols === 2 ? 'grid-cols-2' : 'grid-cols-1'
+          }`}
+        >
+          {topChapterColumns.map((colItems, colIdx) => (
+            <div key={colIdx} class="flex min-w-0 flex-col gap-3">
+              {colItems.map(({ ch, idx }) => {
+                const questions = bankIndex.chapterQuestions?.get(subject?.id)?.get(ch.id) ?? [];
+                const eligible = questions.filter(isScorable);
+                const done = eligible.filter((q: any) => attemptIndex.latest.has(q.id)).length;
+                const children = allChapters.filter((c: any) => c.parentId === ch.id);
+                const selState = chapterSelectionState(allChapters, parsedQuery.chapterIds, ch.id);
 
-            return (
-              <Card key={ch.id} class="flex flex-col justify-between gap-3">
-                <div class="space-y-2.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold tracking-wider text-on-surface-variant uppercase">
-                      CHAPTER {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <Chip>{questions.length.toLocaleString()} 题</Chip>
-                  </div>
+                return (
+                  <Card key={ch.id} class="flex flex-col justify-between gap-3">
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold tracking-wider text-on-surface-variant uppercase">
+                          CHAPTER {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <Chip>{questions.length.toLocaleString()} 题</Chip>
+                      </div>
 
-                  <div>
-                    <h3 class="text-[15px] font-semibold text-on-surface">{ch.name}</h3>
-                    <p class="mt-0.5 text-[12px] text-on-surface-variant">
-                      {children.length > 0 ? `${children.length} 个小节 · ` : ''}已练 {done} / {eligible.length} 题
-                    </p>
-                  </div>
+                      <div>
+                        <h3 class="text-[15px] font-semibold text-on-surface">{ch.name}</h3>
+                        <p class="mt-0.5 text-[12px] text-on-surface-variant">
+                          {children.length > 0 ? `${children.length} 个小节 · ` : ''}已练 {done} / {eligible.length} 题
+                        </p>
+                      </div>
 
-                  <LinearProgress value={done} max={Math.max(1, eligible.length)} label={`${ch.name} 练习进度`} />
-                </div>
+                      <LinearProgress value={done} max={Math.max(1, eligible.length)} label={`${ch.name} 练习进度`} />
+                    </div>
 
-                <div class="space-y-2 pt-1">
-                  <div class="flex items-center gap-2">
-                    <Button
-                      variant={selState === 'checked' ? 'tonal' : 'outlined'}
-                      size="sm"
-                      onClick={() => {
-                        const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, ch.id);
-                        updateHubQuery({ chapterIds: nextIds, page: 1 });
-                      }}
-                    >
-                      {selState === 'checked' ? '已选入范围' : selState === 'indeterminate' ? '部分已选' : '选入范围'}
-                    </Button>
-                    <Button
-                      variant="filled"
-                      size="sm"
-                      icon="play"
-                      onClick={() => handleStartChapter(ch.id, ch.name)}
-                    >
-                      刷本章
-                    </Button>
-                  </div>
+                    <div class="space-y-2 pt-1">
+                      <div class="flex items-center gap-2">
+                        <Button
+                          variant={selState === 'checked' ? 'tonal' : 'outlined'}
+                          size="sm"
+                          onClick={() => {
+                            const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, ch.id);
+                            updateHubQuery({ chapterIds: nextIds, page: 1 });
+                          }}
+                        >
+                          {selState === 'checked' ? '已选入范围' : selState === 'indeterminate' ? '部分已选' : '选入范围'}
+                        </Button>
+                        <Button
+                          variant="filled"
+                          size="sm"
+                          icon="play"
+                          onClick={() => handleStartChapter(ch.id, ch.name)}
+                        >
+                          刷本章
+                        </Button>
+                      </div>
 
-                  {children.length > 0 && (
-                    <details class="rounded-xl border border-outline-variant/50 bg-surface-low/50 px-3 py-2">
-                      <summary class="flex cursor-pointer items-center justify-between text-[12.5px] font-medium text-on-surface-variant select-none">
-                        <span>查看章节目录（{children.length} 小节）</span>
-                        <Icon name="chevronDown" size={14} />
-                      </summary>
-                      <div class="mt-2 divide-y divide-outline-variant/40">
-                        {children.map((sub: any) => {
-                          const subQuestions = bankIndex.chapterQuestions?.get(subject?.id)?.get(sub.id) ?? [];
-                          const subDone = subQuestions.filter((q: any) => attemptIndex.latest.has(q.id)).length;
-                          const subSelected = chapterSelectionState(allChapters, parsedQuery.chapterIds, sub.id) === 'checked';
-                          return (
-                            <div key={sub.id} class="flex items-center justify-between gap-2 py-2 text-[12px]">
-                              <div class="min-w-0 flex-1">
-                                <div class="truncate font-medium text-on-surface">{sub.name}</div>
-                                <div class="text-[11px] text-on-surface-variant tabular-nums">
-                                  {subDone}/{subQuestions.length} 题
+                      {children.length > 0 && (
+                        <Disclosure
+                          class="rounded-xl border border-outline-variant/50 bg-surface-low/50 px-3 py-2"
+                          summaryClass="text-[12.5px] font-medium text-on-surface-variant"
+                          bodyClass="mt-2 divide-y divide-outline-variant/40"
+                          chevronSize={14}
+                          summary={`查看章节目录（${children.length} 小节）`}
+                        >
+                          {children.map((sub: any) => {
+                            const subQuestions = bankIndex.chapterQuestions?.get(subject?.id)?.get(sub.id) ?? [];
+                            const subDone = subQuestions.filter((q: any) => attemptIndex.latest.has(q.id)).length;
+                            const subSelected = chapterSelectionState(allChapters, parsedQuery.chapterIds, sub.id) === 'checked';
+                            return (
+                              <div key={sub.id} class="flex items-center justify-between gap-2 py-2 text-[12px]">
+                                <div class="min-w-0 flex-1">
+                                  <div class="truncate font-medium text-on-surface">{sub.name}</div>
+                                  <div class="text-[11px] text-on-surface-variant tabular-nums">
+                                    {subDone}/{subQuestions.length} 题
+                                  </div>
+                                </div>
+                                <div class="flex shrink-0 items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, sub.id);
+                                      updateHubQuery({ chapterIds: nextIds, page: 1 });
+                                    }}
+                                    class={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
+                                      subSelected
+                                        ? 'border-primary bg-primary-container text-on-primary-container font-medium'
+                                        : 'border-outline-variant/60 text-on-surface-variant hover:bg-surface-container'
+                                    }`}
+                                  >
+                                    {subSelected ? '已选' : '选'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartChapter(sub.id, sub.name)}
+                                    class="rounded-full bg-secondary-container px-2 py-0.5 text-[11px] font-medium text-on-secondary-container cursor-pointer hover:brightness-95"
+                                  >
+                                    练
+                                  </button>
                                 </div>
                               </div>
-                              <div class="flex shrink-0 items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const nextIds = toggleChapterSelection(allChapters, parsedQuery.chapterIds, sub.id);
-                                    updateHubQuery({ chapterIds: nextIds, page: 1 });
-                                  }}
-                                  class={`rounded-full border px-2 py-0.5 text-[11px] cursor-pointer ${
-                                    subSelected
-                                      ? 'border-primary bg-primary-container text-on-primary-container font-medium'
-                                      : 'border-outline-variant/60 text-on-surface-variant hover:bg-surface-container'
-                                  }`}
-                                >
-                                  {subSelected ? '已选' : '选'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleStartChapter(sub.id, sub.name)}
-                                  class="rounded-full bg-secondary-container px-2 py-0.5 text-[11px] font-medium text-on-secondary-container cursor-pointer hover:brightness-95"
-                                >
-                                  练
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </details>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
+                            );
+                          })}
+                        </Disclosure>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
 

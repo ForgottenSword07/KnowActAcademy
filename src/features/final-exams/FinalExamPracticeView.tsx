@@ -28,6 +28,7 @@ import {
   Card,
   Chip,
   ChoiceOptionList,
+  Collapse,
   LinearProgress,
   questionTypeChipTone,
 } from '@/design-system/components';
@@ -806,7 +807,7 @@ export default function FinalExamPracticeView({
 
           {/* Optional Scratchpad for Objective / Fill */}
           {question.type !== 'solution' && (
-            <div class="space-y-2">
+            <div>
               <button
                 type="button"
                 onClick={() => setScratchpadOpen(v => !v)}
@@ -814,24 +815,27 @@ export default function FinalExamPracticeView({
                 class="inline-flex items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 text-[12px] font-medium text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer transition-colors"
               >
                 <span>{scratchpadOpen ? '收起草稿纸' : '打开草稿纸'}</span>
+                <Icon name="chevronDown" size={14} class={`md-chevron ${scratchpadOpen ? 'rotate-180' : ''}`} />
               </button>
-              {scratchpadOpen && (
-                <Suspense
-                  fallback={
-                    <div class="flex h-[240px] items-center justify-center rounded-2xl border border-outline-variant/60 bg-surface-lowest text-[13px] text-on-surface-variant">
-                      正在加载手写板…
-                    </div>
-                  }
-                >
-                  <HandwritingPad
-                    questionId={inkId}
-                    height={240}
-                    placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
-                    questionHeader={<RichHtml html={question.stem} />}
-                    onInkChange={setHasHandwriting}
-                  />
-                </Suspense>
-              )}
+              <Collapse open={scratchpadOpen} lazy>
+                <div class="pt-2">
+                  <Suspense
+                    fallback={
+                      <div class="flex h-[240px] items-center justify-center rounded-2xl border border-outline-variant/60 bg-surface-lowest text-[13px] text-on-surface-variant">
+                        正在加载手写板…
+                      </div>
+                    }
+                  >
+                    <HandwritingPad
+                      questionId={inkId}
+                      height={240}
+                      placeholder="草稿纸：支持触控笔压感、鼠标与触控书写"
+                      questionHeader={<RichHtml html={question.stem} />}
+                      onInkChange={setHasHandwriting}
+                    />
+                  </Suspense>
+                </div>
+              </Collapse>
             </div>
           )}
 
