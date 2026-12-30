@@ -11,6 +11,7 @@ import markdown
 
 from catalog import write_json
 from read_study_document import read_docx, read_text
+from rich_markdown import render_note_markdown
 from study_sources import load_materials
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -24,21 +25,7 @@ def plain_text(value):
 
 
 def render_note(body):
-    # Protect TeX math from Markdown escapes/emphasis (e.g. `\\`, `_`, `*`)
-    # before rendering, then restore it as plain text for KaTeX auto-render.
-    tokens = []
-
-    def stash(match):
-        tokens.append(match.group(0))
-        return f'ZXMATHTOKEN{len(tokens) - 1}ZX'
-
-    body = re.sub(r'\$\$.*?\$\$', stash, body, flags=re.S)
-    body = re.sub(r'(?<!\\)\$(?!\s)[^$\n]+?(?<!\s)\$(?![0-9])', stash, body)
-    rendered = markdown.markdown(body, extensions=['sane_lists', 'tables', 'fenced_code'])
-    if tokens:
-        rendered = re.sub(r'ZXMATHTOKEN(\d+)ZX',
-                          lambda m: html.escape(tokens[int(m.group(1))], quote=False), rendered)
-    return add_headings(rendered)
+    return add_headings(render_note_markdown(body))
 
 
 def add_headings(rendered):
@@ -193,7 +180,7 @@ def build_knowledge(root=ROOT):
         raise ValueError('Duplicate study-note titles within the same source')
     revision = 'knowledge-' + hashlib.sha256(json.dumps(
         {'sources': [(s['id'], s['sha256']) for s in sources], 'materials': materials,
-         'renderer': 2}, ensure_ascii=False).encode()).hexdigest()[:16]
+         'renderer': 3}, ensure_ascii=False).encode()).hexdigest()[:16]
     stats = {'notes': sum(a['kind'] == 'note' for a in articles), 'pdfCollections': sum(a['kind'] == 'pdf' for a in articles),
              'markdownFiles': sum(s['type'] == 'md' and s['name'] != 'README.md' for s in sources),
              'pdfFiles': sum(s['type'] == 'pdf' for s in sources), 'articles': len(articles),

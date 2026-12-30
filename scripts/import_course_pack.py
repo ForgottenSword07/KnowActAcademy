@@ -9,6 +9,7 @@ import shutil
 import tempfile
 
 from course_packs import validate_pack
+from rich_markdown import render_block_markdown, render_inline_md
 
 ROOT = Path(__file__).resolve().parents[1]
 DIFFICULTY_MAP = {1: 'easy', 2: 'easy', 3: 'medium', 4: 'hard', 5: 'hard'}
@@ -23,96 +24,7 @@ def sha256_file(path):
     return sha256_bytes(path.read_bytes())
 
 
-def render_inline_md(text):
-    """Escape HTML and convert simple inline Markdown while keeping LaTeX math untouched."""
-    tokens = []
-    math_re = re.compile(r'(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|(?<!\\)\$(?!\s)(?:\\.|[^$\\])+(?<!\s)\$|`[^`\n]+`)')
-    pos = 0
-    for m in math_re.finditer(text):
-        if m.start() > pos:
-            tokens.append(('text', text[pos:m.start()]))
-        tok = m.group(0)
-        if tok.startswith('`') and tok.endswith('`'):
-            tokens.append(('code', tok[1:-1]))
-        else:
-            tokens.append(('math', tok))
-        pos = m.end()
-    if pos < len(text):
-        tokens.append(('text', text[pos:]))
-
-    out = []
-    for kind, value in tokens:
-        if kind == 'code':
-            out.append(f'<code>{html.escape(value)}</code>')
-        elif kind == 'math':
-            out.append(html.escape(value, quote=False))
-        else:
-            escaped = html.escape(value, quote=False)
-            escaped = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', escaped)
-            escaped = re.sub(r'(?<!\*)\*([^*\n]+)\*(?!\*)', r'<em>\1</em>', escaped)
-            out.append(escaped)
-    return ''.join(out)
-
-
-def is_table_sep(line):
-    return bool(re.fullmatch(r'\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*', line))
-
-
-def split_table_row(line):
-    s = line.strip()
-    if s.startswith('|'):
-        s = s[1:]
-    if s.endswith('|'):
-        s = s[:-1]
-    return [cell.strip() for cell in s.split('|')]
-
-
-def md_to_html(md_text):
-    """Convert Markdown text (paragraphs, tables, lists) to safe HTML compatible with rich-content.mjs."""
-    text = (md_text or '').replace('\r\n', '\n').strip()
-    if not text:
-        return ''
-    lines = text.split('\n')
-    blocks = []
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if not line.strip():
-            i += 1
-            continue
-        # Markdown table
-        if '|' in line and i + 1 < len(lines) and is_table_sep(lines[i + 1]):
-            headers = split_table_row(line)
-            i += 2
-            rows = []
-            while i < len(lines) and '|' in lines[i] and lines[i].strip():
-                rows.append(split_table_row(lines[i]))
-                i += 1
-            thead = '<thead><tr>' + ''.join(f'<th>{render_inline_md(c)}</th>' for c in headers) + '</tr></thead>'
-            tbody = '<tbody>' + ''.join(
-                '<tr>' + ''.join(f'<td>{render_inline_md(c)}</td>' for c in r) + '</tr>' for r in rows
-            ) + '</tbody>'
-            blocks.append(f'<table>{thead}{tbody}</table>')
-            continue
-        # Unordered list
-        if re.match(r'^\s*[-*]\s+', line):
-            items = []
-            while i < len(lines) and re.match(r'^\s*[-*]\s+', lines[i]):
-                items.append(re.sub(r'^\s*[-*]\s+', '', lines[i]).strip())
-                i += 1
-            blocks.append('<ul>' + ''.join(f'<li>{render_inline_md(item)}</li>' for item in items) + '</ul>')
-            continue
-        # Paragraph
-        para = []
-        while i < len(lines) and lines[i].strip():
-            if '|' in lines[i] and i + 1 < len(lines) and is_table_sep(lines[i + 1]):
-                break
-            if re.match(r'^\s*[-*]\s+', lines[i]):
-                break
-            para.append(lines[i].strip())
-            i += 1
-        blocks.append('<p>' + '<br>'.join(render_inline_md(p) for p in para) + '</p>')
-    return ''.join(blocks)
+md_to_html = render_block_markdown
 
 
 def figures_to_html(figures, pack_id, source_assets, target_assets, asset_manifest):
