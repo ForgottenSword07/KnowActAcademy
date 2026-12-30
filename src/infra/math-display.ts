@@ -13,6 +13,58 @@ const BEFORE_CLAUSE_END_RE =
   /(?:[:：，,。；;）)得故则有知即为令取记由解证答]|所以|于是|因为|化为|写成|可知|显然|如下)$/;
 const AFTER_CLAUSE_START_RE = /^[。，,；;.！!？?]/;
 
+const BIG_OP_RE = /\\(?:lim|limsup|liminf|sum|prod|coprod|int|iint|iiint|oint)(?![a-zA-Z])/;
+const EXPLICIT_STYLE_RE = /\\(?:displaystyle|textstyle|nolimits)(?![a-zA-Z])/;
+
+function replaceWithLetterSpace(cmd: string) {
+  return (match: string, offset: number, source: string) => {
+    const next = source[offset + match.length] || '';
+    return /[a-zA-Z]/.test(next) ? `${cmd} ` : cmd;
+  };
+}
+
+/**
+ * Normalize OCR/source-encoded big operators so KaTeX renders them as true
+ * math operators whose limits stack underneath/above in display style:
+ * - `\mathrm{l}\mathrm{i}\mathrm{m}` → `\lim`
+ * - `\operatorname*{lim}` / `\operatorname{lim}` → `\lim`
+ * - Unicode `∑` → `\sum`
+ */
+export function normalizeMathOperators(expr: string): string {
+  if (!expr) return expr;
+  return expr
+    .replace(
+      /\\mathrm\s*\{\s*l\s*\}\s*\\mathrm\s*\{\s*i\s*\}\s*\\mathrm\s*\{\s*m\s*\}/g,
+      replaceWithLetterSpace('\\lim'),
+    )
+    .replace(/\\operatorname\*?\s*\{\s*lim\s*\}/g, replaceWithLetterSpace('\\lim'))
+    .replace(/∑/g, replaceWithLetterSpace('\\sum'));
+}
+
+/**
+ * Enhance a math expression before passing it to KaTeX:
+ * 1. Normalize OCR operator encodings (`\mathrm{l}\mathrm{i}\mathrm{m}`, `∑`, etc.).
+ * 2. For non-compact inline math containing big operators (`\lim`, `\sum`, `\prod`, `\int`),
+ *    prepend `\displaystyle ` so subscripts/superscripts stack vertically instead of
+ *    rendering cramped on one line.
+ */
+export function enhanceMathExpression(
+  expr: string,
+  options: { displayMode?: boolean; compact?: boolean } = {},
+): string {
+  const norm = normalizeMathOperators(expr);
+  if (
+    !options.displayMode &&
+    !options.compact &&
+    BIG_OP_RE.test(norm) &&
+    !/^\s*\\begin\{/.test(norm) &&
+    !EXPLICIT_STYLE_RE.test(norm)
+  ) {
+    return `\\displaystyle ${norm}`;
+  }
+  return norm;
+}
+
 /**
  * Strip a redundant outer `{\displaystyle ...}` or `\displaystyle ` wrapper
  * when promoting an inline formula into display mode (`\[...\]`).
@@ -120,8 +172,9 @@ function promoteParagraph(inner: string): string | null {
   const tier1Match = /^\s*\\\(([\s\S]*?)\\\)\s*([。，.,；;]?)\s*$/.exec(inner);
   if (tier1Match && !tier1Match[1].includes('\\(') && !tier1Match[1].includes('\\)')) {
     const [, rawExpr, punct] = tier1Match;
-    if (isStandaloneComplex(rawExpr)) {
-      const expr = unwrapDisplayStyle(rawExpr);
+    const normalizedExpr = normalizeMathOperators(rawExpr);
+    if (isStandaloneComplex(normalizedExpr)) {
+      const expr = unwrapDisplayStyle(normalizedExpr);
       return `<div class="math-block">\\[${expr}${punct}\\]</div>`;
     }
     return null;
@@ -133,13 +186,14 @@ function promoteParagraph(inner: string): string | null {
 
   const promoteTargets: InlineMathMatch[] = [];
   for (const m of mathMatches) {
-    if (!shouldPromoteEmbedded(m.expr)) continue;
+    const normalizedExpr = normalizeMathOperators(m.expr);
+    if (!shouldPromoteEmbedded(normalizedExpr)) continue;
     const beforeText = stripTags(inner.slice(0, m.start)).replace(/\s+$/g, '');
     const afterText = stripTags(inner.slice(m.end)).replace(/^\s+/g, '');
     const beforeOk = beforeText.length === 0 || BEFORE_CLAUSE_END_RE.test(beforeText);
     const afterOk = afterText.length === 0 || AFTER_CLAUSE_START_RE.test(afterText);
     if (beforeOk && afterOk) {
-      promoteTargets.push(m);
+      promoteTargets.push({ ...m, expr: normalizedExpr });
     }
   }
   if (!promoteTargets.length) return null;

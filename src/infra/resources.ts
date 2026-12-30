@@ -1,4 +1,5 @@
 import { resolveAppURL } from './app-base';
+import { enhanceMathExpression } from './math-display';
 
 let mathRequest: Promise<void> | undefined;
 
@@ -53,7 +54,7 @@ export function loadMath(): Promise<void> {
   return mathRequest;
 }
 
-export function renderMathIn(el: HTMLElement): void {
+export function renderMathIn(el: HTMLElement, options: { compact?: boolean } = {}): void {
   const render = (globalThis as any).renderMathInElement;
   if (typeof render !== 'function') return;
   try {
@@ -64,6 +65,12 @@ export function renderMathIn(el: HTMLElement): void {
         { left: '$', right: '$', display: false },
         { left: '\\(', right: '\\)', display: false },
       ],
+      preProcess(this: { displayMode?: boolean }, expr: string) {
+        return enhanceMathExpression(expr, {
+          displayMode: Boolean(this?.displayMode),
+          compact: Boolean(options.compact),
+        });
+      },
       throwOnError: false,
       strict: 'ignore',
     });

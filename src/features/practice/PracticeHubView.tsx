@@ -288,7 +288,7 @@ export default function PracticeHubView({
     let cancelled = false;
     void loadMath()
       .then(() => {
-        if (!cancelled && el.isConnected) renderMathIn(el);
+        if (!cancelled && el.isConnected) renderMathIn(el, { compact: true });
       })
       .catch(() => {
         /* KaTeX optional fallback */

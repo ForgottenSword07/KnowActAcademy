@@ -24,7 +24,7 @@ export function RichHtml({
       if (cancelled) return;
       try {
         await loadMath();
-        if (!cancelled && el.isConnected) renderMathIn(el);
+        if (!cancelled && el.isConnected) renderMathIn(el, { compact: mathMode === 'compact' });
       } catch {
         /* KaTeX optional fallback */
       }

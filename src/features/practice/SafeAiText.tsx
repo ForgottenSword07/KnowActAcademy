@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { enhanceMathExpression } from '@/infra/math-display';
 import { loadMath } from '@/infra/resources';
 
 type MathToken =
@@ -73,7 +74,7 @@ function KatexSpan({ expr, displayMode }: { expr: string; displayMode: boolean }
   const html = useMemo(() => {
     if (!katex || typeof katex.renderToString !== 'function') return null;
     try {
-      return katex.renderToString(expr, {
+      return katex.renderToString(enhanceMathExpression(expr, { displayMode }), {
         displayMode,
         throwOnError: false,
         strict: 'ignore',
