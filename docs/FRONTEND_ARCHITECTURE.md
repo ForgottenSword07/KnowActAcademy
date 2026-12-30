@@ -1,6 +1,6 @@
 # 前端架构与维护指南
 
-> 更新：2026-12-29 · 对应提交 `a98ca97..0551771`（基线 `b1736fc`）
+> 更新：2026-12-31
 > 来源：前端重构与 Cloudflare Pages / R2 迁出记录，已按仓库现状逐项核对。
 
 知行学习现已以 **Preact + TypeScript + Tailwind CSS v4 + Vite（MD3 设计令牌）** 为主前端，并移除了 `.github/workflows/pages.yml` 与 `dist/` 下 56 个纯旧版 UI/入口文件：
@@ -8,11 +8,11 @@
 | 维度 | 说明 |
 | --- | --- |
 | 主前端源码 | `src/`、根目录 `index.html` |
-| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `119` 文件 / `10.63 MiB`） |
+| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `120` 文件 / `10.64 MiB`） |
 | 完整数据拆包与校验 | `npm run build:split` / `npm run verify:split`（`_site/` 轻壳 + `assets/` 全量数据） |
-| 外部数据与重资产（R2） | `assets/` → `r2:assets-study/`（共 `2,796` 文件 / `903.29 MiB`，覆盖全部 14 类可扩展数据与媒体路径） |
+| 外部数据与重资产（R2） | `assets/` → `r2:assets-study/`（共 `2,835` 文件 / `904.09 MiB`，覆盖全部 14 类可扩展数据与媒体路径） |
 | 运行时配置与离线协议 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；`dist/sw.js` 支持同源壳 + R2 数据混合离线缓存 |
-| Git 跟踪体积 | 重资产已移出 Git 跟踪并写入 `.gitignore`（保留本地磁盘文件），Git 跟踪体积约 `33.2 MiB` |
+| Git 跟踪体积 | 重资产已移出 Git 跟踪并写入 `.gitignore`（保留本地磁盘文件），Git 跟踪体积约 `33.5 MiB` |
 | 保留的旧模块 | `src/` 传递依赖的 24 个 `@legacy/*.mjs`、单测引用的 33 个 `.mjs`、3 个 Python 生成模块及 `dist/sw.js` |
 
 ## 1. 构建流程
@@ -133,15 +133,15 @@ npm run build:web    # 只构建 .vite-dist/
 - **线代解析**：`linear-practice` 解析文本中的 `**...**` 目前按原文显示，可渲染为 `<strong>`。
 - **误删文件**：提交 `7e45301` 用 `git add -A` 时删除了根目录的 `未完成任务清单.md`（内容为 2026-12-13 已完成事项）。如需恢复：`git checkout 7e45301~1 -- 未完成任务清单.md`。
 
-## 9. 验证基线（2026-12-28）
+## 9. 验证基线（2026-12-31）
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 类型检查 | `npm run typecheck` | 通过 |
-| Node 单元测试 | `npm test` | 194 / 194 |
-| Python 单元测试 | `npm run test:python` | 57 / 57 |
-| Vite 构建 | `npm run build:web` | 入口 CSS 44.92 kB（gzip 8.56 kB），15 个功能页均为独立 chunk（3–17.5 kB） |
-| 静态校验 | `npm run build:next && npm run verify` | 9,915 题（含课程包 302 + 119 + 1069 题）、40,879 张共享插图、52 份知识资料、454 份四六级资料、20 个 Vite 前端文件 |
+| Node 单元测试 | `npm test` | 255 / 255 |
+| Python 单元测试 | `npm run test:python` | 70 / 70 |
+| Vite 构建 | `npm run build:web` | 入口 CSS 69.92 kB（gzip 12.07 kB），15 个功能页均为独立 chunk |
+| 静态校验 | `npm run build:split && npm run verify:split` | 10,012 题（含课程包 399 + 119 + 1069 题）、40,879 张共享插图、52 份知识资料、454 份四六级资料、35 个 Vite 前端文件 |
 | 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
 
 ---

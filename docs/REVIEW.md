@@ -3,6 +3,12 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-31 普通化学新增教材「普通化学·101计划」扩展包
+
+- **新教材扩展包（`data/packs/chemistry-gc101/`）**：将 `tmp/general-chemistry-source/` 的 97 道半成品习题（杨娟主编，高等教育出版社，2025，“101计划”核心教材，第 2—7 章课后习题）适配为 `tmp/chemistry-gc101-source/`：按新书 6 章重建 22 个知识节点并重映射全部 `kp_ids`（第 2 章原子结构、第 3 章分子结构与晶体结构、第 4 章物质状态、第 5 章化学热力学、第 6 章化学平衡、第 7 章化学动力学），再以 `--extends chemistry --textbook-id gc101 --textbook-name "普通化学·101计划"` 导入为 `chemistry` 科目的新教材（章节 ID 前缀 `gc101-`，与默认教材「普通化学原理」按教材独立切换）。97 题均为解答题，原书未附参考答案，参考答案与解析统一标注 `answerOrigin: ai`；含习题 3.4、5.2 两张教材插图。
+- **数据口径**：数学主库保持 8,425 条不变；普通化学科目两本教材共 399 题（《普通化学原理》302 + 《普通化学·101计划》97）；合并后站点题目索引 8,425 + 302 + 97 + 119 + 1069 = **10,012** 条（课程包插图共 26 张）。同步更新 `README.md`、`README.en.md`、`AGENTS.md`、`docs/COURSE_PACKS.md`、`docs/FRONTEND_ARCHITECTURE.md` 与 `tests/test_course_packs.py`；一并刷新了 `AGENTS.md` / `docs/FRONTEND_ARCHITECTURE.md` 中过期的 `_site` / `assets` 文件数、体积及验证基线。
+- **验证**：`npm run check:bank`、`npm run typecheck`、`npm test` **255 / 255**（含课程包 KaTeX 严格校验）、`npm run test:python` **70 / 70**、`npm run build:split` 与 `npm run verify:split` 全部通过（10,012 题，课程包插图 26 张）。
+
 ## 2026-12-31 全章随机改为无限练习
 
 - **无限随机会话（`src/domain/practice.ts`、`src/shared/QuestionSessionView.tsx`）**：非单一小节且未分批的随机练习（刷题页整章随机与组题全量随机）按无限练习处理——不保留「上一题」按钮与键盘 `←`，无固定总数/完成态；当前题池耗尽后由 `nextInfiniteRandomCycle` 重新洗牌进入下一轮并避免连续重复，题池仅 1 题时给出提示。

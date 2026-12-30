@@ -42,10 +42,14 @@ class CoursePackTests(unittest.TestCase):
         self.assertRegex(merged['revision'], r'^pdf-[a-f0-9]{16}$')
         self.assertNotEqual(merged['revision'], base_rev)
         self.assertEqual(merged['revision'], compose_bank(base_bank, ROOT)[0]['revision'])
-        self.assertEqual(len(merged['subjects']), base_subjects + len(summary))
+        standalone_count = sum(1 for pack, _ in packs if not pack.get('extendsSubjectId'))
+        self.assertEqual(len(merged['subjects']), base_subjects + standalone_count)
         chem = next(s for s in merged['subjects'] if s['id'] == 'chemistry')
         self.assertEqual(chem['symbol'], 'C')
-        self.assertEqual(chem['textbooks'], [{'id': 'default', 'name': '普通化学原理', 'isDefault': True}])
+        self.assertEqual(chem['textbooks'], [
+            {'id': 'default', 'name': '普通化学原理', 'isDefault': True},
+            {'id': 'gc101', 'name': '普通化学·101计划'},
+        ])
         calc = next(s for s in merged['subjects'] if s['id'] == 'calculus')
         linear = next(s for s in merged['subjects'] if s['id'] == 'linear')
         self.assertEqual(calc['textbooks'], [{'id': 'default', 'name': 'NEUMath', 'school': 'neu', 'isDefault': True}])
@@ -55,7 +59,9 @@ class CoursePackTests(unittest.TestCase):
             self.assertEqual(subj['textbooks'], [{'id': 'default', 'name': '默认', 'isDefault': True}])
         self.assertNotIn('textbooks', next(s for s in base_bank['subjects'] if s['id'] == 'calculus'))
         chem_questions = [q for q in merged['questions'] if q['subjectId'] == 'chemistry']
-        self.assertEqual(len(chem_questions), 302)
+        self.assertEqual(len(chem_questions), 399)
+        self.assertEqual(sum(1 for q in chem_questions if q.get('textbookId') == 'gc101'), 97)
+        self.assertEqual(sum(1 for q in chem_questions if not q.get('textbookId')), 302)
         self.assertTrue(all(q['type'] == 'solution' for q in chem_questions))
         self.assertTrue(all(q['answerOrigin'] == 'ai' for q in chem_questions))
         self.assertTrue(all(q['source']['format'] == 'pack' for q in chem_questions))
