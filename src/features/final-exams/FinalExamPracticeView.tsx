@@ -667,17 +667,24 @@ export default function FinalExamPracticeView({
               const idx = navStart + offsetIdx;
               const r = responses[q.id];
               const isActive = idx === safeIdx;
-              let pillTone =
-                'border-outline-variant/60 bg-surface-lowest text-on-surface-variant hover:bg-surface-container';
+              let pillTone = isActive
+                ? 'border border-transparent bg-primary text-on-primary font-semibold'
+                : 'border border-outline-variant/60 bg-surface-lowest text-on-surface-variant font-medium hover:bg-surface-container';
               let statusLabel = '未看';
               if (r?.graded && r.correct === true) {
-                pillTone = 'border-success/50 bg-success-container text-on-success-container';
+                pillTone = isActive
+                  ? 'border-2 border-success bg-success-container text-on-success-container font-semibold'
+                  : 'border border-success/50 bg-success-container text-on-success-container font-medium';
                 statusLabel = '答对';
               } else if (r?.graded && r.correct === false) {
-                pillTone = 'border-error/50 bg-error-container text-on-error-container';
+                pillTone = isActive
+                  ? 'border-2 border-error bg-error-container text-on-error-container font-semibold'
+                  : 'border border-error/50 bg-error-container text-on-error-container font-medium';
                 statusLabel = '答错';
               } else if (r?.unanswered) {
-                pillTone = 'border-dashed border-warning bg-warning-container/40 text-on-warning-container';
+                pillTone = isActive
+                  ? 'border-2 border-dashed border-warning bg-warning-container/60 text-on-warning-container font-semibold'
+                  : 'border border-dashed border-warning bg-warning-container/40 text-on-warning-container font-medium';
                 statusLabel = '未答';
               }
               return (
@@ -687,9 +694,7 @@ export default function FinalExamPracticeView({
                   aria-label={`第 ${q.number || idx + 1} 题（${statusLabel}）`}
                   aria-current={isActive ? 'true' : undefined}
                   onClick={() => jumpToIndex(idx)}
-                  class={`h-7 min-w-7 rounded-full border px-1.5 text-[11.5px] font-medium tabular-nums cursor-pointer transition-colors ${pillTone} ${
-                    isActive ? 'ring-2 ring-primary ring-offset-1 ring-offset-surface' : ''
-                  }`}
+                  class={`h-7 min-w-7 rounded-full px-1.5 text-[11.5px] tabular-nums cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${pillTone}`}
                 >
                   {q.number || idx + 1}
                 </button>
