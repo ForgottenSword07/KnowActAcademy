@@ -1,5 +1,5 @@
 {
-  "revision": "knowledge-711b1d591d45d17d",
+  "revision": "knowledge-0e9f202035e1d6bd",
   "sources": [
     {
       "id": "ks-ccafc8830605",
@@ -354,7 +354,24 @@
       "type": "md",
       "bytes": 18056,
       "sha256": "295c7c1bf9a1861396bbc0db7e67f045c7e6b3df3c7861a141f75d35fcf67406"
+    },
+    {
+      "id": "ks-e831d3282d0c",
+      "path": "question-bank/实验室安全与环保/原档/实验室安全与环保.pdf",
+      "name": "实验室安全与环保.pdf",
+      "type": "pdf",
+      "bytes": 165270665,
+      "sha256": "8530f1ef9a6334310d9cb729cb79ba9b2c537b74e9e9a7f4a9ce273f10a2cd99",
+      "pages": 136
+    },
+    {
+      "id": "ks-b32c601ab232",
+      "path": "question-bank/实验室安全与环保/整理版/实验室安全与环保.md",
+      "name": "实验室安全与环保.md",
+      "type": "md",
+      "bytes": 271754,
+      "sha256": "c73542ea76968df1fccfec0a380b532e115242683b9b51b563ee5b270d38669f"
     }
   ],
-  "materialsSha256": "e544b530dcbe46a5e22a8f68e188ae3e774afba1a4e941614c85734d6f3d7a54"
+  "materialsSha256": "ff92b079475bc789492d6c70eebdeb75b70fab8962470e7456d166597863a7c9"
 }
