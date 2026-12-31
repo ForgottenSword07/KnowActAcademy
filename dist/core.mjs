@@ -624,7 +624,7 @@ export function stats(state, now = Date.now(), bank = null) {
 }
 export function validateBackup(input, installedBank = null) {
   if (![BACKUP_FORMAT, "shijie.backup.v1", COMPACT_BACKUP_FORMAT, PROGRESS_BACKUP_FORMAT].includes(input?.format))
-    throw new Error("这不是知行学习或 Local-NEUMathe 兼容备份文件");
+    throw new Error("这不是知行Hub或 Local-NEUMathe 兼容备份文件");
   const isProgressBackup = input.format === PROGRESS_BACKUP_FORMAT;
   if (
     isProgressBackup &&

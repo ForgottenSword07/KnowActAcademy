@@ -9,7 +9,7 @@ try {
   await page.getByRole('heading', { name: '行是知之始 知是行之成' }).waitFor();
   await page.getByRole('link', { name: '进入学习', exact: true }).click();
   await page.locator('.local-hero').waitFor();
-  assert.match(await page.title(), /知行学习/);
+  assert.match(await page.title(), /知行Hub/);
   await page.goto(baseURL + '/#/practice?subject=calculus&chapter=s-6b82188494c1');
   await page.getByRole('button', { name: /顺序练习/ }).click();
   await page.waitForFunction(() => document.querySelectorAll('.question-title .katex').length >= 2 ||

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="dist/assets/brand/icon-light.png" width="76" alt="KnowAct Academy icon">
+<img src="dist/assets/brand/icon-light.png" width="76" alt="知行Hub icon">
 
-# KnowAct Academy
+# 知行Hub
 
 **Doing is the beginning of knowing. Knowing completes doing.**
 
@@ -12,11 +12,11 @@ Calculus · Linear Algebra · General Chemistry · Regional Studies & Intercultu
 
 </div>
 
-KnowAct Academy is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding **General Chemistry** and **Regional Studies & Intercultural Communication** course packs, a **Tongji 8th-edition Advanced Mathematics (Volume 1)** textbook extension, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
+知行Hub is a browser-based study site. This repository is a fork of [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy), keeping the original question bank and study features while adding **General Chemistry** and **Regional Studies & Intercultural Communication** course packs, a **Tongji 8th-edition Advanced Mathematics (Volume 1)** textbook extension, **multi-school GPA policy switching** (Northeastern University / Jinan University), and a preview **Preact + TypeScript + Tailwind CSS + Vite** interface.
 
 You can practice section by section alongside your classes, or take a chapter diagnostic before exams and focus on weak areas. Progress is saved in your browser by default: sequential practice can resume from your last session, while random practice is ephemeral and keeps no resumable checkpoint. Chapter-wide random practice is an infinite session: there is no previous-question action, skipped questions do not count toward correct/wrong totals, the pool reshuffles automatically when exhausted, and you can end the round from the header to review a summary. Use **Custom Compose** (`#/compose`) to build a pool across chapters or textbooks, with optional time limits and AI-assistance disabling (AI grading remains available).
 
-[![KnowAct Academy overview showing daily practice goals and entries for Calculus, Linear Algebra, and CET-4/6](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
+[![知行Hub overview showing daily practice goals and entries for Calculus, Linear Algebra, and CET-4/6](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
 
 ## Getting Started
 

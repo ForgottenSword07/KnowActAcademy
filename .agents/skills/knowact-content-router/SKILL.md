@@ -1,7 +1,7 @@
 ---
 name: knowact-content-router
 description: >-
-  Entry-point router and publish checklist for expanding KnowAct Academy's
+  Entry-point router and publish checklist for expanding 知行Hub's
   question banks and study libraries. Use whenever the user wants to add,
   import, convert, or publish new courses, questions, study materials, past
   final exams, or CET-4/6 papers/notes—especially when input format and target
@@ -9,9 +9,9 @@ description: >-
   to run verification, split build, and Cloudflare R2 sync.
 ---
 
-# KnowAct Academy 内容扩充总路由与发布闭环
+# 知行Hub 内容扩充总路由与发布闭环
 
-在 KnowAct Academy 扩充任何内容前，先按**两个正交维度**分诊，再串联调用「1 个源处理 Skill → 1 个目标入库 Skill」，最后回到本 Skill 第 3 节完成校验与发布。
+在 知行Hub 扩充任何内容前，先按**两个正交维度**分诊，再串联调用「1 个源处理 Skill → 1 个目标入库 Skill」，最后回到本 Skill 第 3 节完成校验与发布。
 
 ## 1. 二维分诊矩阵
 

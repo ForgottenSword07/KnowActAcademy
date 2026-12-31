@@ -210,7 +210,7 @@ class SiteBank:
             self.question_report[q['id']]={key:value-before[key] for key,value in self.counts.items() if value!=before[key]}
         apply_reviews(bank)
         bank['contentMode']='native';bank['transcriptionDraft']=False;bank['managedBundle']=True
-        bank['source']={'name':'知行学习统一题库','note':'原版与 NEU 小站补充版统一；无法可靠确认的公式保留原始图像。'}
+        bank['source']={'name':'知行Hub统一题库','note':'原版与 NEU 小站补充版统一；无法可靠确认的公式保留原始图像。'}
         bank['revision']='pdf-'+hashlib.sha256(json.dumps(bank['questions'],ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:16]
         referenced={fid for q in bank['questions'] for value in [q['stem'],q['analysis']]+[o['text'] for o in q['options']]
                     for fid in re.findall(r'/api/question-figure/([a-f0-9]{24})',value)}

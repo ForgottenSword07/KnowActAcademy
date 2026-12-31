@@ -258,7 +258,7 @@ def build(workers=4, web_dist=None, split_assets=None):
     total = sum(p.stat().st_size for p in staging.rglob('*') if p.is_file())
     if total > 900 * 1024 * 1024:
         raise ValueError('静态网站超过 900 MiB，请拆分原始资料托管后再部署')
-    report = {'name': '知行学习题库', 'revision': merged_bank['revision'],
+    report = {'name': '知行Hub题库', 'revision': merged_bank['revision'],
               'sourceRevision': bank['revision'],
               'coursePacks': packs_summary,
               'coursePackAssets': pack_asset_count,

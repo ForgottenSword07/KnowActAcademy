@@ -67,7 +67,7 @@ for (let i = 0; i < args.length; i++) {
 }
 
 if (opts.help) {
-  console.log(`知行学习一体化构建与发布脚本
+  console.log(`知行Hub一体化构建与发布脚本
 
 用法：
   npm run deploy -- [选项]

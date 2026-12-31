@@ -183,7 +183,10 @@ export function AppShell({
               class="md-fade-in min-w-0 flex-1 overflow-hidden rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
             >
               <div class="truncate whitespace-nowrap text-[15px] font-semibold leading-tight text-on-surface">
-                知行学习
+                知行Hub
+              </div>
+              <div class="truncate whitespace-nowrap text-[10px] leading-tight text-on-surface-variant">
+                知是行之始，行是知之成
               </div>
             </a>
           )}

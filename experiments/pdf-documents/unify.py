@@ -161,7 +161,7 @@ def unify():
                          'analysisVersions':versions[q['id']],'sourceCount':len(sources[q['id']])}
     merged['revision']='pdf-native-draft-'+digest([[q['id'],q['stem'],q['analysis']] for q in questions])[:16]
     merged['sourcePdfRevision']=original['revision'];merged['transcriptionDraft']=True
-    merged['source']={'name':'知行学习统一题库校对稿','note':'PDF 原版与 NEU 小站补充版；检查尚未通过的内容未替换正式题库。'}
+    merged['source']={'name':'知行Hub统一题库校对稿','note':'PDF 原版与 NEU 小站补充版；检查尚未通过的内容未替换正式题库。'}
     summary={'originalQuestions':len(original['questions']),'supplementQuestions':len(supplement),
              'unifiedQuestions':len(questions),'originalIdsPreserved':all(q['id'] in by_id for q in original['questions']),
              'newQuestions':len(questions)-len(original['questions']),'mergedSupplementQuestions':len(supplement)-(len(questions)-len(original['questions'])),

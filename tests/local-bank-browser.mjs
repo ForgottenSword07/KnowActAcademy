@@ -53,7 +53,7 @@ try {
     path: "artifacts/website-preview.png",
     clip: { x: 0, y: 0, width: 1440, height: 1060 },
   });
-  assert.match(await page.title(), /知行学习/);
+  assert.match(await page.title(), /知行Hub/);
   assert.deepEqual(
     await page.locator('.course-tab[href^="#/?subject="]').evaluateAll(
       tabs => tabs.map(tab => tab.getAttribute("href")),

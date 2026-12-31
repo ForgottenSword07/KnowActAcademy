@@ -1,7 +1,7 @@
 ---
 name: knowact-ingest-exams
 description: >-
-  Ingest full exam paper sets into KnowAct Academy: university past final exam
+  Ingest full exam paper sets into 知行Hub: university past final exam
   papers under question-bank/期末考试/ via publish_final_exams.py (#/final-exams)
   and CET-4/6 past papers, listening audio sets, waveforms, answer keys, and
   post-exam supplements (#/cet). Use when adding complete exam papers rather

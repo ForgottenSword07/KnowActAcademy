@@ -1,7 +1,7 @@
 ---
 name: knowact-ingest-questions
 description: >-
-  Ingest fixed scorable or self-assessed question banks into KnowAct Academy
+  Ingest fixed scorable or self-assessed question banks into 知行Hub
   via the course-pack pipeline (scripts/import_course_pack.py ->
   data/packs/<id>/). Use when adding a new subject question bank or a
   standalone supplemental question pack; for non-destructive overlays on
@@ -10,7 +10,7 @@ description: >-
 
 # 固定试题库入库（课程包管线）
 
-负责将已整理为标准源目录的题目导入 KnowAct Academy，自动支持刷题练习、自定义组题、间隔复习、错题回顾、收藏、手写板与离线下载，**无需修改前端代码**。
+负责将已整理为标准源目录的题目导入 知行Hub，自动支持刷题练习、自定义组题、间隔复习、错题回顾、收藏、手写板与离线下载，**无需修改前端代码**。
 
 > 若源数据尚未整理为标准 `meta.json` / `taxonomy.json` / `questions.jsonl`，先按源形态使用对应的 `knowact-source-*` Skill；若要为已有数学题补解析/修公式/标难度，改用 [knowact-ingest-overlays](../knowact-ingest-overlays/SKILL.md)。
 

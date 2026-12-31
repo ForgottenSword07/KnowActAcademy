@@ -2,7 +2,7 @@
 name: knowact-source-adapt
 description: >-
   Adapt pre-formatted or structured third-party sources whose schema, file
-  format, or naming conventions do not yet match KnowAct Academy (e.g. CSV,
+  format, or naming conventions do not yet match 知行Hub (e.g. CSV,
   XLSX, third-party JSON, Anki decks, Chaoxing/RainClassroom exports, DOCX
   files with embedded images or auto-numbering, or arbitrarily named exam
   PDFs). Use when data is already structured or formatted but needs schema

@@ -2,7 +2,7 @@
 name: knowact-source-web
 description: >-
   Discover, fetch, download, and preprocess content directly from the web for
-  KnowAct Academy—including search-driven acquisition of public past papers,
+  知行Hub—including search-driven acquisition of public past papers,
   answer keys, syllabi, open documentation, GitHub repositories, direct PDF/MP3
   links, and post-exam answer summary pages. Handles static vs. browser
   fetching, source cross-verification, provenance pinning (commit SHA / URL /

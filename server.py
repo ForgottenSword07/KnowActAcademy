@@ -99,7 +99,7 @@ if __name__ == '__main__':
         parser.error('请先运行 python scripts/build_static.py')
     Handler.prefix = '/' + args.prefix.strip('/') if args.prefix.strip('/') else ''
     server = PreviewServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT / '_site')))
-    print(f'知行学习: http://127.0.0.1:{server.server_address[1]}{Handler.prefix}/', flush=True)
+    print(f'知行Hub: http://127.0.0.1:{server.server_address[1]}{Handler.prefix}/', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,7 +1,7 @@
 ---
 name: knowact-source-media
 description: >-
-  Preprocess audio and video sources for KnowAct Academy, including CET-4/6
+  Preprocess audio and video sources for 知行Hub, including CET-4/6
   listening recordings (MP3/M4A), lecture recordings, and subtitled media.
   Handles audio format validation, ffmpeg transcoding/cleanup, waveform
   generation (scripts/cet_waveforms.py), set-number naming alignment, and

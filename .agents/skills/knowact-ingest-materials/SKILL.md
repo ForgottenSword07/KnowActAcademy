@@ -12,7 +12,7 @@ description: >-
 
 # 资料入库（通用学习资料 / 习概配对笔记 / 四六级写译笔记）
 
-负责把已清洗或适配好的静态学习资料正式登记、索引并接入 KnowAct Academy。若原始资料尚未清洗、需要 OCR、来自音视频/网页或 `.docx` 含图片/自动编号，先运行对应的 `knowact-source-*` Skill；若要编辑与数学主库小节 1:1 绑定的速查知识卡（`data/section-knowledge.json`），请改用 [knowact-ingest-overlays](../knowact-ingest-overlays/SKILL.md)。
+负责把已清洗或适配好的静态学习资料正式登记、索引并接入 知行Hub。若原始资料尚未清洗、需要 OCR、来自音视频/网页或 `.docx` 含图片/自动编号，先运行对应的 `knowact-source-*` Skill；若要编辑与数学主库小节 1:1 绑定的速查知识卡（`data/section-knowledge.json`），请改用 [knowact-ingest-overlays](../knowact-ingest-overlays/SKILL.md)。
 
 > [!IMPORTANT]
 > **试卷禁入学习资料准则（硬约束）**

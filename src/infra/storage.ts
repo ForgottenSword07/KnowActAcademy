@@ -137,7 +137,7 @@ export async function openStorage(): Promise<StorageSnapshot> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error('无法打开本地存储'));
-    request.onblocked = () => reject(new Error('请关闭其他知行学习页面后重试'));
+    request.onblocked = () => reject(new Error('请关闭其他知行Hub页面后重试'));
   });
 
   db.onversionchange = () => {

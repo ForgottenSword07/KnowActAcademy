@@ -102,7 +102,7 @@ function deleteR2Objects(bucket, keys, remote) {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.cmd || !['create', 'revoke', 'list'].includes(opts.cmd)) {
-    console.log(`知行学习 Cloudflare D1 同步用户管理工具
+    console.log(`知行Hub Cloudflare D1 同步用户管理工具
 
 用法：
   node manage-users.mjs create <用户名> [--remote|--local] [--db <数据库名>]

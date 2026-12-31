@@ -164,7 +164,12 @@ export function NavigationDrawer({
             <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-[15px] font-bold text-on-primary">
               知
             </span>
-            <span class="truncate text-[16px] font-semibold tracking-tight text-on-surface">知行学习</span>
+            <span class="flex min-w-0 flex-col leading-tight">
+              <span class="truncate text-[16px] font-semibold tracking-tight text-on-surface">知行Hub</span>
+              <span class="truncate text-[10px] leading-tight text-on-surface-variant">
+                知是行之始，行是知之成
+              </span>
+            </span>
           </a>
           <IconButton icon="close" label="关闭导航菜单" showTooltip={false} onClick={onClose} />
         </div>

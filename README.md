@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="dist/assets/brand/icon-light.png" width="76" alt="知行学习图标">
+<img src="dist/assets/brand/icon-light.png" width="76" alt="知行Hub图标">
 
-# 知行学习
+# 知行Hub
 
 **行是知之始，知是行之成。**
 
@@ -12,11 +12,11 @@
 
 </div>
 
-知行学习是一个打开浏览器就能用的学习网站。本仓库基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 二次开发，在保留原有题库与学习功能的基础上，新增了**普通化学**与**区域国别与跨文化沟通**课程包、**高等数学·同济第八版上册**扩展教材、**多校 GPA 规则切换**（东北大学 / 暨南大学），并提供基于 Preact + TypeScript + Tailwind CSS + Vite 的新版界面预览。
+知行Hub 是一个打开浏览器就能用的学习网站。本仓库基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 二次开发，在保留原有题库与学习功能的基础上，新增了**普通化学**与**区域国别与跨文化沟通**课程包、**高等数学·同济第八版上册**扩展教材、**多校 GPA 规则切换**（东北大学 / 暨南大学），并提供基于 Preact + TypeScript + Tailwind CSS + Vite 的新版界面预览。
 
 平时可以跟着课程按小节练题，考前可以先做测评，再集中练习薄弱题型。学习记录默认保存在当前浏览器：顺序练习可继续上次题组，随机练习为临时会话不保存恢复点；刷题页「随机刷本章」为无限练习（不保留上一题、跳过不计入对错、题池用完后自动重新洗牌，可在页头结束本轮查看摘要）；跨章节自由组合题池请使用**自定义组题**（`#/compose`），可按需开启限时与禁用 AI 辅助（仍保留 AI 批改）。
 
-[![知行学习概览，包含今日练习目标、高等数学、线性代数和英语四六级入口](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
+[![知行Hub 概览，包含今日练习目标、高等数学、线性代数和英语四六级入口](docs/images/preview.png)](https://pilotmiku.github.io/KnowActAcademy/#/)
 
 ## 从哪里开始
 
@@ -161,7 +161,7 @@ npm run test:browser -- linear-practice-browser
 
 ## 致谢与许可
 
-- 本项目基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 开发，由衷感谢原作者 **PilotMiku** 构建并开源了知行学习的核心架构、题库整理管线与完整学习体验。
+- 本项目基于 [PilotMiku/KnowActAcademy](https://github.com/PilotMiku/KnowActAcademy) 开发，由衷感谢原作者 **PilotMiku** 构建并开源了原项目（KnowActAcademy）的核心架构、题库整理管线与完整学习体验。
 - 原项目受 `neumath` 启发，数学题库主要来自 `neu 小站版`。
 - 部分题库来源：[DDNdles/USTC-Question-Bank](https://github.com/DDNdles/USTC-Question-Bank)。
 - 压感手写板笔迹渲染采用 [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT License，Copyright (c) 2021 Stephen Ruiz Ltd）。

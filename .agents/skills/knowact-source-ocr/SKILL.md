@@ -3,7 +3,7 @@ name: knowact-source-ocr
 description: >-
   Preprocess scanned PDFs, photographed pages, image-heavy problem sets, and
   two-column scanned answer keys that require OCR, formula recognition, region
-  cropping, or watermark cleaning for KnowAct Academy. Use whenever source
+  cropping, or watermark cleaning for 知行Hub. Use whenever source
   materials lack a usable text layer or contain scanned equations/figures.
 ---
 

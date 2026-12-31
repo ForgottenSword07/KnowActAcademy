@@ -185,7 +185,7 @@ export function welcomePage() {
   return `<div class="welcome-shell">
     ${welcomeSky()}
     <header class="welcome-header">
-      <a class="welcome-brand" href="#/welcome" aria-label="知行学习起始页">${brandIcon(document.documentElement.dataset.theme)}<span>知行学习</span></a>
+      <a class="welcome-brand" href="#/welcome" aria-label="知行Hub起始页">${brandIcon(document.documentElement.dataset.theme)}<span>知行Hub</span></a>
       <span class="welcome-caption">学习，从这里开始</span>
     </header>
     <main id="main" class="welcome-main" tabindex="-1">

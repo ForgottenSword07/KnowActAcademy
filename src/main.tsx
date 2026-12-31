@@ -116,8 +116,8 @@ function App() {
           <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary text-[26px] font-bold shadow-[var(--md-elevation-1)]">
             知
           </div>
-          <p class="text-[14px] text-on-surface-variant">正在加载知行学习题库…</p>
-          <LinearProgress indeterminate label="正在加载知行学习题库" class="!h-1.5 !w-44" />
+          <p class="text-[14px] text-on-surface-variant">正在加载知行Hub题库…</p>
+          <LinearProgress indeterminate label="正在加载知行Hub题库" class="!h-1.5 !w-44" />
         </div>
       </div>
     );

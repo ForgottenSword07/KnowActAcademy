@@ -194,7 +194,7 @@ def export():
                'warningNote': 'Pandoc may warn about missing Chinese UI-label translations; math conversion failures abort the export.',
                'unification': unification['summary'], 'site': site_report['summary']}
     (OUTPUT / '导出统计.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
-    readme = ('知行学习统一题库\n\n'
+    readme = ('知行Hub统一题库\n\n'
               '17 份 Word 按高数十章、线代七章整理。已检查的公式为 Word 原生公式，'
               '未可靠确认的表达式和图形使用原始图像，不会用未经检查的 OCR 替换题意。\n'
               '“文字LaTeX校对稿.md”是全量文字候选，按部分标出状态；review-required、'
@@ -204,7 +204,7 @@ def export():
               f'{site_report["summary"]["missingAnalyses"]} 题缺少可用主解析，均有提示。\n'
               '网页题库与文档的图片保留策略一致。全部题目的 ID 均在导出的 Word XML 中逐一校验。\n')
     (OUTPUT / '阅读说明.txt').write_text(readme)
-    archive_path = ROOT / 'artifacts/知行学习-统一题库文档.zip'
+    archive_path = ROOT / 'artifacts/知行Hub-统一题库文档.zip'
     with ZipFile(archive_path, 'w', ZIP_DEFLATED, compresslevel=6) as archive:
         for path in OUTPUT.iterdir():
             if path.suffix == '.docx' or path.name.endswith('文字LaTeX校对稿.md') or path.name in ('阅读说明.txt', '逐题校对清单.csv', '导出统计.json'):

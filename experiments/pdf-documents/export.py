@@ -59,7 +59,7 @@ def export():
                   'reviewStatus':sample['reviewStatus'], 'questions':converted}
     compact = json.dumps(deployment, ensure_ascii=False, separators=(',', ':')).encode()
     (OUTPUT / 'questions.json').write_bytes(compact)
-    md = ['# 知行学习：PDF 转文字文档试样', '',
+    md = ['# 知行Hub：PDF 转文字文档试样', '',
           f'{len(converted)} 道题；助手视觉转写并核对，待人工复核。原题、选项顺序、答案和来源均保留。', '',
           '公式为可编辑 LaTeX；Word 导出为原生公式。此试样不表示已完成全量自动识别。', '']
     for q in converted:
@@ -83,7 +83,7 @@ def export():
         body += '<p><b>参考答案：' + html.escape(str(q['answer'])) + '</b></p><h3>原题解析</h3>' + rich(q['analysis'])
         body += '<p class="source">' + html.escape(q['source']['file']) + ' · 第 ' + str(q['source']['page']) + ' 页</p>'
         articles.append('<article><h2>' + html.escape(q['sourceLabel']) + '</h2><section class="converted">' + body + '</section><details><summary>展开原题图片核对</summary>' + ''.join(images) + '</details></article>')
-    preview = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知行学习 · 文档转换试样</title>
+    preview = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>知行Hub · 文档转换试样</title>
 <link rel="stylesheet" href="../../dist/vendor/katex/katex.min.css">
 <style>body{font:16px/1.8 system-ui,sans-serif;color:#19332e;background:#f3f6f4;margin:0}main{max-width:1060px;margin:auto;padding:32px 24px}h1{font-size:28px}article{background:white;border:1px solid #dce4df;border-radius:16px;margin:24px 0;padding:24px}h2{font-size:20px;margin-top:0}.rich{overflow-x:auto;padding:4px 0}.option{display:flex;gap:16px;padding:6px 0;align-items:center;min-width:0}.option .rich{min-width:0}.source{font-size:12px;color:#65756e;overflow-wrap:anywhere}details{border-top:1px solid #ddd;margin-top:20px;padding-top:12px}summary{cursor:pointer;color:#217458}img{display:block;max-width:100%;height:auto}a{color:#217458}.katex{font-size:1.1em}.katex-display{overflow-x:auto;overflow-y:hidden}@media(max-width:500px){main{padding:16px 12px}article{padding:16px}h1{font-size:24px}}</style>
 <main><h1>PDF 转文字文档：试样</h1><p>函数 · 极限 · 不定积分 · 矩阵</p><p>以下使用网站现有公式渲染器显示转写结果。助手视觉转写并核对，仍待人工复核。</p><p><a href="questions.docx">Word 文档</a> · <a href="questions.md">Markdown 源文档</a> · <a href="questions.json">结构化 JSON</a></p>''' + ''.join(articles) + '''</main>
@@ -94,7 +94,7 @@ def export():
     omml = None
     if pandoc:
         subprocess.run([pandoc, str(OUTPUT / 'questions.md'), '--standalone', '--mathml',
-                        '--metadata=lang:zh-CN', '--metadata=title:知行学习题目文档试样',
+                        '--metadata=lang:zh-CN', '--metadata=title:知行Hub题目文档试样',
                         '-o', str(OUTPUT / 'questions.html')], check=True)
         subprocess.run([pandoc, str(OUTPUT / 'questions.md'), '--from=markdown+tex_math_dollars',
                         '--metadata=lang:zh-CN', '-o', str(OUTPUT / 'questions.docx')], check=True)

@@ -1,4 +1,4 @@
-# 知行学习进度同步后端（Cloudflare Workers + D1 + 私有 R2）
+# 知行Hub进度同步后端（Cloudflare Workers + D1 + 私有 R2）
 
 这是 [../app.py](../app.py) 的无服务器替代实现（方案 A）：使用 **Cloudflare Workers** 承载 API、**D1** 存储用户鉴权摘要与强一致乐观锁元数据、**独立私有 R2 桶** 存储学习进度 JSON 快照及最近 10 版历史。与 `dist/sync.mjs` 及新版前端「数据与备份 → 云端进度同步」完全协议兼容。
 

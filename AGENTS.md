@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Master guide for AI agents working on **KnowAct Academy** (`ForgottenSword07/KnowActAcademy`, forked from `PilotMiku/KnowActAcademy`).
+Master guide for AI agents working on **知行Hub** (`ForgottenSword07/KnowActAcademy`, forked from `PilotMiku/KnowActAcademy`).
 
 ## 1. Git Commit & Push Cadence
 
@@ -37,7 +37,7 @@ A commit is sealed — never amend, squash, fixup, or rebase into it — once an
 
 ## 2. Project Overview & Frontend / Hosting Status
 
-KnowAct Academy is a static, browser-first study app (Calculus, Linear Algebra, General Chemistry, CET-4/6, past finals, GPA calculator, offline downloads, optional sync backend).
+知行Hub is a static, browser-first study app (Calculus, Linear Algebra, General Chemistry, CET-4/6, past finals, GPA calculator, offline downloads, optional sync backend).
 
 The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under `src/` is now the primary frontend. Legacy UI files without `src/` or unit-test references (56 files in `dist/`) and `.github/workflows/pages.yml` have been removed; only the `@legacy/*.mjs` modules still imported by `src/` (24 transitive files), unit tests (33 files), 3 Python-generated modules, and shared `dist/sw.js` remain.
 

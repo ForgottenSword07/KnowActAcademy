@@ -3,7 +3,7 @@
 > 更新：2026-12-31
 > 来源：前端重构与 Cloudflare Pages / R2 迁出记录，已按仓库现状逐项核对。
 
-知行学习现已以 **Preact + TypeScript + Tailwind CSS v4 + Vite（MD3 设计令牌）** 为主前端，并移除了 `.github/workflows/pages.yml` 与 `dist/` 下 56 个纯旧版 UI/入口文件：
+知行Hub现已以 **Preact + TypeScript + Tailwind CSS v4 + Vite（MD3 设计令牌）** 为主前端，并移除了 `.github/workflows/pages.yml` 与 `dist/` 下 56 个纯旧版 UI/入口文件：
 
 | 维度 | 说明 |
 | --- | --- |

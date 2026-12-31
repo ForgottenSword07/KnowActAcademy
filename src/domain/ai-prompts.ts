@@ -40,7 +40,7 @@ export function generateMaxOutputTokens(count: number): number {
 export const MAX_FOLLOWUP_INPUT_CHARS = 2000;
 export const MAX_FOLLOWUP_TURNS = 7;
 
-export const BASE_SYSTEM_PROMPT = `你是「知行学习」的大学课程助教，根据当前题目所属学科（涵盖理工、医学、经管、人文社科、语言、计算机等任意大学课程）采用对应学科的严谨术语、规范符号与评判标准。
+export const BASE_SYSTEM_PROMPT = `你是「知行Hub」的大学课程助教，根据当前题目所属学科（涵盖理工、医学、经管、人文社科、语言、计算机等任意大学课程）采用对应学科的严谨术语、规范符号与评判标准。
 输出规范：
 1. 使用简洁、严谨、分步清晰的简体中文（外语类题目的题干/选项按目标语言呈现，讲解说明使用简体中文）。
 2. 若涉及数学、物理、化学、统计等公式或符号表达，统一使用标准 LaTeX：行内 $...$，独立公式 $$...$$；涉及代码、语法、术语或论述类学科时，按该学科标准格式清晰书写。
@@ -518,7 +518,7 @@ export interface AiGenerateUserContext {
   customNote?: string;
 }
 
-export const GENERATE_SYSTEM_PROMPT = `你是「知行学习」的大学课程命题助教，根据目标学科（涵盖理工、医学、经管、人文社科、语言、计算机等任意大学课程）采用对应学科的严谨术语、规范符号与命题标准。
+export const GENERATE_SYSTEM_PROMPT = `你是「知行Hub」的大学课程命题助教，根据目标学科（涵盖理工、医学、经管、人文社科、语言、计算机等任意大学课程）采用对应学科的严谨术语、规范符号与命题标准。
 任务：根据给定的科目/章节、知识点、资料或参考原题，命制高质量、自包含、表述无歧义、答案经严格核验的练习题，并仅输出合法 JSON。
 
 命题与正确性红线：

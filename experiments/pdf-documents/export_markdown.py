@@ -126,7 +126,7 @@ def main():
            'syntaxErrorKinds':dict(Counter(error.split(':',2)[1].strip() if ':' in error else error for error in errors.values() if error))}
     (OUT/'manifest.json').write_text(json.dumps(stats,ensure_ascii=False,indent=2)+'\n')
     (ROOT/'data/markdown-transcription-report.json').write_text(json.dumps({k:v for k,v in stats.items() if k!='files'},ensure_ascii=False,indent=2)+'\n')
-    introduction=['# 知行学习：文字与 LaTeX 题库','',f'本目录按 17 章保存全部 {totals["questions"]} 题的 Markdown 转写。原有题目 ID 保留；不引用题目截图。','',
+    introduction=['# 知行Hub：文字与 LaTeX 题库','',f'本目录按 17 章保存全部 {totals["questions"]} 题的 Markdown 转写。原有题目 ID 保留；不引用题目截图。','',
                   f'其中 {totals["questionsWithCompleteRenderableText"]} 题的各部分均有非截断、可渲染的文字候选；{totals["questionsSourceChecked"]} 题通过当前全部来源检查。', '',
                   '**这是一份含待核验 OCR 的转写稿，不等于全题人工复核完成。** '+
                   '不能可靠渲染的公式以标注过的 LaTeX 代码保留；原始缺损明确标注，不补造题目。', '',
@@ -136,7 +136,7 @@ def main():
     introduction += ['', '[下载全部单题 Markdown 和逐题清单](逐题Markdown.zip)。压缩包也随源码提交，但不加入 Pages 发布包。导出脚本为 `experiments/pdf-documents/export_markdown.py`。','']
     (TRACKED/'README.md').write_text(clean_markdown('\n'.join(introduction)))
     (OUT/'README.md').write_text('\n'.join(introduction[:9])+ '\n\n每道题独立保存为 .md；完整索引见 manifest.json，状态见逐题转写状态.csv。\n')
-    archive=ROOT/'artifacts/知行学习-逐题Markdown.zip'
+    archive=ROOT/'artifacts/知行Hub-逐题Markdown.zip'
     with ZipFile(archive,'w',ZIP_DEFLATED,compresslevel=6) as bundle:
         for qid,record in sorted(manifest.items()):bundle.write(OUT/record['file'],record['file'])
         for name in ['README.md','manifest.json','逐题转写状态.csv']:bundle.write(OUT/name,name)

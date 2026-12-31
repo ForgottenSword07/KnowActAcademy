@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "知行学习 · 知行学习题库，支持 GitHub Pages 与可选的进度同步后端",
+  "description": "知行Hub · 学习题库，支持 GitHub Pages 与可选的进度同步后端",
   "scripts": {
     "dev": "python3 server.py",
     "dev:web": "vite",

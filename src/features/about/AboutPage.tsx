@@ -9,7 +9,7 @@ interface FriendLink {
 
 const FRIEND_LINKS: ReadonlyArray<FriendLink> = [
   {
-    name: '知行学习（原项目线上版）',
+    name: 'KnowAct Academy（原项目线上版）',
     description: 'PilotMiku 维护的原版 KnowActAcademy 在线学习站点',
     url: 'https://pilotmiku.github.io/KnowActAcademy/#/',
     hostLabel: 'pilotmiku.github.io',
@@ -36,7 +36,7 @@ export default function AboutPage() {
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
                 <h2 id="about-project-title" class="text-[15px] font-semibold text-on-surface">
-                  KnowActAcademy（ForgottenSword07 衍生版）
+                  知行Hub（ForgottenSword07 衍生版）
                 </h2>
                 <span class="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
                   独立维护 · Fork

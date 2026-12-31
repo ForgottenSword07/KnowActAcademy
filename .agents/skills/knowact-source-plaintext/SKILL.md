@@ -2,7 +2,7 @@
 name: knowact-source-plaintext
 description: >-
   Preprocess plain-text and clean digital sources (Markdown, TXT, text-only
-  DOCX, clean text-layer PDFs, or pasted text) for KnowAct Academy. Use when
+  DOCX, clean text-layer PDFs, or pasted text) for 知行Hub. Use when
   raw study materials, questions, or exam papers are already readable text
   without needing OCR or complex third-party schema migration.
 ---
