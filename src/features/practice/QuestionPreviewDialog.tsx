@@ -5,6 +5,7 @@ import {
   Button,
   Chip,
   ChoiceOptionList,
+  CircularProgress,
   Dialog,
   IconButton,
   questionTypeChipTone,
@@ -79,7 +80,10 @@ export function QuestionPreviewDialog({
       onClose={onClose}
     >
       {loading ? (
-        <p class="py-8 text-center text-[14px] text-on-surface-variant">正在加载题目内容…</p>
+        <div class="flex flex-col items-center justify-center gap-3 py-8 text-[14px] text-on-surface-variant">
+          <CircularProgress size={24} label="正在加载题目内容" />
+          <span>正在加载题目内容…</span>
+        </div>
       ) : error ? (
         <p class="py-4 text-[14px] text-error">{error}</p>
       ) : question ? (

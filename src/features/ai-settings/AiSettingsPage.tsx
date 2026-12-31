@@ -726,7 +726,7 @@ export default function AiSettingsPage() {
                       value={fetchFilter}
                       onInput={e => setFetchFilter((e.target as HTMLInputElement).value)}
                       placeholder={`筛选远程模型（共 ${fetchedModels.length} 个）…`}
-                      class="h-8 flex-1 min-w-[160px] rounded-lg border border-outline-variant bg-surface-low px-2.5 text-[12px] text-on-surface outline-none focus:border-primary"
+                      class="h-8 min-w-0 flex-1 basis-40 rounded-lg border border-outline-variant bg-surface-low px-2.5 text-[12px] text-on-surface outline-none focus:border-primary"
                     />
                     <Button variant="text" size="sm" onClick={() => setFetchedModels(null)}>
                       收起
@@ -857,7 +857,7 @@ export default function AiSettingsPage() {
                     }
                   }}
                   placeholder="手动添加模型 ID（如 gpt-5 / gemini-3-flash-preview / deepseek-chat）"
-                  class="h-9 flex-1 min-w-[200px] rounded-xl border border-outline-variant bg-surface-lowest px-3 font-mono text-[13px] text-on-surface outline-none focus:border-primary"
+                  class="h-9 min-w-0 flex-1 basis-44 sm:basis-52 rounded-xl border border-outline-variant bg-surface-lowest px-3 font-mono text-[13px] text-on-surface outline-none focus:border-primary"
                 />
                 <Button
                   variant="tonal"

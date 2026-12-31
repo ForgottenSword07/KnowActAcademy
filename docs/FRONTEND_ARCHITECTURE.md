@@ -52,9 +52,9 @@ npm run build:web    # 只构建 .vite-dist/
 | --- | --- |
 | `main.tsx` | 入口：加载偏好、存储、题库目录，挂载 `AppShell` |
 | `registry/` | `types.ts` 定义 `FeatureModule`；`index.ts` 是**唯一**的功能注册表 |
-| `shell/` | `AppShell`（桌面侧栏 + 移动 4 项底栏 + 顶栏）、`AppLauncherDialog`（左上角 `apps` 入口）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
-| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`Tabs`、`Select` / `SearchableSelect`、`LinearProgress`、`PageHeader`、`Dialog`）；全站下拉选择统一采用页内 Portal 定位的 MD3 `Select`，不使用原生 `<select>` |
-| `styles/tokens.css` | MD3 Light/Dark 颜色角色、形状、阴影、动效，经 `@theme inline` 映射为 Tailwind 工具类；动效遵守 `prefers-reduced-motion` |
+| `shell/` | `AppShell`（MD3 自适应导航：Compact `< 768px` 底栏 + Modal `NavigationDrawer`、Medium `768–1023px` 88px Navigation Rail + Modal `NavigationDrawer`、Expanded `≥ 1024px` 可展开 Navigation Rail + 顶栏）、`NavigationDrawer`（左侧滑出抽屉，支持左滑关闭与分组徽标）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
+| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`Tabs`、`Select` / `SearchableSelect`、`LinearProgress`、`CircularProgress`、`PageHeader`、`Dialog`、`Collapse`、`Disclosure`）；全站下拉选择统一采用页内 Portal 定位的 MD3 `Select`，不使用原生 `<select>` |
+| `styles/tokens.css` | MD3 Light/Dark 颜色角色、形状、阴影、完整动效曲线/时长令牌（`standard` / `emphasized` / `decelerate` / `accelerate` / `spring` 及 `short-1`..`long-2`），经 `@theme inline` 映射为 Tailwind 工具类；全部动效（含 `dialog::backdrop`）严格遵守 `prefers-reduced-motion` 与 `:root[data-motion="reduced"]` |
 | `infra/` | 与旧版兼容的基础设施（见第 4 节） |
 | `state/store.ts` | 全局状态（题库、学习记录、徽标计数） |
 | `domain/` | 纯逻辑：`bank.ts`（题库查询）、`gpa.ts` |
@@ -204,7 +204,7 @@ npm run build:web    # 只构建 .vite-dist/
 
 1. **信息分级处理**：
    - **直接移除**：与页面标题、`SegmentedButton` 计数、控件形态本身重复的副标题与显而易见的提示语（如 `ChoiceOptionList` 中默认关闭 `showHint`，不再重复显示「单选题 · 请选择 1 项」）。
-   - **Material Symbols + MD3 Plain Tooltip**：高频、语义明确的操作与状态标签统一替换为**内联 Material Symbols Outlined SVG**（`viewBox="0 -960 960 960"`，100% 离线，零外部字体依赖），并配合 `Tooltip` / `IconButton` 呈现纯 CSS MD3 Plain Tooltip（`inverse-surface` / `inverse-on-surface`、`4px` 圆角、`hover` 与 `:focus-visible` 触发），同时保留 `aria-label` 与 `title`。
+   - **Material Symbols + MD3 Plain Tooltip**：高频、语义明确的操作与状态标签统一替换为**内联 Material Symbols Outlined SVG**（`viewBox="0 -960 960 960"`，100% 离线，零外部字体依赖），并配合 `Tooltip` / `IconButton` 呈现 Portal 定位 + 视口防溢出自动翻转与边界钳制的 MD3 Plain Tooltip（`inverse-surface` / `inverse-on-surface`、`4px` 圆角、悬停与键盘 `:focus-visible` 触发，自动兼容 `<dialog>` 顶层与全屏模式，不会被父容器 `overflow` 裁切或超出视口），同时保留 `aria-label` 与 `title`。
    - **MD3 Dialog 承接次要说明**：对低频但必要的规则、边界、快捷键、隐私与引擎说明，统一通过 `InfoDialogButton` 或 `PageHeader.info` 收拢进标准 MD3 `Dialog`（`28px` 圆角、`surface-container-high`），按需展开。
 2. **图标与基础组件**：
    - 新增或修改图标时，必须同步更新 `src/registry/types.ts`（`IconName`）与 `src/design-system/Icon.tsx`。
@@ -221,3 +221,18 @@ npm run build:web    # 只构建 .vite-dist/
    - 破坏性操作（如清空本地/云端数据）的确认弹窗中仍必须保留完整警示信息。
   - 全屏通过 `createPortal(..., document.body)` 脱离页面 `.md-enter` 等层叠上下文，顶部固定保留可滚动题干区（`max-h-[26vh]`），下方铺满视口并锁定背景滚动。
   - 桌面端在 `<canvas>` 注册非 passive `wheel` 监听：滚轮/双指直接平移画布，`Shift + 滚轮` 横向滑动，`Ctrl/⌘ + 滚轮` 以光标为中心缩放，并支持鼠标中键拖拽平移。
+
+### MD3 动效体系
+
+全站统一使用 `src/styles/tokens.css` 中的 MD3 动效令牌（`standard` / `emphasized` / `decelerate` / `accelerate` / `spring` 曲线与 `short-1`..`long-2` 时长），并在 `@media (prefers-reduced-motion: reduce)` 与 `:root[data-motion="reduced"]` 下自动关闭所有过渡与关键帧动画（含 `dialog::backdrop`）：
+
+- **菜单与下拉选择（`Select` / `SearchableSelect` / `ThemeMenu`）**：沿锚点边缘（`bottom` / `top` / `bottom-end` / `top-end`）执行 `md-menu-panel` 缩放+位移入场与加速退场动画，退场完成后卸载 DOM；下拉箭头统一使用 `.md-chevron`。
+- **弹窗与通知（`Dialog` / Snackbar / System Alerts）**：`<dialog class="md-dialog">` 及 `::backdrop` 均具备入场与退场动画（`data-closing` 延迟 `close()` 避免闪断）；Snackbar 独立外层居中容器，避免 `transform` 覆盖 `-translate-x-1/2` 导致水平跳动，并在消失前执行退场动画。
+- **按钮组与标签栏（`SegmentedButton` / `Tabs`）**：采用共享绝对定位滑块（`.md-sliding-indicator`）配合 `useLayoutEffect` + `ResizeObserver`，在选中项变化时平滑滑动，在容器尺寸变化时即时对齐不抖动。
+- **模块切换与加载（`main.tsx` / `AppShell`）**：路由切换统一包裹 `key={feature.id}` 的 MD3 Fade Through（`.md-route-enter`）并交叉淡入顶栏标题；懒加载模块时顶栏底部显示 MD3 不确定态 `LinearProgress`，加载占位、启动页与主要异步列表/预览区使用 `LinearProgress indeterminate` 或 `CircularProgress`。
+- **自适应导航（Navigation Rail + Modal Navigation Drawer + Bottom Navigation Bar）**：
+  - Compact（`< 768px`）：顶部 `menu` 入口唤起左侧滑出的 MD3 Modal `NavigationDrawer`（遮罩淡入淡出、抽屉强调曲线滑入/加速滑出、支持触控左滑关闭与分组 48px 触控项），底部保留 4 项 `NavigationBar`（`.md-nav-pill` 自中心横向展开）。
+  - Medium（`768–1023px`）：隐藏底栏，左侧常驻 `88px` MD3 Navigation Rail（`56×32px` 激活胶囊 + 图标 + 下方短标签 + 角标徽章），点击顶栏菜单按钮可展开完整 `NavigationDrawer`。
+  - Expanded（`≥ 1024px`）：现代可展开 MD3 Navigation Rail，支持在 `88px` Navigation Rail 与 `256px` 展开抽屉视图间通过 `menu` / `menuOpen` 平滑切换，隐藏导航滚动条占位以避免激活胶囊偏移。
+- **选择控件（`ChoiceOptionList` / `FilterChip` / `ToggleSwitch`）**：单选圆点、复选/筛选勾选图标使用 `.md-check-pop` 弹性缩放入场；开关滑块采用 `--md-motion-spring` 弹簧曲线。
+- **响应式布局适配**：`AppShell` 按 MD3 窗口尺寸分层（`px-4 md:px-6 lg:px-8`）并为移动底栏与 Snackbar 预留 `env(safe-area-inset-bottom)` 安全区；`Card` 与 `Dialog` 在小屏收窄内边距；`SegmentedButton` 换行时采用 `rounded-[22px] sm:rounded-full` 避免圆角裁切；`body` 启用 `overflow-x: clip` 防止横向滚动条且不影响 `position: sticky`；统计 14 天柱图、AI 出题参数网格、面包屑及筛选输入框均针对窄屏做了弹性折行与防挤压处理。

@@ -836,7 +836,7 @@ export default function AiPracticePage({
 
                 {topicSource === 'chapter' && (
                   <div class="space-y-3 rounded-2xl border border-outline-variant/60 bg-surface-low/50 p-4">
-                    <div class="grid gap-3 sm:grid-cols-3">
+                    <div class="grid gap-3 md:grid-cols-3">
                       <label class="block space-y-1">
                         <span class="text-[12px] font-medium text-on-surface-variant">题库科目</span>
                         <Select
@@ -966,7 +966,7 @@ export default function AiPracticePage({
                 )}
 
                 {/* Parameters */}
-                <div class="grid gap-3 sm:grid-cols-4">
+                <div class="grid gap-3 grid-cols-2 md:grid-cols-4">
                   <label class="block space-y-1">
                     <span class="text-[12px] font-medium text-on-surface-variant">题型</span>
                     <Select<AiQuestionType | 'mixed'>

@@ -62,10 +62,25 @@
   --md-elevation-2: 0 1px 2px rgb(0 0 0 / 0.1), 0 2px 6px 2px rgb(0 0 0 / 0.06);
   --md-elevation-3: 0 4px 8px 3px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.14);
 
-  /* Motion (standard MD3 + restrained pure-CSS MD3e spring curve) */
+  /* Motion (MD3 easing & duration scale + restrained pure-CSS MD3e spring curve) */
   --md-motion-standard: cubic-bezier(0.2, 0, 0, 1);
-  --md-motion-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-motion-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+  --md-motion-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --md-motion-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-motion-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-motion-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
   --md-motion-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+
+  --md-duration-short-1: 50ms;
+  --md-duration-short-2: 100ms;
+  --md-duration-short-3: 150ms;
+  --md-duration-short-4: 200ms;
+  --md-duration-medium-1: 250ms;
+  --md-duration-medium-2: 300ms;
+  --md-duration-medium-3: 350ms;
+  --md-duration-medium-4: 400ms;
+  --md-duration-long-1: 450ms;
+  --md-duration-long-2: 500ms;
   --md-duration-short: 180ms;
   --md-duration-medium: 280ms;
 
@@ -202,6 +217,7 @@
   body {
     margin: 0;
     min-height: 100dvh;
+    overflow-x: clip;
     background-color: var(--md-surface);
     color: var(--md-on-surface);
     font-size: 15px;
@@ -278,9 +294,9 @@
 
 .md-nav-indicator {
   transition:
-    background-color var(--md-duration-medium) var(--md-motion-emphasized),
-    transform var(--md-duration-medium) var(--md-motion-spring),
-    color var(--md-duration-short) var(--md-motion-standard);
+    background-color var(--md-duration-medium-1) var(--md-motion-emphasized),
+    transform var(--md-duration-medium-2) var(--md-motion-spring),
+    color var(--md-duration-short-4) var(--md-motion-standard);
 }
 
 @keyframes md-spring-enter {
@@ -295,7 +311,340 @@
 }
 
 .md-enter {
-  animation: md-spring-enter var(--md-duration-medium) var(--md-motion-emphasized) backwards;
+  animation: md-spring-enter var(--md-duration-medium-2) var(--md-motion-emphasized-decelerate) backwards;
+}
+
+/* MD3 Fade Through for route / module transitions */
+@keyframes md-route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.md-route-enter {
+  animation: md-route-enter var(--md-duration-medium-2) var(--md-motion-emphasized-decelerate) backwards;
+}
+
+@keyframes md-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.md-fade-in {
+  animation: md-fade-in var(--md-duration-short-4) var(--md-motion-standard-decelerate) backwards;
+}
+
+/* MD3 Menu / Exposed Dropdown Menu open & close */
+@keyframes md-menu-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes md-menu-out-down {
+  from {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scaleY(0.95);
+  }
+}
+
+@keyframes md-menu-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scaleY(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes md-menu-out-up {
+  from {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scaleY(0.95);
+  }
+}
+
+.md-menu-panel {
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.md-menu-panel[data-placement="bottom"] {
+  transform-origin: top center;
+  animation: md-menu-in-down var(--md-duration-medium-1) var(--md-motion-emphasized-decelerate) both;
+}
+
+.md-menu-panel[data-placement="bottom"][data-state="closing"] {
+  animation: md-menu-out-down var(--md-duration-short-3) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+.md-menu-panel[data-placement="top"] {
+  transform-origin: bottom center;
+  animation: md-menu-in-up var(--md-duration-medium-1) var(--md-motion-emphasized-decelerate) both;
+}
+
+.md-menu-panel[data-placement="top"][data-state="closing"] {
+  animation: md-menu-out-up var(--md-duration-short-3) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+.md-menu-panel[data-placement="bottom-end"] {
+  transform-origin: top right;
+  animation: md-menu-in-down var(--md-duration-medium-1) var(--md-motion-emphasized-decelerate) both;
+}
+
+.md-menu-panel[data-placement="bottom-end"][data-state="closing"] {
+  animation: md-menu-out-down var(--md-duration-short-3) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+.md-menu-panel[data-placement="top-end"] {
+  transform-origin: bottom right;
+  animation: md-menu-in-up var(--md-duration-medium-1) var(--md-motion-emphasized-decelerate) both;
+}
+
+.md-menu-panel[data-placement="top-end"][data-state="closing"] {
+  animation: md-menu-out-up var(--md-duration-short-3) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+/* MD3 Snackbar enter & exit */
+@keyframes md-snackbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-snackbar-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+.md-snackbar {
+  animation: md-snackbar-in var(--md-duration-medium-1) var(--md-motion-emphasized-decelerate) both;
+}
+
+.md-snackbar[data-state="closing"] {
+  animation: md-snackbar-out var(--md-duration-short-3) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+/* MD3 Selection spring pop-in (Radio dot, Checkbox check, Chip check) */
+@keyframes md-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.md-check-pop {
+  animation: md-check-pop var(--md-duration-short-4) var(--md-motion-spring) both;
+}
+
+/* MD3 Sliding indicator for SegmentedButton & Tabs */
+.md-sliding-indicator {
+  transition:
+    transform var(--md-duration-medium-2) var(--md-motion-emphasized),
+    width var(--md-duration-medium-2) var(--md-motion-emphasized),
+    height var(--md-duration-medium-2) var(--md-motion-emphasized),
+    opacity var(--md-duration-short-3) var(--md-motion-standard);
+  will-change: transform, width;
+}
+
+/* MD3 Mobile Navigation Bar active pill (expands horizontally from center) */
+.md-nav-pill {
+  transition:
+    transform var(--md-duration-medium-2) var(--md-motion-emphasized),
+    opacity var(--md-duration-short-4) var(--md-motion-standard);
+  transform: scaleX(0.42);
+  opacity: 0;
+}
+
+.md-nav-pill[data-active="true"] {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* MD3 Modal Navigation Drawer enter & exit */
+@keyframes md-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes md-drawer-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.md-drawer-scrim {
+  animation: md-scrim-in var(--md-duration-medium-1) var(--md-motion-standard-decelerate) both;
+}
+
+.md-drawer-scrim[data-state="closing"] {
+  animation: md-scrim-out var(--md-duration-short-4) var(--md-motion-standard-accelerate) both;
+  pointer-events: none;
+}
+
+.md-drawer-sheet {
+  animation: md-drawer-in var(--md-duration-medium-2) var(--md-motion-emphasized-decelerate) both;
+  will-change: transform;
+}
+
+.md-drawer-sheet[data-state="closing"] {
+  animation: md-drawer-out var(--md-duration-short-4) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+/* MD3 Desktop Sidebar collapse/expand smooth motion */
+.md-sidebar {
+  transition: width var(--md-duration-medium-2) var(--md-motion-emphasized);
+  will-change: width;
+}
+
+.md-sidebar-label {
+  transition:
+    opacity var(--md-duration-short-4) var(--md-motion-standard),
+    transform var(--md-duration-medium-1) var(--md-motion-emphasized);
+}
+
+.md-sidebar-group-heading {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--md-duration-medium-2) var(--md-motion-emphasized),
+    opacity var(--md-duration-short-4) var(--md-motion-standard),
+    margin var(--md-duration-medium-2) var(--md-motion-emphasized);
+}
+
+.md-sidebar-group-heading[data-collapsed="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.md-sidebar-group-heading > div {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* MD3 Indeterminate Linear Progress */
+@keyframes md-linear-indeterminate-1 {
+  0% {
+    left: -35%;
+    right: 100%;
+  }
+  60% {
+    left: 100%;
+    right: -90%;
+  }
+  100% {
+    left: 100%;
+    right: -90%;
+  }
+}
+
+@keyframes md-linear-indeterminate-2 {
+  0% {
+    left: -200%;
+    right: 100%;
+  }
+  60% {
+    left: 107%;
+    right: -8%;
+  }
+  100% {
+    left: 107%;
+    right: -8%;
+  }
+}
+
+.md-linear-indeterminate-1 {
+  animation: md-linear-indeterminate-1 2.1s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite;
+}
+
+.md-linear-indeterminate-2 {
+  animation: md-linear-indeterminate-2 2.1s cubic-bezier(0.165, 0.84, 0.44, 1) 1.15s infinite;
+}
+
+/* MD3 Indeterminate Circular Progress */
+@keyframes md-circular-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes md-circular-dash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -124;
+  }
+}
+
+.md-circular-spinner {
+  animation: md-circular-rotate 1.4s linear infinite;
+}
+
+.md-circular-arc {
+  stroke-linecap: round;
+  animation: md-circular-dash 1.4s ease-in-out infinite;
 }
 
 /* Smooth MD3 height collapse/expand (grid-template-rows 0fr <-> 1fr) */
@@ -304,8 +653,8 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows var(--md-duration-medium) var(--md-motion-emphasized),
-    opacity var(--md-duration-short) var(--md-motion-standard);
+    grid-template-rows var(--md-duration-medium-2) var(--md-motion-emphasized),
+    opacity var(--md-duration-short-4) var(--md-motion-standard);
 }
 
 .md-collapse[data-open="true"] {
@@ -319,13 +668,14 @@
 }
 
 .md-chevron {
-  transition: transform var(--md-duration-medium) var(--md-motion-emphasized);
+  transition: transform var(--md-duration-medium-1) var(--md-motion-emphasized);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  dialog::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -335,7 +685,8 @@
 
 :root[data-motion="reduced"] *,
 :root[data-motion="reduced"] *::before,
-:root[data-motion="reduced"] *::after {
+:root[data-motion="reduced"] *::after,
+:root[data-motion="reduced"] dialog::backdrop {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
@@ -504,7 +855,47 @@
   font-weight: 600;
 }
 
-/* Native dialog styling */
+/* Native dialog styling with MD3 enter/exit motion */
+@keyframes md-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+@keyframes md-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes md-scrim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 dialog.md-dialog {
   margin: auto;
   padding: 0;
@@ -512,32 +903,39 @@ dialog.md-dialog {
   border-radius: var(--md-shape-xl);
   background: var(--md-surface-container-high);
   color: var(--md-on-surface);
-  box-shadow: var(--md-elevation-2);
+  box-shadow: var(--md-elevation-3);
   max-width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
   width: 100%;
 }
 
-dialog.md-dialog::backdrop {
-  background: var(--md-scrim);
+dialog.md-dialog[open] {
+  animation: md-dialog-in var(--md-duration-medium-2) var(--md-motion-emphasized-decelerate) both;
 }
 
-/* Subtle scrollbar for desktop sidebar navigation */
+dialog.md-dialog[open]::backdrop {
+  background: var(--md-scrim);
+  animation: md-scrim-in var(--md-duration-medium-1) var(--md-motion-standard-decelerate) both;
+}
+
+dialog.md-dialog[data-closing="true"] {
+  animation: md-dialog-out var(--md-duration-short-3) var(--md-motion-emphasized-accelerate) both;
+  pointer-events: none;
+}
+
+dialog.md-dialog[data-closing="true"]::backdrop {
+  animation: md-scrim-out var(--md-duration-short-3) var(--md-motion-standard-accelerate) both;
+}
+
+/* Hidden-chrome scrollbar for desktop sidebar navigation so collapsed rail pills stay centered */
 .sidebar-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--md-outline-variant) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .sidebar-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.sidebar-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--md-outline-variant);
-  border-radius: 9999px;
+  display: none;
 }
 
 /* Horizontal scrollable MD3 tabs without visible scrollbar chrome */
@@ -557,7 +955,7 @@ dialog.md-dialog::backdrop {
   text-security: disc;
 }
 
-/* MD3 Plain Tooltip (inverse-surface, 4px corner, hover & keyboard focus-visible) */
+/* MD3 Plain Tooltip (Portal-positioned, viewport-clamped, inverse-surface, 4px corner) */
 .md-tooltip-host {
   position: relative;
   display: inline-flex;
@@ -565,13 +963,44 @@ dialog.md-dialog::backdrop {
   justify-content: center;
 }
 
-.md-tooltip-bubble {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%) translateY(2px);
-  z-index: 60;
+@keyframes md-tooltip-in-top {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-tooltip-in-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes md-tooltip-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.md-tooltip-portal {
+  position: fixed;
+  z-index: 120;
   pointer-events: none;
-  white-space: nowrap;
+  max-width: min(280px, calc(100vw - 16px));
   border-radius: var(--md-shape-xs);
   background: var(--md-inverse-surface);
   color: var(--md-inverse-on-surface);
@@ -579,40 +1008,24 @@ dialog.md-dialog::backdrop {
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
+  white-space: normal;
+  word-break: break-word;
   box-shadow: var(--md-elevation-1);
-  opacity: 0;
   visibility: hidden;
-  transition:
-    opacity 150ms var(--md-motion-standard),
-    transform 150ms var(--md-motion-standard),
-    visibility 150ms var(--md-motion-standard);
 }
 
-.md-tooltip-host[data-tooltip-pos='top'] > .md-tooltip-bubble {
-  bottom: calc(100% + 6px);
-}
-
-.md-tooltip-host[data-tooltip-pos='bottom'] > .md-tooltip-bubble {
-  top: calc(100% + 6px);
-  transform: translateX(-50%) translateY(-2px);
-}
-
-.md-tooltip-host:hover > .md-tooltip-bubble,
-.md-tooltip-host:has(> :focus-visible) > .md-tooltip-bubble {
-  opacity: 1;
+.md-tooltip-portal[data-ready="true"] {
   visibility: visible;
-  transform: translateX(-50%) translateY(0);
 }
 
-/* Suppress the bubble while an attached menu/popover is open (trigger stays mounted). */
-.md-tooltip-host.md-tooltip-suppressed > .md-tooltip-bubble {
-  opacity: 0;
-  visibility: hidden;
+.md-tooltip-portal[data-ready="true"][data-placement="top"] {
+  animation: md-tooltip-in-top var(--md-duration-short-3) var(--md-motion-standard-decelerate) both;
 }
 
-@media (hover: none) {
-  .md-tooltip-host:hover > .md-tooltip-bubble {
-    opacity: 0;
-    visibility: hidden;
-  }
+.md-tooltip-portal[data-ready="true"][data-placement="bottom"] {
+  animation: md-tooltip-in-bottom var(--md-duration-short-3) var(--md-motion-standard-decelerate) both;
+}
+
+.md-tooltip-portal[data-state="closing"] {
+  animation: md-tooltip-out var(--md-duration-short-2) var(--md-motion-standard-accelerate) both;
 }

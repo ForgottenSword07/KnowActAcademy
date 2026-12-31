@@ -265,9 +265,17 @@ export function Icon({ name, size = 20, class: className = '' }: IconProps) {
         </svg>
       );
     case 'menu':
+      /* Material Symbols: menu */
       return (
-        <svg {...props}>
-          <path d="M4 7h16M4 12h16M4 17h16" />
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z" />
+        </svg>
+      );
+    case 'menuOpen':
+      /* Material Symbols: menu_open */
+      return (
+        <svg {...props} viewBox="0 -960 960 960" stroke="none" fill="currentColor">
+          <path d="M120-240v-80h520v80H120Zm664-40L584-480l200-200 56 56-144 144 144 144-56 56ZM120-440v-80h400v80H120Zm0-200v-80h520v80H120Z" />
         </svg>
       );
     case 'layers':

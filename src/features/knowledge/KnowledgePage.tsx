@@ -9,7 +9,7 @@ import {
 } from '@/infra/knowledge';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
-import { Button, Card, Chip, Collapse, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, CircularProgress, Collapse, PageHeader } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { showToast, toggleKnowledgeFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
@@ -220,7 +220,10 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
       <div class="space-y-4">
         <PageHeader title="学习资料" subtitle="正在按需加载知识库…" />
         <Card>
-          <p class="py-10 text-center text-[14px] text-on-surface-variant">加载中…</p>
+          <div class="flex flex-col items-center justify-center gap-3 py-10 text-[14px] text-on-surface-variant">
+            <CircularProgress size={26} label="正在加载学习资料" />
+            <span>加载中…</span>
+          </div>
         </Card>
       </div>
     );
@@ -321,7 +324,7 @@ export default function KnowledgePage({ path, query, navigate }: FeaturePageProp
             value={keyword}
             onInput={e => setKeyword((e.target as HTMLInputElement).value)}
             placeholder="搜索资料标题或关键词…"
-            class="h-9 flex-1 min-w-[200px] rounded-full border border-outline-variant bg-surface-lowest px-4 text-[13px] text-on-surface outline-none focus:border-primary"
+            class="h-9 min-w-0 flex-1 basis-44 sm:basis-52 rounded-full border border-outline-variant bg-surface-lowest px-4 text-[13px] text-on-surface outline-none focus:border-primary"
           />
           <Button
             variant={onlyFav ? 'tonal' : 'outlined'}

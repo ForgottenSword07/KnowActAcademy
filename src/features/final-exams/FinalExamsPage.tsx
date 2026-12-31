@@ -24,7 +24,7 @@ import { fetchJSON, loadMath, renderMathIn } from '@/infra/resources';
 import { resolveAssetURL } from '@/infra/app-base';
 import { normalizeStudySettings } from '@/infra/preferences';
 import { useAppState } from '@/state/store';
-import { Button, Card, Chip, PageHeader, SegmentedButton, Select } from '@/design-system/components';
+import { Button, Card, Chip, CircularProgress, PageHeader, SegmentedButton, Select } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import type { FeaturePageProps } from '@/registry/types';
 import FinalExamPracticeView from './FinalExamPracticeView';
@@ -498,7 +498,10 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
 
       {loading ? (
         <Card>
-          <p class="py-8 text-center text-[14px] text-on-surface-variant">正在加载真题索引…</p>
+          <div class="flex flex-col items-center justify-center gap-3 py-8 text-[14px] text-on-surface-variant">
+            <CircularProgress size={26} label="正在加载真题索引" />
+            <span>正在加载真题索引…</span>
+          </div>
         </Card>
       ) : error ? (
         <Card>

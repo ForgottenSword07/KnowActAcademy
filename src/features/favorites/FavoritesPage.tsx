@@ -316,7 +316,7 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
             value={keyword}
             onInput={e => setKeyword((e.target as HTMLInputElement).value)}
             placeholder={searchPlaceholder}
-            class="h-9 flex-1 min-w-[200px] rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
+            class="h-9 min-w-0 flex-1 basis-44 sm:basis-52 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
           />
         </div>
       </Card>

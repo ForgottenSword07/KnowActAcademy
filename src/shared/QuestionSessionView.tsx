@@ -28,6 +28,7 @@ import {
   Button,
   Card,
   Chip,
+  CircularProgress,
   ChoiceOptionList,
   Collapse,
   IconButton,
@@ -999,7 +1000,10 @@ export default function QuestionSessionView({
         </Card>
       ) : loading ? (
         <Card>
-          <p class="py-10 text-center text-[14px] text-on-surface-variant">正在按需加载题目正文与公式…</p>
+          <div class="flex flex-col items-center justify-center gap-3 py-10 text-[14px] text-on-surface-variant">
+            <CircularProgress size={26} label="正在加载题目正文与公式" />
+            <span>正在按需加载题目正文与公式…</span>
+          </div>
         </Card>
       ) : loadError ? (
         <Card>

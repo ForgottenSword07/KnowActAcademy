@@ -41,6 +41,7 @@ export type IconName =
   | 'trash'
   | 'upload'
   | 'menu'
+  | 'menuOpen'
   | 'layers'
   | 'edit'
   | 'inkEraser'

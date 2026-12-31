@@ -22,9 +22,48 @@ export function ThemeMenu({
   class?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   const current = THEME_OPTIONS.find(opt => opt.value === value) ?? THEME_OPTIONS[0];
+
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (open) {
+      setClosing(false);
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+    const reduced =
+      typeof document !== 'undefined' &&
+      (document.documentElement.dataset.motion === 'reduced' ||
+        (typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+    if (reduced) {
+      setRendered(false);
+      setClosing(false);
+      return;
+    }
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setRendered(false);
+      setClosing(false);
+    }, 150);
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [open, rendered]);
 
   useEffect(() => {
     if (!open) return;
@@ -64,11 +103,13 @@ export function ThemeMenu({
         />
       </Tooltip>
 
-      {open && (
+      {rendered && (
         <div
           role="menu"
           aria-label="选择主题模式"
-          class={`absolute ${panelPos} z-40 min-w-[148px] rounded-xl border border-outline-variant/60 bg-surface-container p-1.5 shadow-[var(--md-elevation-2)] md-enter`}
+          data-placement={placement}
+          data-state={closing ? 'closing' : 'open'}
+          class={`md-menu-panel absolute ${panelPos} z-40 min-w-[148px] rounded-xl border border-outline-variant/60 bg-surface-high p-1.5 shadow-[var(--md-elevation-2)]`}
         >
           {THEME_OPTIONS.map(option => {
             const selected = option.value === current.value;
@@ -82,15 +123,15 @@ export function ThemeMenu({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                class={`md-press flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium cursor-pointer ${
+                class={`md-press flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                   selected
                     ? 'bg-secondary-container text-on-secondary-container'
-                    : 'text-on-surface hover:bg-surface-container'
+                    : 'text-on-surface hover:bg-surface-container-highest'
                 }`}
               >
                 <Icon name={option.icon} size={17} />
                 <span class="flex-1 whitespace-nowrap">{option.label}</span>
-                {selected && <Icon name="check" size={16} />}
+                {selected && <Icon name="check" size={16} class="md-check-pop" />}
               </button>
             );
           })}

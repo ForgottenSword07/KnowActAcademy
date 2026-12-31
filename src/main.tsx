@@ -8,7 +8,7 @@ import { matchFeature } from './registry';
 import type { FeaturePageProps } from './registry/types';
 import { AppShell } from './shell/AppShell';
 import { navigateTo, useHashRoute } from './shell/router';
-import { Button, Card } from './design-system/components';
+import { Button, Card, CircularProgress, LinearProgress } from './design-system/components';
 
 declare global {
   interface Window {
@@ -112,18 +112,22 @@ function App() {
   if (!appState.ready) {
     return (
       <div class="min-h-dvh bg-surface text-on-surface flex flex-col items-center justify-center gap-4 p-6">
-        <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary text-[26px] font-bold">
-          知
+        <div class="md-enter flex flex-col items-center gap-4">
+          <div class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary text-[26px] font-bold shadow-[var(--md-elevation-1)]">
+            知
+          </div>
+          <p class="text-[14px] text-on-surface-variant">正在加载知行学习题库…</p>
+          <LinearProgress indeterminate label="正在加载知行学习题库" class="!h-1.5 !w-44" />
         </div>
-        <p class="text-[14px] text-on-surface-variant">正在加载知行学习题库…</p>
       </div>
     );
   }
 
+  const routeLoading = !Page && !loadErr && !(feature.requiresBank && appState.bankError);
   let content;
   if (feature.requiresBank && appState.bankError) {
     content = (
-      <Card>
+      <Card class="md-route-enter">
         <h2 class="text-[16px] font-semibold text-error">题库加载失败</h2>
         <p class="mt-2 text-[14px] text-on-surface-variant">{appState.bankError.message}</p>
         <div class="mt-4">
@@ -135,7 +139,7 @@ function App() {
     );
   } else if (loadErr) {
     content = (
-      <Card>
+      <Card class="md-route-enter">
         <p class="text-[14px] text-error">{loadErr}</p>
         <div class="mt-4">
           <Button variant="filled" onClick={reloadFreshPage}>
@@ -146,14 +150,21 @@ function App() {
     );
   } else if (!Page) {
     content = (
-      <div class="py-12 text-center text-[14px] text-on-surface-variant">页面加载中…</div>
+      <div class="md-fade-in flex flex-col items-center justify-center gap-3 py-16 text-[14px] text-on-surface-variant">
+        <CircularProgress size={28} label="正在加载页面模块" />
+        <span>页面加载中…</span>
+      </div>
     );
   } else {
-    content = <Page path={route.path} query={route.query} navigate={navigateTo} />;
+    content = (
+      <div key={feature.id} class="md-route-enter">
+        <Page path={route.path} query={route.query} navigate={navigateTo} />
+      </div>
+    );
   }
 
   return (
-    <AppShell appState={appState} routePath={route.path}>
+    <AppShell appState={appState} routePath={route.path} loading={routeLoading}>
       {content}
     </AppShell>
   );

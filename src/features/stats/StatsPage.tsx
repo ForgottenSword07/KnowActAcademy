@@ -109,24 +109,26 @@ export default function StatsPage({ navigate }: FeaturePageProps) {
           <h2 class="text-[16px] font-semibold text-on-surface">近 14 天作答趋势</h2>
           <span class="text-[12px] text-on-surface-variant">峰值 {Math.max(...days.map(d => d.total))} 题/日</span>
         </div>
-        <div class="grid grid-cols-14 gap-1.5 items-end h-36 pt-4">
-          {days.map(day => {
-            const pct = day.total > 0 ? Math.max(8, Math.round((day.total / maxDay) * 100)) : 2;
-            return (
-              <div key={day.key} class="flex flex-col items-center gap-1.5 h-full justify-end min-w-0">
-                <div
-                  title={`${day.label}：${day.total} 题（对 ${day.correct}）`}
-                  class={`w-full max-w-[28px] rounded-t-md transition-[height] duration-300 ${
-                    day.total > 0 ? 'bg-primary' : 'bg-surface-highest'
-                  }`}
-                  style={{ height: `${pct}%` }}
-                />
-                <span class="text-[10px] text-on-surface-variant truncate w-full text-center">
-                  {day.label.split('/')[1]}
-                </span>
-              </div>
-            );
-          })}
+        <div class="overflow-x-auto">
+          <div class="grid min-w-[280px] grid-cols-14 gap-1 sm:gap-1.5 items-end h-36 pt-4">
+            {days.map(day => {
+              const pct = day.total > 0 ? Math.max(8, Math.round((day.total / maxDay) * 100)) : 2;
+              return (
+                <div key={day.key} class="flex flex-col items-center gap-1.5 h-full justify-end min-w-0">
+                  <div
+                    title={`${day.label}：${day.total} 题（对 ${day.correct}）`}
+                    class={`w-full max-w-[28px] rounded-t-md transition-[height] duration-300 ${
+                      day.total > 0 ? 'bg-primary' : 'bg-surface-highest'
+                    }`}
+                    style={{ height: `${pct}%` }}
+                  />
+                  <span class="text-[10px] tabular-nums text-on-surface-variant truncate w-full text-center">
+                    {day.label.split('/')[1]}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </Card>
 

@@ -127,14 +127,14 @@ export function ChoiceOptionList({
             <>
               <span
                 aria-hidden="true"
-                class={`mt-[2px] inline-flex h-5 w-5 shrink-0 items-center justify-center border-2 transition-colors ${indicatorShape} ${indicatorTone}`}
+                class={`mt-[2px] inline-flex h-5 w-5 shrink-0 items-center justify-center border-2 transition-colors duration-200 ${indicatorShape} ${indicatorTone}`}
               >
                 {isWrong ? (
-                  <Icon name="close" size={13} />
+                  <Icon name="close" size={13} class="md-check-pop" />
                 ) : isRight || (isSelected && isMultiple) ? (
-                  <Icon name="check" size={13} />
+                  <Icon name="check" size={13} class="md-check-pop" />
                 ) : isSelected && !isMultiple ? (
-                  <span class="h-2.5 w-2.5 rounded-full bg-primary" />
+                  <span class="md-check-pop h-2.5 w-2.5 rounded-full bg-primary" />
                 ) : null}
               </span>
               <span class={`w-5 shrink-0 text-[14px] leading-6 tabular-nums ${keyTone}`}>

@@ -31,12 +31,12 @@ function ToggleSwitch({ checked, onChange, label, disabled = false }: SwitchProp
     >
       <span
         aria-hidden="true"
-        class={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+        class={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ${
           checked ? 'bg-primary' : 'bg-outline-variant'
         }`}
       >
         <span
-          class={`inline-block h-3 w-3 rounded-full bg-surface-lowest shadow-sm transition-transform ${
+          class={`inline-block h-3 w-3 rounded-full bg-surface-lowest shadow-sm transition-transform duration-200 ease-[var(--md-motion-spring)] ${
             checked ? 'translate-x-[15px]' : 'translate-x-[2px]'
           }`}
         />
@@ -86,7 +86,7 @@ export function PracticeSettingsControls({
         disabled={disabled}
       />
       {timed && (
-        <label class="inline-flex items-center gap-1.5 text-[12px] text-on-surface-variant">
+        <label class="md-fade-in inline-flex items-center gap-1.5 text-[12px] text-on-surface-variant">
           <Icon name="clock" size={15} />
           <input
             type="number"

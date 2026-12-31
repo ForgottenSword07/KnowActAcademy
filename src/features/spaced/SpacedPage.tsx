@@ -41,16 +41,16 @@ export default function SpacedPage({ navigate }: FeaturePageProps) {
 
       <div class="grid gap-3 grid-cols-3">
         <Card tone="low" padding="sm">
-          <div class="text-[12px] text-on-surface-variant">当前到期</div>
-          <div class="mt-1 text-[26px] font-bold tabular-nums text-primary">{review.due.length}</div>
+          <div class="text-[12px] text-on-surface-variant truncate">当前到期</div>
+          <div class="mt-1 text-[22px] sm:text-[26px] font-bold tabular-nums text-primary">{review.due.length}</div>
         </Card>
         <Card tone="low" padding="sm">
-          <div class="text-[12px] text-on-surface-variant">即将复习</div>
-          <div class="mt-1 text-[26px] font-bold tabular-nums text-on-surface">{review.upcoming.length}</div>
+          <div class="text-[12px] text-on-surface-variant truncate">即将复习</div>
+          <div class="mt-1 text-[22px] sm:text-[26px] font-bold tabular-nums text-on-surface">{review.upcoming.length}</div>
         </Card>
         <Card tone="low" padding="sm">
-          <div class="text-[12px] text-on-surface-variant">队列总数</div>
-          <div class="mt-1 text-[26px] font-bold tabular-nums text-on-surface">{review.schedule.size}</div>
+          <div class="text-[12px] text-on-surface-variant truncate">队列总数</div>
+          <div class="mt-1 text-[22px] sm:text-[26px] font-bold tabular-nums text-on-surface">{review.schedule.size}</div>
         </Card>
       </div>
 

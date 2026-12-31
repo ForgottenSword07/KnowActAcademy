@@ -1,11 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { NAV_GROUP_LABELS, matchFeature, mobileTabFeatures, navFeaturesByGroup } from '@/registry';
 import type { NavGroup } from '@/registry/types';
 import { Icon } from '@/design-system/Icon';
-import { Button, IconButton, Tooltip } from '@/design-system/components';
+import { Button, IconButton, LinearProgress, Tooltip } from '@/design-system/components';
 import { SearchDialog } from './SearchDialog';
-import { AppLauncherDialog } from './AppLauncherDialog';
+import { NavigationDrawer } from './NavigationDrawer';
 import { ThemeMenu } from './ThemeMenu';
 import { navigateTo } from './router';
 import { updateStudyState, type AppState } from '@/state/store';
@@ -13,6 +13,27 @@ import { appBaseURL } from '@/infra/app-base';
 import type { ThemeChoice } from '@/infra/preferences';
 
 const SIDEBAR_COLLAPSED_KEY = 'zhixing-sidebar-collapsed:' + appBaseURL().pathname;
+
+const RAIL_SHORT_LABELS: Record<string, string> = {
+  dashboard: '概览',
+  practice: '刷题',
+  compose: '组题',
+  spaced: '复习',
+  knowledge: '资料',
+  review: '错题',
+  favorites: '收藏',
+  'final-exams': '真题',
+  'linear-practice': '线代',
+  cet: '四六级',
+  stats: '统计',
+  gpa: 'GPA',
+  'ai-practice': 'AI 出题',
+  offline: '离线',
+  data: '备份',
+  'ai-settings': 'AI 设置',
+  preferences: '设置',
+  about: '关于',
+};
 
 function readSidebarCollapsed(): boolean {
   try {
@@ -22,22 +43,82 @@ function readSidebarCollapsed(): boolean {
   }
 }
 
+function readIsDesktop(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  return window.matchMedia('(min-width: 1024px)').matches;
+}
+
 export function AppShell({
   appState,
   routePath,
+  loading = false,
   children,
 }: {
   appState: AppState;
   routePath: string;
+  loading?: boolean;
   children: ComponentChildren;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
+  const [isDesktop, setIsDesktop] = useState(readIsDesktop);
+  const [toastText, setToastText] = useState(appState.toast);
+  const [toastClosing, setToastClosing] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
   const active = matchFeature(routePath);
   const activeNavId = active.parentRouteId ?? active.id;
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    if (appState.toast) {
+      setToastText(appState.toast);
+      setToastClosing(false);
+      return;
+    }
+    if (!toastText) return;
+    const reduced =
+      typeof document !== 'undefined' &&
+      (document.documentElement.dataset.motion === 'reduced' ||
+        (typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+    if (reduced) {
+      setToastText('');
+      setToastClosing(false);
+      return;
+    }
+    setToastClosing(true);
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToastText('');
+      setToastClosing(false);
+    }, 150);
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, [appState.toast, toastText]);
+
   const toggleSidebar = () => {
+    if (!isDesktop) {
+      setDrawerOpen(true);
+      return;
+    }
     setSidebarCollapsed(prev => {
       const next = !prev;
       try {
@@ -65,6 +146,7 @@ export function AppShell({
   };
 
   const currentTheme: ThemeChoice = appState.state?.theme || 'system';
+  const isRail = !isDesktop || sidebarCollapsed;
 
   const groups: NavGroup[] = ['study', 'review', 'manage'];
   const mobileTabs = mobileTabFeatures();
@@ -78,29 +160,31 @@ export function AppShell({
           : '已保存在本地';
 
   return (
-    <div class="min-h-dvh bg-surface text-on-surface flex flex-col lg:flex-row">
-      {/* Desktop Navigation Rail / Drawer (pure MD3 surface container, zero glass/WebGL) */}
+    <div class="min-h-dvh bg-surface text-on-surface flex flex-col md:flex-row">
+      {/* MD3 Adaptive Navigation Rail (md+ persistent rail, lg+ expandable to standard drawer) */}
       <aside
-        class={`hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh border-r border-outline-variant/60 bg-surface-low py-4 transition-[width] duration-200 ${
-          sidebarCollapsed ? 'lg:w-20 px-2' : 'lg:w-64 px-3'
+        class={`md-sidebar hidden md:flex md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r border-outline-variant/60 bg-surface-low py-4 ${
+          isRail ? 'md:w-[88px] px-2' : 'md:w-64 px-3'
         }`}
       >
-        <div class={`mb-5 flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-2 px-1'}`}>
+        <div class={`mb-4 flex items-center ${isRail ? 'justify-center' : 'gap-1.5 px-1'}`}>
           <IconButton
-            icon="apps"
-            label={sidebarCollapsed ? '展开侧栏' : '折叠侧栏'}
-            aria-expanded={!sidebarCollapsed}
+            icon={isRail ? 'menu' : 'menuOpen'}
+            label={!isDesktop ? '打开导航菜单' : isRail ? '展开导航栏' : '收起为导航轨'}
+            aria-expanded={isDesktop ? !sidebarCollapsed : drawerOpen}
             aria-controls="desktop-sidebar-nav"
             onClick={toggleSidebar}
             size={22}
             tooltipPlacement="bottom"
           />
-          {!sidebarCollapsed && (
+          {!isRail && (
             <a
               href="#/"
-              class="min-w-0 flex-1 rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
+              class="md-fade-in min-w-0 flex-1 overflow-hidden rounded-xl px-1.5 py-1 hover:bg-surface-container transition-colors"
             >
-              <div class="truncate text-[15px] font-semibold leading-tight text-on-surface">知行学习</div>
+              <div class="truncate whitespace-nowrap text-[15px] font-semibold leading-tight text-on-surface">
+                知行学习
+              </div>
             </a>
           )}
         </div>
@@ -108,9 +192,7 @@ export function AppShell({
         <nav
           id="desktop-sidebar-nav"
           aria-label="主导航"
-          class={`flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll ${
-            sidebarCollapsed ? 'space-y-3' : 'space-y-5'
-          }`}
+          class={`flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll ${isRail ? 'space-y-2.5' : 'space-y-3'}`}
         >
           {groups.map((group, groupIdx) => {
             const items = navFeaturesByGroup(group);
@@ -118,39 +200,90 @@ export function AppShell({
             return (
               <div
                 key={group}
-                class={sidebarCollapsed && groupIdx > 0 ? 'pt-3 border-t border-outline-variant/40' : undefined}
+                class={
+                  groupIdx > 0
+                    ? `border-t transition-colors duration-200 ${
+                        isRail ? 'border-outline-variant/45 pt-2.5' : 'border-transparent pt-3'
+                      }`
+                    : undefined
+                }
               >
-                {!sidebarCollapsed && (
-                  <div class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/80">
+                {!isRail && (
+                  <div class="mb-1.5 px-3.5 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant/80">
                     {NAV_GROUP_LABELS[group]}
                   </div>
                 )}
-                <ul class="space-y-1">
+                <ul class={isRail ? 'space-y-1.5' : 'space-y-0.5'}>
                   {items.map(feature => {
                     const selected = feature.id === activeNavId;
                     const badge = feature.nav?.badge?.(appState);
                     const navAriaLabel =
                       badge != null && badge > 0 ? `${feature.title}（${badge}）` : feature.title;
+                    const railLabel =
+                      feature.nav?.mobileLabel ?? RAIL_SHORT_LABELS[feature.id] ?? feature.title;
+
+                    if (isRail) {
+                      return (
+                        <li key={feature.id}>
+                          <a
+                            href={`#${feature.route}`}
+                            aria-current={selected ? 'page' : undefined}
+                            aria-label={navAriaLabel}
+                            title={navAriaLabel}
+                            class="group flex flex-col items-center gap-1 py-0.5 text-center"
+                          >
+                            <span
+                              class={`relative inline-flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
+                                selected
+                                  ? 'text-on-secondary-container'
+                                  : 'text-on-surface-variant group-hover:bg-surface-container group-hover:text-on-surface'
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                data-active={selected ? 'true' : 'false'}
+                                class="md-nav-pill pointer-events-none absolute inset-0 rounded-full bg-secondary-container"
+                              />
+                              <span class="relative z-10 inline-flex items-center justify-center">
+                                <Icon name={feature.nav!.icon} size={20} />
+                              </span>
+                              {badge != null && badge > 0 && (
+                                <span
+                                  aria-hidden="true"
+                                  class="absolute -right-0.5 -top-0.5 z-20 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-error px-1 text-[10px] font-semibold leading-none tabular-nums text-on-error"
+                                >
+                                  {badge > 99 ? '99+' : badge}
+                                </span>
+                              )}
+                            </span>
+                            <span
+                              class={`w-full truncate px-0.5 text-[11px] leading-tight transition-colors duration-200 ${
+                                selected
+                                  ? 'font-semibold text-on-surface'
+                                  : 'font-medium text-on-surface-variant group-hover:text-on-surface'
+                              }`}
+                            >
+                              {railLabel}
+                            </span>
+                          </a>
+                        </li>
+                      );
+                    }
+
                     return (
                       <li key={feature.id}>
                         <a
                           href={`#${feature.route}`}
                           aria-current={selected ? 'page' : undefined}
-                          aria-label={sidebarCollapsed ? navAriaLabel : undefined}
-                          title={sidebarCollapsed ? navAriaLabel : undefined}
-                          class={`md-nav-indicator ${
-                            sidebarCollapsed
-                              ? 'relative mx-auto flex h-8 w-14 items-center justify-center rounded-full'
-                              : 'flex items-center gap-3 rounded-full px-3.5 py-2.5 text-[14px] font-medium'
-                          } ${
+                          class={`md-nav-indicator flex h-10 w-full items-center gap-3 overflow-hidden rounded-full px-3.5 text-[14px] ${
                             selected
-                              ? 'bg-secondary-container text-on-secondary-container'
-                              : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+                              ? 'bg-secondary-container font-semibold text-on-secondary-container'
+                              : 'font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
                           }`}
                         >
-                          <Icon name={feature.nav!.icon} size={19} />
-                          {!sidebarCollapsed && <span class="flex-1 truncate">{feature.title}</span>}
-                          {!sidebarCollapsed && badge != null && badge > 0 && (
+                          <Icon name={feature.nav!.icon} size={19} class="shrink-0" />
+                          <span class="min-w-0 flex-1 truncate whitespace-nowrap">{feature.title}</span>
+                          {badge != null && badge > 0 && (
                             <span
                               class={`shrink-0 text-[12px] font-medium tabular-nums ${
                                 selected ? 'text-on-secondary-container/80' : 'text-on-surface-variant'
@@ -170,14 +303,14 @@ export function AppShell({
         </nav>
 
         <div
-          class={`mt-4 pt-3 border-t border-outline-variant/60 flex items-center ${
-            sidebarCollapsed ? 'justify-center' : 'px-2'
+          class={`mt-3 pt-3 border-t border-outline-variant/60 flex items-center ${
+            isRail ? 'justify-center' : 'gap-2 px-3'
           }`}
         >
           <Tooltip label={saveLabel} placement="top">
-            <div
+            <span
               aria-label={saveLabel}
-              class="text-[12px] text-on-surface-variant flex items-center gap-1.5"
+              class="inline-flex h-7 w-7 items-center justify-center text-on-surface-variant"
             >
               <Icon
                 name={
@@ -196,29 +329,35 @@ export function AppShell({
                       : 'text-success'
                 }
               />
-              {!sidebarCollapsed && <span>{saveLabel}</span>}
-            </div>
+            </span>
           </Tooltip>
+          {!isRail && (
+            <span class="min-w-0 flex-1 truncate whitespace-nowrap text-[12px] text-on-surface-variant">
+              {saveLabel}
+            </span>
+          )}
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div class="flex-1 min-w-0 flex flex-col">
         {/* Top App Bar */}
-        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface px-4 lg:px-8">
+        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface px-4 md:px-6 lg:px-8">
           <div class="flex items-center gap-1.5 min-w-0">
             <IconButton
-              icon="apps"
-              label="打开全部功能入口"
-              class="lg:hidden -ml-1.5"
-              active={launcherOpen}
-              onClick={() => setLauncherOpen(true)}
+              icon="menu"
+              label="打开导航菜单"
+              class="md:hidden -ml-1.5"
+              active={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
               size={22}
             />
-            <span class="truncate text-[15px] font-semibold text-on-surface">{active.title}</span>
+            <span key={active.id} class="md-fade-in truncate text-[15px] font-semibold text-on-surface">
+              {active.title}
+            </span>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
@@ -231,13 +370,19 @@ export function AppShell({
             <IconButton icon="search" label="搜索" class="sm:hidden" onClick={() => setSearchOpen(true)} />
             <ThemeMenu value={currentTheme} onChange={setTheme} placement="bottom-end" />
           </div>
+
+          {loading && (
+            <div class="pointer-events-none absolute inset-x-0 bottom-0">
+              <LinearProgress indeterminate label="正在加载页面模块" class="!h-[3px] !rounded-none bg-transparent" />
+            </div>
+          )}
         </header>
 
         {/* System Alerts */}
         {appState.storageConflict && (
           <div
             role="alert"
-            class="mx-4 mt-4 lg:mx-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error-container px-4 py-3 text-on-error-container"
+            class="md-enter mx-4 mt-4 md:mx-6 lg:mx-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error-container px-4 py-3 text-on-error-container"
           >
             <div class="flex items-center gap-2.5 text-[14px]">
               <Icon name="warning" size={20} />
@@ -252,7 +397,7 @@ export function AppShell({
         {!appState.online && (
           <div
             role="status"
-            class="mx-4 mt-4 lg:mx-8 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warning-container px-4 py-2.5 text-[13px] text-on-warning-container"
+            class="md-enter mx-4 mt-4 md:mx-6 lg:mx-8 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-warning-container px-4 py-2.5 text-[13px] text-on-warning-container"
           >
             <span class="flex items-center gap-2">
               <Icon name="wifiOff" size={16} />
@@ -267,21 +412,24 @@ export function AppShell({
         {appState.notice && (
           <div
             role="status"
-            class="mx-4 mt-4 lg:mx-8 rounded-2xl bg-secondary-container px-4 py-2.5 text-[13px] text-on-secondary-container"
+            class="md-enter mx-4 mt-4 md:mx-6 lg:mx-8 rounded-2xl bg-secondary-container px-4 py-2.5 text-[13px] text-on-secondary-container"
           >
             {appState.notice}
           </div>
         )}
 
-        <main id="main" class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 lg:px-8 pb-24 lg:pb-10">
+        <main
+          id="main"
+          class="flex-1 w-full max-w-5xl mx-auto px-4 py-5 md:px-6 md:py-6 lg:px-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10"
+        >
           {children}
         </main>
       </div>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar (Compact < md) */}
       <nav
         aria-label="底部导航"
-        class="lg:hidden fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-outline-variant/60 bg-surface-container px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        class="md:hidden fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-outline-variant/60 bg-surface-container px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         {mobileTabs.map(({ feature }) => {
           const selected = feature.id === activeNavId;
@@ -293,13 +441,24 @@ export function AppShell({
               class="flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium"
             >
               <span
-                class={`md-nav-indicator inline-flex h-8 w-16 items-center justify-center rounded-full ${
-                  selected ? 'bg-secondary-container text-on-secondary-container' : 'text-on-surface-variant'
+                class={`relative inline-flex h-8 w-16 items-center justify-center rounded-full transition-colors duration-200 ${
+                  selected ? 'text-on-secondary-container' : 'text-on-surface-variant'
                 }`}
               >
-                <Icon name={feature.nav!.icon} size={19} />
+                <span
+                  aria-hidden="true"
+                  data-active={selected ? 'true' : 'false'}
+                  class="md-nav-pill pointer-events-none absolute inset-0 rounded-full bg-secondary-container"
+                />
+                <span class="relative z-10 inline-flex items-center justify-center">
+                  <Icon name={feature.nav!.icon} size={19} />
+                </span>
               </span>
-              <span class={selected ? 'text-on-surface font-semibold' : 'text-on-surface-variant'}>
+              <span
+                class={`transition-colors duration-200 ${
+                  selected ? 'text-on-surface font-semibold' : 'text-on-surface-variant'
+                }`}
+              >
                 {feature.nav!.mobileLabel ?? feature.title}
               </span>
             </a>
@@ -308,13 +467,16 @@ export function AppShell({
       </nav>
 
       {/* Snackbar / Toast */}
-      {appState.toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-32px)] rounded-xl bg-inverse-surface px-5 py-2.5 text-[14px] font-medium text-inverse-on-surface shadow-[var(--md-elevation-3)] md-enter"
-        >
-          {appState.toast}
+      {toastText && (
+        <div class="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-32px)]">
+          <div
+            role="status"
+            aria-live="polite"
+            data-state={toastClosing ? 'closing' : 'open'}
+            class="md-snackbar pointer-events-auto rounded-xl bg-inverse-surface px-5 py-2.5 text-[14px] font-medium text-inverse-on-surface shadow-[var(--md-elevation-3)]"
+          >
+            {toastText}
+          </div>
         </div>
       )}
 
@@ -325,11 +487,12 @@ export function AppShell({
         onNavigate={navigateTo}
       />
 
-      <AppLauncherDialog
-        open={launcherOpen}
-        onClose={() => setLauncherOpen(false)}
+      <NavigationDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
         appState={appState}
         activeId={activeNavId}
+        saveLabel={saveLabel}
         onNavigate={navigateTo}
       />
     </div>

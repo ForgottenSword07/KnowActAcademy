@@ -4,6 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import type { IconName } from '@/registry/types';
 
+function prefersReducedMotion(): boolean {
+  if (typeof document === 'undefined') return true;
+  if (document.documentElement.dataset.motion === 'reduced') return true;
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+}
+
 type ButtonVariant = 'filled' | 'tonal' | 'outlined' | 'text';
 type ButtonTone = 'default' | 'danger';
 type ButtonSize = 'sm' | 'md';
@@ -67,13 +75,155 @@ export function Tooltip({
   class?: string;
   children: ComponentChildren;
 }) {
+  const hostRef = useRef<HTMLSpanElement>(null);
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [closing, setClosing] = useState(false);
+
+  const suppressed = className.includes('md-tooltip-suppressed');
+  const active = Boolean(label) && open && !suppressed;
+
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (active) {
+      setClosing(false);
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+    if (prefersReducedMotion()) {
+      setRendered(false);
+      setClosing(false);
+      return;
+    }
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setRendered(false);
+      setClosing(false);
+    }, 100);
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [active, rendered]);
+
+  const positionBubble = () => {
+    const host = hostRef.current;
+    const bubble = bubbleRef.current;
+    if (!host || !bubble) return;
+
+    const hostRect = host.getBoundingClientRect();
+    const bubbleRect = bubble.getBoundingClientRect();
+    if (hostRect.width === 0 && hostRect.height === 0) return;
+
+    const margin = 8;
+    const gap = 6;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    let resolvedPlacement: 'top' | 'bottom' = placement;
+    if (
+      placement === 'top' &&
+      hostRect.top - gap - bubbleRect.height < margin &&
+      hostRect.bottom + gap + bubbleRect.height <= vh - margin
+    ) {
+      resolvedPlacement = 'bottom';
+    } else if (
+      placement === 'bottom' &&
+      hostRect.bottom + gap + bubbleRect.height > vh - margin &&
+      hostRect.top - gap - bubbleRect.height >= margin
+    ) {
+      resolvedPlacement = 'top';
+    }
+
+    const rawTop =
+      resolvedPlacement === 'top' ? hostRect.top - gap - bubbleRect.height : hostRect.bottom + gap;
+    const top = Math.max(margin, Math.min(rawTop, Math.max(margin, vh - bubbleRect.height - margin)));
+
+    const rawLeft = hostRect.left + hostRect.width / 2 - bubbleRect.width / 2;
+    const left = Math.max(margin, Math.min(rawLeft, Math.max(margin, vw - bubbleRect.width - margin)));
+
+    bubble.style.top = `${Math.round(top)}px`;
+    bubble.style.left = `${Math.round(left)}px`;
+    bubble.dataset.placement = resolvedPlacement;
+    bubble.dataset.ready = 'true';
+  };
+
+  useLayoutEffect(() => {
+    if (!rendered || closing) return;
+    positionBubble();
+  }, [rendered, closing, label, placement]);
+
+  useEffect(() => {
+    if (!active) return;
+    const dismiss = () => setOpen(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', positionBubble);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', positionBubble);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [active]);
+
   if (!label) return <>{children}</>;
+
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? (hostRef.current?.closest('dialog') ?? (document.fullscreenElement as HTMLElement | null) ?? document.body)
+      : null;
+
   return (
-    <span class={`md-tooltip-host ${className}`} data-tooltip-pos={placement}>
+    <span
+      ref={hostRef}
+      class={`md-tooltip-host ${className}`}
+      data-tooltip-pos={placement}
+      onPointerEnter={e => {
+        if ((e as PointerEvent).pointerType === 'touch') return;
+        setOpen(true);
+      }}
+      onPointerLeave={() => setOpen(false)}
+      onPointerDown={() => setOpen(false)}
+      onFocusIn={e => {
+        const target = e.target;
+        if (target instanceof Element && target.matches(':focus-visible')) {
+          setOpen(true);
+        }
+      }}
+      onFocusOut={e => {
+        const next = (e as FocusEvent).relatedTarget;
+        if (next instanceof Node && hostRef.current?.contains(next)) return;
+        setOpen(false);
+      }}
+    >
       {children}
-      <span class="md-tooltip-bubble" aria-hidden="true">
-        {label}
-      </span>
+      {rendered &&
+        portalTarget &&
+        createPortal(
+          <span
+            ref={bubbleRef}
+            role="tooltip"
+            aria-hidden="true"
+            data-placement={placement}
+            data-state={closing ? 'closing' : 'open'}
+            class="md-tooltip-portal"
+          >
+            {label}
+          </span>,
+          portalTarget,
+        )}
     </span>
   );
 }
@@ -182,8 +332,8 @@ const CARD_TONE = {
 const CARD_PAD = {
   none: '',
   sm: 'p-3.5',
-  md: 'p-5',
-  lg: 'p-6',
+  md: 'p-4 sm:p-5',
+  lg: 'p-4 sm:p-6',
 };
 
 export function Card({ tone = 'lowest', padding = 'md', class: className = '', children, ...rest }: CardProps) {
@@ -262,7 +412,7 @@ export function FilterChip({
       ) : icon ? (
         <Icon name={icon} size={16} />
       ) : selected ? (
-        <Icon name="check" size={16} />
+        <Icon name="check" size={16} class="md-check-pop" />
       ) : null}
       <span class="min-w-0 whitespace-normal break-words leading-snug">{children}</span>
       {count !== undefined && (
@@ -291,12 +441,69 @@ export function SegmentedButton<T extends string>({
   onChange: (next: T) => void;
   ariaLabel: string;
 }) {
+  const groupRef = useRef<HTMLDivElement>(null);
+  const readyRef = useRef(false);
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    ready: boolean;
+    animate: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, ready: false, animate: false });
+
+  const measure = (animate: boolean) => {
+    const group = groupRef.current;
+    if (!group) return;
+    const activeBtn = group.querySelector<HTMLElement>('[data-seg-active="true"]');
+    if (!activeBtn) {
+      setIndicator(prev => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
+    }
+    const next = {
+      left: activeBtn.offsetLeft,
+      top: activeBtn.offsetTop,
+      width: activeBtn.offsetWidth,
+      height: activeBtn.offsetHeight,
+    };
+    if (next.width <= 0 || next.height <= 0) return;
+    const shouldAnimate = animate && readyRef.current;
+    readyRef.current = true;
+    setIndicator({ ...next, ready: true, animate: shouldAnimate });
+  };
+
+  useLayoutEffect(() => {
+    measure(true);
+  }, [value, options.length]);
+
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measure(false));
+    ro.observe(group);
+    return () => ro.disconnect();
+  }, [value, options.length]);
+
   return (
     <div
+      ref={groupRef}
       role="group"
       aria-label={ariaLabel}
-      class="inline-flex flex-wrap rounded-full border border-outline-variant bg-surface-low p-1 gap-1"
+      class="relative inline-flex max-w-full flex-wrap rounded-[22px] sm:rounded-full border border-outline-variant bg-surface-low p-1 gap-1"
     >
+      {indicator.ready && (
+        <span
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
+            width: `${indicator.width}px`,
+            height: `${indicator.height}px`,
+          }}
+          class={`pointer-events-none absolute left-0 top-0 z-0 rounded-full bg-secondary-container shadow-xs ${
+            indicator.animate ? 'md-sliding-indicator' : ''
+          }`}
+        />
+      )}
       {options.map(option => {
         const selected = option.value === value;
         return (
@@ -304,11 +511,14 @@ export function SegmentedButton<T extends string>({
             key={option.value}
             type="button"
             aria-pressed={selected}
+            data-seg-active={selected ? 'true' : undefined}
             onClick={() => onChange(option.value)}
-            class={`md-press inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer ${
+            class={`md-press relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
               selected
-                ? 'bg-secondary-container text-on-secondary-container shadow-xs'
-                : 'text-on-surface-variant hover:bg-surface-container'
+                ? indicator.ready
+                  ? 'text-on-secondary-container'
+                  : 'bg-secondary-container text-on-secondary-container shadow-xs'
+                : 'text-on-surface-variant hover:bg-surface-container/75 hover:text-on-surface'
             }`}
           >
             {option.icon && <Icon name={option.icon} size={16} />}
@@ -348,24 +558,60 @@ export function Tabs<T extends string>({
   class: className = '',
 }: TabsProps<T>) {
   const listRef = useRef<HTMLDivElement>(null);
+  const readyRef = useRef(false);
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+    animate: boolean;
+  }>({ left: 0, width: 0, ready: false, animate: false });
   const isPrimary = variant === 'primary';
+
+  const measureIndicator = (animate: boolean) => {
+    const list = listRef.current;
+    if (!list) return;
+    const activeBtn = list.querySelector<HTMLElement>('[data-tab-active="true"]');
+    if (!activeBtn) {
+      setIndicator(prev => (prev.ready ? { ...prev, ready: false } : prev));
+      return;
+    }
+    const target = isPrimary
+      ? activeBtn.querySelector<HTMLElement>('[data-tab-content="true"]') ?? activeBtn
+      : activeBtn;
+    const listRect = list.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    if (targetRect.width <= 0) return;
+    const left = targetRect.left - listRect.left + list.scrollLeft;
+    const width = targetRect.width;
+    const shouldAnimate = animate && readyRef.current;
+    readyRef.current = true;
+    setIndicator({ left, width, ready: true, animate: shouldAnimate });
+  };
+
+  useLayoutEffect(() => {
+    measureIndicator(true);
+  }, [value, items.length, variant]);
 
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
     const activeEl = list.querySelector<HTMLElement>('[data-tab-active="true"]');
     if (activeEl && typeof activeEl.scrollIntoView === 'function') {
-      const reduced =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       activeEl.scrollIntoView({
-        behavior: reduced ? 'auto' : 'smooth',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         inline: 'nearest',
         block: 'nearest',
       });
     }
   }, [value, items.length]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => measureIndicator(false));
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [value, items.length, variant]);
 
   const handleKeyDown = (e: KeyboardEvent) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -393,7 +639,7 @@ export function Tabs<T extends string>({
       aria-label={ariaLabel}
       aria-orientation="horizontal"
       onKeyDown={handleKeyDown}
-      class={`md-tabs-scroll flex items-stretch overflow-x-auto border-b ${
+      class={`md-tabs-scroll relative flex items-stretch overflow-x-auto border-b ${
         isPrimary ? 'border-outline-variant/75' : 'border-outline-variant/50'
       } ${className}`}
     >
@@ -419,7 +665,7 @@ export function Tabs<T extends string>({
             onClick={() => {
               if (!item.disabled) onChange(item.value);
             }}
-            class={`relative inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-offset-[-2px] ${
+            class={`relative inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors duration-200 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-offset-[-2px] ${
               isPrimary
                 ? `h-11 px-3.5 text-[14px] hover:bg-on-surface/[0.05] ${
                     selected ? 'font-semibold text-primary' : 'font-medium text-on-surface-variant hover:text-on-surface'
@@ -431,21 +677,21 @@ export function Tabs<T extends string>({
                   }`
             }`}
           >
-            <span class="relative inline-flex h-full items-center gap-1.5">
+            <span data-tab-content="true" class="relative inline-flex h-full items-center gap-1.5">
               {item.leading}
               <span>{item.label}</span>
               {item.trailing}
               {countText !== null && (
                 <span class="text-[11.5px] font-normal tabular-nums opacity-70">{countText}</span>
               )}
-              {isPrimary && selected && (
+              {isPrimary && selected && !indicator.ready && (
                 <span
                   aria-hidden="true"
                   class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-primary"
                 />
               )}
             </span>
-            {!isPrimary && selected && (
+            {!isPrimary && selected && !indicator.ready && (
               <span
                 aria-hidden="true"
                 class="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-primary"
@@ -454,6 +700,18 @@ export function Tabs<T extends string>({
           </button>
         );
       })}
+      {indicator.ready && (
+        <span
+          aria-hidden="true"
+          style={{
+            transform: `translate3d(${indicator.left}px, 0, 0)`,
+            width: `${indicator.width}px`,
+          }}
+          class={`pointer-events-none absolute bottom-0 left-0 bg-primary ${
+            isPrimary ? 'h-[3px] rounded-t-full' : 'h-[2px]'
+          } ${indicator.animate ? 'md-sliding-indicator' : ''}`}
+        />
+      )}
     </div>
   );
 }
@@ -520,6 +778,8 @@ export function Select<T extends string = string>({
   menuClass = '',
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false);
+  const [menuRendered, setMenuRendered] = useState(false);
+  const [menuClosing, setMenuClosing] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightIdx, setHighlightIdx] = useState(0);
   const [pos, setPos] = useState<MenuPosition | null>(null);
@@ -527,6 +787,37 @@ export function Select<T extends string = string>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (open) {
+      setMenuClosing(false);
+      setMenuRendered(true);
+      return;
+    }
+    if (!menuRendered) return;
+    if (prefersReducedMotion()) {
+      setMenuRendered(false);
+      setMenuClosing(false);
+      return;
+    }
+    setMenuClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setMenuRendered(false);
+      setMenuClosing(false);
+    }, 150);
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [open, menuRendered]);
 
   const showSearch = searchable ?? options.length >= 10;
   const selectedOption = options.find(opt => opt.value === value);
@@ -703,11 +994,11 @@ export function Select<T extends string = string>({
         <Icon
           name="chevronDown"
           size={size === 'xs' ? 14 : 16}
-          class={`shrink-0 text-on-surface-variant transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          class={`md-chevron shrink-0 text-on-surface-variant ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
-      {open &&
+      {menuRendered &&
         pos &&
         portalTarget &&
         createPortal(
@@ -722,102 +1013,108 @@ export function Select<T extends string = string>({
               maxWidth: `${pos.maxWidth}px`,
               transform: pos.placement === 'top' ? 'translateY(-100%)' : undefined,
             }}
-            class={`z-[90] overflow-hidden rounded-xl border border-outline-variant/75 bg-surface-high shadow-lg ${menuClass}`}
+            class="z-[90]"
           >
-            {showSearch && (
-              <div class="border-b border-outline-variant/50 p-2">
-                <div class="relative flex items-center">
-                  <Icon
-                    name="search"
-                    size={15}
-                    class="pointer-events-none absolute left-2.5 text-on-surface-variant"
-                  />
-                  <input
-                    ref={inputRef}
-                    type="search"
-                    value={query}
-                    aria-label={searchPlaceholder}
-                    placeholder={searchPlaceholder}
-                    onInput={e => {
-                      setQuery((e.target as HTMLInputElement).value);
-                      setHighlightIdx(0);
-                    }}
-                    class="h-8 w-full rounded-lg border border-outline-variant/70 bg-surface-lowest pl-8 pr-7 text-[12.5px] text-on-surface outline-none placeholder:text-on-surface-variant/70 focus:border-primary"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      aria-label="清空搜索"
-                      onClick={() => {
-                        setQuery('');
-                        inputRef.current?.focus();
-                      }}
-                      class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
-                    >
-                      <Icon name="close" size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
             <div
-              role="listbox"
-              aria-label={ariaLabel}
-              style={{ maxHeight: `${Math.max(110, pos.maxHeight - (showSearch ? 48 : 8))}px` }}
-              class="overflow-y-auto py-1"
+              data-placement={pos.placement}
+              data-state={menuClosing ? 'closing' : 'open'}
+              class={`md-menu-panel overflow-hidden rounded-xl border border-outline-variant/75 bg-surface-high shadow-[var(--md-elevation-2)] ${menuClass}`}
             >
-              {filteredOptions.length === 0 ? (
-                <div class="px-3 py-4 text-center text-[12.5px] text-on-surface-variant">{emptyText}</div>
-              ) : (
-                filteredOptions.map((opt, idx) => {
-                  const selected = opt.value === value;
-                  const highlighted = idx === highlightIdx;
-                  const showGroupHeader = opt.group && opt.group !== lastGroup;
-                  if (opt.group) lastGroup = opt.group;
-                  return (
-                    <div key={`${opt.group ?? ''}::${opt.value}`}>
-                      {showGroupHeader && (
-                        <div class="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-wide text-on-surface-variant/85">
-                          {opt.group}
-                        </div>
-                      )}
+              {showSearch && (
+                <div class="border-b border-outline-variant/50 p-2">
+                  <div class="relative flex items-center">
+                    <Icon
+                      name="search"
+                      size={15}
+                      class="pointer-events-none absolute left-2.5 text-on-surface-variant"
+                    />
+                    <input
+                      ref={inputRef}
+                      type="search"
+                      value={query}
+                      aria-label={searchPlaceholder}
+                      placeholder={searchPlaceholder}
+                      onInput={e => {
+                        setQuery((e.target as HTMLInputElement).value);
+                        setHighlightIdx(0);
+                      }}
+                      class="h-8 w-full rounded-lg border border-outline-variant/70 bg-surface-lowest pl-8 pr-7 text-[12.5px] text-on-surface outline-none placeholder:text-on-surface-variant/70 focus:border-primary"
+                    />
+                    {query && (
                       <button
                         type="button"
-                        role="option"
-                        aria-selected={selected}
-                        disabled={opt.disabled}
-                        onMouseEnter={() => {
-                          if (!opt.disabled) setHighlightIdx(idx);
+                        aria-label="清空搜索"
+                        onClick={() => {
+                          setQuery('');
+                          inputRef.current?.focus();
                         }}
-                        onClick={e => {
-                          e.stopPropagation();
-                          commitOption(opt);
-                        }}
-                        class={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                          mono ? 'font-mono text-[12px]' : ''
-                        } ${
-                          selected
-                            ? 'bg-secondary-container/80 font-medium text-on-secondary-container'
-                            : highlighted
-                              ? 'bg-surface-container-highest text-on-surface'
-                              : 'text-on-surface hover:bg-surface-container-highest'
-                        }`}
+                        class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
                       >
-                        <span class="min-w-0 flex-1">
-                          <span class="block truncate">{opt.label}</span>
-                          {opt.description && (
-                            <span class="block truncate font-sans text-[11px] font-normal opacity-75">
-                              {opt.description}
-                            </span>
-                          )}
-                        </span>
-                        {selected && <Icon name="check" size={16} class="shrink-0 text-primary" />}
+                        <Icon name="close" size={14} />
                       </button>
-                    </div>
-                  );
-                })
+                    )}
+                  </div>
+                </div>
               )}
+
+              <div
+                role="listbox"
+                aria-label={ariaLabel}
+                style={{ maxHeight: `${Math.max(110, pos.maxHeight - (showSearch ? 48 : 8))}px` }}
+                class="overflow-y-auto py-1"
+              >
+                {filteredOptions.length === 0 ? (
+                  <div class="px-3 py-4 text-center text-[12.5px] text-on-surface-variant">{emptyText}</div>
+                ) : (
+                  filteredOptions.map((opt, idx) => {
+                    const selected = opt.value === value;
+                    const highlighted = idx === highlightIdx;
+                    const showGroupHeader = opt.group && opt.group !== lastGroup;
+                    if (opt.group) lastGroup = opt.group;
+                    return (
+                      <div key={`${opt.group ?? ''}::${opt.value}`}>
+                        {showGroupHeader && (
+                          <div class="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-wide text-on-surface-variant/85">
+                            {opt.group}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          disabled={opt.disabled}
+                          onMouseEnter={() => {
+                            if (!opt.disabled) setHighlightIdx(idx);
+                          }}
+                          onClick={e => {
+                            e.stopPropagation();
+                            commitOption(opt);
+                          }}
+                          class={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                            mono ? 'font-mono text-[12px]' : ''
+                          } ${
+                            selected
+                              ? 'bg-secondary-container/80 font-medium text-on-secondary-container'
+                              : highlighted
+                                ? 'bg-surface-container-highest text-on-surface'
+                                : 'text-on-surface hover:bg-surface-container-highest'
+                          }`}
+                        >
+                          <span class="min-w-0 flex-1">
+                            <span class="block truncate">{opt.label}</span>
+                            {opt.description && (
+                              <span class="block truncate font-sans text-[11px] font-normal opacity-75">
+                                {opt.description}
+                              </span>
+                            )}
+                          </span>
+                          {selected && <Icon name="check" size={16} class="md-check-pop shrink-0 text-primary" />}
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </div>,
           portalTarget,
@@ -832,22 +1129,80 @@ export function SearchableSelect<T extends string = string>(
   return <Select<T> searchable {...props} class={`w-full sm:w-64 ${props.class ?? ''}`} />;
 }
 
-export function LinearProgress({ value, max = 100, label }: { value: number; max?: number; label?: string }) {
+export function LinearProgress({
+  value = 0,
+  max = 100,
+  indeterminate = false,
+  label,
+  class: className = '',
+}: {
+  value?: number;
+  max?: number;
+  indeterminate?: boolean;
+  label?: string;
+  class?: string;
+}) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div
       role="progressbar"
       aria-label={label}
-      aria-valuenow={Math.round(pct)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      class="h-2 w-full overflow-hidden rounded-full bg-surface-highest"
+      aria-valuenow={indeterminate ? undefined : Math.round(pct)}
+      aria-valuemin={indeterminate ? undefined : 0}
+      aria-valuemax={indeterminate ? undefined : 100}
+      class={`relative h-2 w-full overflow-hidden rounded-full bg-surface-highest ${className}`}
     >
-      <div
-        class="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-        style={{ width: `${pct}%` }}
-      />
+      {indeterminate ? (
+        <>
+          <span
+            aria-hidden="true"
+            class="md-linear-indeterminate-1 absolute inset-y-0 rounded-full bg-primary"
+          />
+          <span
+            aria-hidden="true"
+            class="md-linear-indeterminate-2 absolute inset-y-0 rounded-full bg-primary"
+          />
+        </>
+      ) : (
+        <div
+          class="h-full rounded-full bg-primary transition-[width] duration-300 ease-[var(--md-motion-emphasized)]"
+          style={{ width: `${pct}%` }}
+        />
+      )}
     </div>
+  );
+}
+
+export function CircularProgress({
+  size = 24,
+  strokeWidth = 3.2,
+  label = '加载中',
+  class: className = '',
+}: {
+  size?: number;
+  strokeWidth?: number;
+  label?: string;
+  class?: string;
+}) {
+  return (
+    <span
+      role="progressbar"
+      aria-label={label}
+      style={{ width: `${size}px`, height: `${size}px` }}
+      class={`inline-flex shrink-0 items-center justify-center text-primary ${className}`}
+    >
+      <svg class="md-circular-spinner h-full w-full" viewBox="22 22 44 44" aria-hidden="true">
+        <circle
+          class="md-circular-arc"
+          cx="44"
+          cy="44"
+          r="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+        />
+      </svg>
+    </span>
   );
 }
 
@@ -902,34 +1257,68 @@ export function Dialog({
   children: ComponentChildren;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
+    if (open) {
+      setClosing(false);
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (!dialog.open) {
+      setClosing(false);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      setClosing(false);
+      dialog.close();
+      return;
+    }
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setClosing(false);
+      if (dialog.open) dialog.close();
+    }, 150);
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
   }, [open]);
 
   return (
     <dialog
       ref={ref}
       class={`md-dialog ${className}`}
+      data-closing={closing ? 'true' : undefined}
       aria-label={title}
-      onClose={onClose}
+      onCancel={e => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        if (open) onClose();
+      }}
       onClick={e => {
         if (e.target === ref.current) onClose();
       }}
     >
-      {open && (
-        <div class="flex max-h-[88dvh] flex-col">
-          <div class="flex shrink-0 items-center justify-between border-b border-outline-variant/60 px-5 py-3.5">
-            <h2 class="text-[17px] font-semibold text-on-surface">{title}</h2>
+      {(open || closing) && (
+        <div class="flex max-h-[calc(100dvh-24px)] flex-col">
+          <div class="flex shrink-0 items-center justify-between gap-2 border-b border-outline-variant/60 px-4 py-3 sm:px-5 sm:py-3.5">
+            <h2 class="min-w-0 truncate text-[16px] sm:text-[17px] font-semibold text-on-surface">{title}</h2>
             <IconButton icon="close" label="关闭弹窗" showTooltip={false} onClick={onClose} />
           </div>
-          <div class="overflow-y-auto p-5">{children}</div>
+          <div class="overflow-y-auto p-4 sm:p-5">{children}</div>
         </div>
       )}
     </dialog>

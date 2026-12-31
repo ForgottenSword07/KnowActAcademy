@@ -79,14 +79,14 @@ export function PracticeBreadcrumb({
             <button
               type="button"
               onClick={() => navigate(item.href!)}
-              class="truncate max-w-[200px] rounded-md px-1.5 py-0.5 hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer"
+              class="truncate max-w-[140px] sm:max-w-[200px] rounded-md px-1.5 py-0.5 hover:bg-surface-container hover:text-on-surface transition-colors cursor-pointer"
             >
               {item.label}
             </button>
           ) : (
             <span
               aria-current={item.current ? 'page' : undefined}
-              class="truncate max-w-[220px] px-1.5 py-0.5 font-medium text-on-surface"
+              class="truncate max-w-[160px] sm:max-w-[220px] px-1.5 py-0.5 font-medium text-on-surface"
             >
               {item.label}
             </span>

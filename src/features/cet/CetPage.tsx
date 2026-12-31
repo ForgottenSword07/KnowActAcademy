@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { formatCetPage } from '@legacy/cet-format.mjs';
 import { resolveAssetURL } from '@/infra/app-base';
 import { fetchJSON } from '@/infra/resources';
-import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, CircularProgress, PageHeader, SegmentedButton } from '@/design-system/components';
 import './cet-reader.css';
 
 interface CetEntry {
@@ -143,7 +143,10 @@ export default function CetPage() {
             )}
 
             {readingLoading ? (
-              <p class="py-8 text-center text-[14px] text-on-surface-variant">正在加载文档内容…</p>
+              <div class="flex flex-col items-center justify-center gap-3 py-8 text-[14px] text-on-surface-variant">
+                <CircularProgress size={24} label="正在加载文档内容" />
+                <span>正在加载文档内容…</span>
+              </div>
             ) : (
               pages.map((page, i) => {
                 const label = `${pages.length > 1 ? `第 ${page.page ?? i + 1} 页` : '正文'}${page.method === 'ocr' ? ' · OCR 转写' : ''}`;
@@ -229,7 +232,10 @@ export default function CetPage() {
 
       {loading ? (
         <Card>
-          <p class="py-10 text-center text-[14px] text-on-surface-variant">正在加载四六级目录…</p>
+          <div class="flex flex-col items-center justify-center gap-3 py-10 text-[14px] text-on-surface-variant">
+            <CircularProgress size={26} label="正在加载四六级目录" />
+            <span>正在加载四六级目录…</span>
+          </div>
         </Card>
       ) : error ? (
         <Card>
