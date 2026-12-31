@@ -57,6 +57,7 @@ import {
   IconButton,
   PageHeader,
   SegmentedButton,
+  Select,
   Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
@@ -739,50 +740,46 @@ export default function AiPracticePage({
                 <Icon name="sparkle" size={15} />
               </span>
             </Tooltip>
-            <select
-              aria-label="出题页切换 AI 模型"
+            <Select
+              ariaLabel="出题页切换 AI 模型"
               title="切换 AI 模型"
+              size="xs"
+              shape="pill"
+              mono
               disabled={generating}
               value={encodeModelRef(aiStatus.settings.defaultModel)}
-              onChange={e => {
-                const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+              onChange={next => {
+                const nextRef = decodeModelRef(next);
                 if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
               }}
-              class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
-            >
-              {usableModelGroups.map(group => (
-                <optgroup key={group.provider.id} label={group.provider.name}>
-                  {group.models.map(m => (
-                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                      {m.id}
-                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                      {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              class="max-w-[220px]"
+              options={usableModelGroups.flatMap(group =>
+                group.models.map(m => ({
+                  value: `${group.provider.id}::${m.id}`,
+                  label: `${m.id}${m.capabilities.includes('vision') ? ' [视觉]' : ''}${m.capabilities.includes('reasoning') ? ' [推理]' : ''}`,
+                  group: group.provider.name,
+                })),
+              )}
+            />
             {activeAiHasReasoning && (
-              <select
-                aria-label="出题页切换思考强度"
+              <Select<AiReasoningEffort>
+                ariaLabel="出题页切换思考强度"
                 title="切换思考强度"
+                size="xs"
+                shape="pill"
                 disabled={generating}
                 value={aiStatus.settings.reasoningEffort}
-                onChange={e =>
+                onChange={next =>
                   saveAiSettings({
                     ...aiStatus.settings,
-                    reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                    reasoningEffort: next,
                   })
                 }
-                class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
-              >
-                {AI_REASONING_EFFORT_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.shortLabel}
-                    {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
-                  </option>
-                ))}
-              </select>
+                options={AI_REASONING_EFFORT_OPTIONS.map(opt => ({
+                  value: opt.value,
+                  label: `${opt.shortLabel}${opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}`,
+                }))}
+              />
             )}
           </div>
           <IconButton
@@ -842,37 +839,39 @@ export default function AiPracticePage({
                     <div class="grid gap-3 sm:grid-cols-3">
                       <label class="block space-y-1">
                         <span class="text-[12px] font-medium text-on-surface-variant">题库科目</span>
-                        <select
-                          aria-label="选择出题科目"
+                        <Select
+                          ariaLabel="选择出题科目"
+                          size="sm"
                           value={selectedSubject?.id || ''}
-                          onChange={e => {
-                            setSelectedSubjectId((e.target as HTMLSelectElement).value);
+                          onChange={next => {
+                            setSelectedSubjectId(next);
                             setSelectedChapterId('');
                           }}
-                          class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                        >
-                          {(bank.subjects ?? []).map((s: any) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                            </option>
-                          ))}
-                        </select>
+                          class="w-full"
+                          options={(bank.subjects ?? []).map((s: any) => ({
+                            value: s.id as string,
+                            label: s.name as string,
+                          }))}
+                        />
                       </label>
                       <label class="block space-y-1">
                         <span class="text-[12px] font-medium text-on-surface-variant">章节 / 小节</span>
-                        <select
-                          aria-label="选择出题章节"
+                        <Select
+                          ariaLabel="选择出题章节"
+                          size="sm"
+                          searchable
+                          searchPlaceholder="搜索章节或小节…"
                           value={selectedChapterId}
-                          onChange={e => setSelectedChapterId((e.target as HTMLSelectElement).value)}
-                          class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                        >
-                          <option value="">整门科目综合</option>
-                          {chapterOptions.map(ch => (
-                            <option key={ch.id} value={ch.id}>
-                              {ch.depth > 0 ? `  └ ${ch.name}` : ch.name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setSelectedChapterId}
+                          class="w-full"
+                          options={[
+                            { value: '', label: '整门科目综合' },
+                            ...chapterOptions.map(ch => ({
+                              value: ch.id,
+                              label: ch.depth > 0 ? `  └ ${ch.name}` : ch.name,
+                            })),
+                          ]}
+                        />
                       </label>
                       <label class="block space-y-1">
                         <span class="text-[12px] font-medium text-on-surface-variant">自定义学科（可选覆盖）</span>
@@ -921,19 +920,23 @@ export default function AiPracticePage({
                       {articlesLoading ? (
                         <p class="text-[13px] text-on-surface-variant">正在加载学习资料目录…</p>
                       ) : (
-                        <select
-                          aria-label="选择出题资料"
+                        <Select
+                          ariaLabel="选择出题资料"
+                          size="sm"
+                          searchable
+                          searchPlaceholder="搜索学习资料标题或分类…"
                           value={selectedArticleId}
-                          onChange={e => setSelectedArticleId((e.target as HTMLSelectElement).value)}
-                          class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                        >
-                          {articles.length === 0 && <option value="">暂无可用学习资料</option>}
-                          {articles.map(a => (
-                            <option key={a.id} value={a.id}>
-                              [{a.category || '资料'}] {a.title}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setSelectedArticleId}
+                          class="w-full"
+                          options={
+                            articles.length === 0
+                              ? [{ value: '', label: '暂无可用学习资料' }]
+                              : articles.map(a => ({
+                                  value: a.id,
+                                  label: `[${a.category || '资料'}] ${a.title}`,
+                                }))
+                          }
+                        />
                       )}
                     </label>
                   </div>
@@ -966,46 +969,49 @@ export default function AiPracticePage({
                 <div class="grid gap-3 sm:grid-cols-4">
                   <label class="block space-y-1">
                     <span class="text-[12px] font-medium text-on-surface-variant">题型</span>
-                    <select
-                      aria-label="出题题型"
+                    <Select<AiQuestionType | 'mixed'>
+                      ariaLabel="出题题型"
+                      size="sm"
                       value={questionType}
-                      onChange={e => setQuestionType((e.target as HTMLSelectElement).value as AiQuestionType | 'mixed')}
-                      class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                    >
-                      <option value="single">单选题</option>
-                      <option value="multiple">多选题</option>
-                      <option value="fill">填空题</option>
-                      <option value="solution">主观/解答题</option>
-                      <option value="mixed">综合搭配</option>
-                    </select>
+                      onChange={setQuestionType}
+                      class="w-full"
+                      options={[
+                        { value: 'single', label: '单选题' },
+                        { value: 'multiple', label: '多选题' },
+                        { value: 'fill', label: '填空题' },
+                        { value: 'solution', label: '主观/解答题' },
+                        { value: 'mixed', label: '综合搭配' },
+                      ]}
+                    />
                   </label>
                   <label class="block space-y-1">
                     <span class="text-[12px] font-medium text-on-surface-variant">难度</span>
-                    <select
-                      aria-label="出题难度"
+                    <Select<AiQuestionDifficulty>
+                      ariaLabel="出题难度"
+                      size="sm"
                       value={difficulty}
-                      onChange={e => setDifficulty((e.target as HTMLSelectElement).value as AiQuestionDifficulty)}
-                      class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                    >
-                      <option value="basic">基础</option>
-                      <option value="standard">常规</option>
-                      <option value="challenge">提高</option>
-                    </select>
+                      onChange={setDifficulty}
+                      class="w-full"
+                      options={[
+                        { value: 'basic', label: '基础' },
+                        { value: 'standard', label: '常规' },
+                        { value: 'challenge', label: '提高' },
+                      ]}
+                    />
                   </label>
                   <label class="block space-y-1">
                     <span class="text-[12px] font-medium text-on-surface-variant">题量</span>
-                    <select
-                      aria-label="出题数量"
+                    <Select
+                      ariaLabel="出题数量"
+                      size="sm"
                       value={String(count)}
-                      onChange={e => setCount(Number((e.target as HTMLSelectElement).value) || 1)}
-                      class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                    >
-                      {(topicSource === 'variation' ? [1, 2, 3] : [1, 2, 3, 4, 5]).map(n => (
-                        <option key={n} value={String(n)}>
-                          {n} 题
-                        </option>
-                      ))}
-                    </select>
+                      onChange={next => setCount(Number(next) || 1)}
+                      class="w-full"
+                      options={(topicSource === 'variation' ? [1, 2, 3] : [1, 2, 3, 4, 5]).map(n => ({
+                        value: String(n),
+                        label: `${n} 题`,
+                      }))}
+                    />
                   </label>
                   <label class="block space-y-1">
                     <span class="text-[12px] font-medium text-on-surface-variant">附加要求（可选）</span>

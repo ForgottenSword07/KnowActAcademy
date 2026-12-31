@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { Button, Card, Chip, IconButton, PageHeader, SecretInput, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, IconButton, PageHeader, SecretInput, SegmentedButton, Select } from '@/design-system/components';
 import {
   AI_REASONING_EFFORT_OPTIONS,
   clearAiSettings,
@@ -363,28 +363,27 @@ export default function AiSettingsPage() {
                 {mainTest.status === 'testing' ? '测试中…' : '测试连接'}
               </Button>
             </div>
-            <select
+            <Select
               id="ai-default-model"
+              ariaLabel="主模型"
+              size="md"
               value={encodeModelRef(settings.defaultModel)}
-              onChange={e => {
+              onChange={next => {
                 setMainTest({ status: 'idle' });
-                commit(prev => ({ ...prev, defaultModel: decodeModelRef((e.target as HTMLSelectElement).value) }));
+                commit(prev => ({ ...prev, defaultModel: decodeModelRef(next) }));
               }}
-              class="h-10 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-            >
-              <option value="">— 请先在下方填写 Key 后选择 —</option>
-              {usableOptions.map(group => (
-                <optgroup key={group.provider.id} label={group.provider.name}>
-                  {group.models.map(m => (
-                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                      {m.id}
-                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                      {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              class="w-full"
+              options={[
+                { value: '', label: '— 请先在下方填写 Key 后选择 —' },
+                ...usableOptions.flatMap(group =>
+                  group.models.map(m => ({
+                    value: `${group.provider.id}::${m.id}`,
+                    label: `${m.id}${m.capabilities.includes('vision') ? ' [视觉]' : ''}${m.capabilities.includes('reasoning') ? ' [推理]' : ''}`,
+                    group: group.provider.name,
+                  })),
+                ),
+              ]}
+            />
 
             <div class="space-y-1 pt-1">
               <div class="flex items-center justify-between">
@@ -395,23 +394,23 @@ export default function AiSettingsPage() {
                   <span class="text-[11px] text-on-surface-variant">当前主模型未勾选「推理」</span>
                 )}
               </div>
-              <select
+              <Select<AiReasoningEffort>
                 id="ai-reasoning-effort"
+                ariaLabel="默认思考强度"
+                size="sm"
                 value={settings.reasoningEffort}
-                onChange={e =>
+                onChange={next =>
                   commit(prev => ({
                     ...prev,
-                    reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                    reasoningEffort: next,
                   }))
                 }
-                class="h-9 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-              >
-                {AI_REASONING_EFFORT_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                class="w-full"
+                options={AI_REASONING_EFFORT_OPTIONS.map(opt => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+              />
               <p class="text-[11.5px] text-on-surface-variant">
                 {currentEffortMeta.description}。Gemini 3/4 新模型映射为 thinkingLevel（含 minimal / xhigh），Gemini 2.5 映射为 thinkingBudget，OpenAI 兼容映射为 reasoning_effort；遇不支持自动降级。刷题页内也可随时切换。
               </p>
@@ -447,27 +446,27 @@ export default function AiSettingsPage() {
                 {ocrTest.status === 'testing' ? '测试中…' : '测试连接'}
               </Button>
             </div>
-            <select
+            <Select
               id="ai-ocr-model"
+              ariaLabel="独立视觉 / OCR 模型"
+              size="md"
               value={encodeModelRef(settings.ocrModel)}
-              onChange={e => {
+              onChange={next => {
                 setOcrTest({ status: 'idle' });
-                commit(prev => ({ ...prev, ocrModel: decodeModelRef((e.target as HTMLSelectElement).value) }));
+                commit(prev => ({ ...prev, ocrModel: decodeModelRef(next) }));
               }}
-              class="h-10 w-full rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-            >
-              <option value="">不单独配置（主模型支持视觉时无需配置）</option>
-              {usableOptions.map(group => (
-                <optgroup key={group.provider.id} label={group.provider.name}>
-                  {group.models.map(m => (
-                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                      {m.id}
-                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              class="w-full"
+              options={[
+                { value: '', label: '不单独配置（主模型支持视觉时无需配置）' },
+                ...usableOptions.flatMap(group =>
+                  group.models.map(m => ({
+                    value: `${group.provider.id}::${m.id}`,
+                    label: `${m.id}${m.capabilities.includes('vision') ? ' [视觉]' : ''}`,
+                    group: group.provider.name,
+                  })),
+                ),
+              ]}
+            />
             <p class="text-[12px] text-on-surface-variant">
               当主模型为纯文本模型（如 DeepSeek R1/V3）时，由本槽位先将公式图/手写稿转写为 LaTeX，再交主模型作答。OCR 阶段默认关闭高强度思考以保证速度。
             </p>
@@ -534,15 +533,17 @@ export default function AiSettingsPage() {
                 placeholder="供应商名称（如 我的中转）"
                 class="h-9 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
               />
-              <select
-                aria-label="接口协议类型"
+              <Select<AiApiType>
+                ariaLabel="接口协议类型"
+                size="sm"
                 value={customApiType}
-                onChange={e => setCustomApiType((e.target as HTMLSelectElement).value as AiApiType)}
-                class="h-9 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-              >
-                <option value="openai-compatible">OpenAI 兼容接口</option>
-                <option value="gemini">Google Gemini 接口</option>
-              </select>
+                onChange={setCustomApiType}
+                class="w-full"
+                options={[
+                  { value: 'openai-compatible', label: 'OpenAI 兼容接口' },
+                  { value: 'gemini', label: 'Google Gemini 接口' },
+                ]}
+              />
               <input
                 type="url"
                 value={customHost}

@@ -15,7 +15,7 @@ import {
 } from '@/domain/gpa';
 import { normalizeStudySettings } from '@/infra/preferences';
 import { useAppState } from '@/state/store';
-import { Button, Card, Chip, Disclosure, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, Disclosure, IconButton, PageHeader, SegmentedButton, Select } from '@/design-system/components';
 
 const POLICY_OPTIONS = GPA_POLICY_LIST.map(policy => ({
   value: policy.id,
@@ -199,17 +199,17 @@ export default function GpaPage() {
                   </label>
                   <label class="flex flex-col gap-1 text-[12px] text-on-surface-variant min-w-0">
                     计分制
-                    <select
+                    <Select
+                      ariaLabel="计分制"
+                      size="md"
                       value={row.scale}
-                      onChange={e => updateRow(i, 'scale', (e.target as HTMLSelectElement).value)}
-                      class="h-10 w-full whitespace-nowrap rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[14px] text-on-surface outline-none focus:border-primary"
-                    >
-                      {selectScales.map(scale => (
-                        <option key={scale} value={scale}>
-                          {scale === row.scale && unsupportedScale ? `${scale}（不适用）` : scale}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={next => updateRow(i, 'scale', next)}
+                      class="w-full"
+                      options={selectScales.map(scale => ({
+                        value: scale,
+                        label: scale === row.scale && unsupportedScale ? `${scale}（不适用）` : scale,
+                      }))}
+                    />
                   </label>
                   <label class="flex flex-col gap-1 text-[12px] text-on-surface-variant min-w-0">
                     成绩
@@ -228,18 +228,20 @@ export default function GpaPage() {
                         class="h-10 w-full rounded-xl border border-outline-variant bg-surface-container px-3 text-[14px] text-on-surface-variant outline-none"
                       />
                     ) : (
-                      <select
+                      <Select
+                        ariaLabel="成绩等级"
+                        size="md"
                         value={row.grade}
-                        onChange={e => updateRow(i, 'grade', (e.target as HTMLSelectElement).value)}
-                        class="h-10 w-full whitespace-nowrap rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[14px] text-on-surface outline-none focus:border-primary"
-                      >
-                        <option value="">请选择</option>
-                        {Object.keys(scaleMap ?? {}).map(label => (
-                          <option key={label} value={label}>
-                            {scaleLabels?.[label] ?? label}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={next => updateRow(i, 'grade', next)}
+                        class="w-full"
+                        options={[
+                          { value: '', label: '请选择' },
+                          ...Object.keys(scaleMap ?? {}).map(label => ({
+                            value: label,
+                            label: scaleLabels?.[label] ?? label,
+                          })),
+                        ]}
+                      />
                     )}
                   </label>
                   <div class="pb-1 min-w-0">

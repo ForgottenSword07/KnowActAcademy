@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { resolveAppURL } from '@/infra/app-base';
 import { loadMath, renderMathIn } from '@/infra/resources';
-import { Button, Card, Chip, PageHeader } from '@/design-system/components';
+import { Button, Card, Chip, PageHeader, Select } from '@/design-system/components';
 import { showToast } from '@/state/store';
 
 interface LinearChapter {
@@ -251,19 +251,22 @@ export default function LinearPracticePage() {
           <div class="flex flex-wrap items-center gap-3">
             <label class="flex items-center gap-2 text-[14px] text-on-surface-variant">
               练习章节
-              <select
+              <Select
+                ariaLabel="练习章节"
+                size="md"
+                shape="pill"
                 value={String(chapterNum)}
                 disabled={busy}
-                onChange={e => setChapterNum(Number((e.target as HTMLSelectElement).value))}
-                class="h-10 rounded-full border border-outline-variant bg-surface-lowest px-4 text-[14px] text-on-surface outline-none focus:border-primary"
-              >
-                <option value="0">全部章节（{totalKeys} 种）</option>
-                {catalog.map(ch => (
-                  <option key={ch.number} value={String(ch.number)}>
-                    第 {ch.number} 章 {ch.title}（{ch.keys.length} 种）
-                  </option>
-                ))}
-              </select>
+                onChange={next => setChapterNum(Number(next))}
+                class="w-60 sm:w-72"
+                options={[
+                  { value: '0', label: `全部章节（${totalKeys} 种）` },
+                  ...catalog.map(ch => ({
+                    value: String(ch.number),
+                    label: `第 ${ch.number} 章 ${ch.title}（${ch.keys.length} 种）`,
+                  })),
+                ]}
+              />
             </label>
             <Button variant="filled" icon="refresh" disabled={busy} onClick={() => void rollQuestions()}>
               {items.length ? '重新出题' : '随机出题'}

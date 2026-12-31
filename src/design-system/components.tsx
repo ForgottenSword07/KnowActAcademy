@@ -1,5 +1,6 @@
 import type { ComponentChildren, ComponentProps } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon';
 import type { IconName } from '@/registry/types';
 
@@ -462,63 +463,135 @@ export interface SelectOption<T extends string = string> {
   label: string;
   description?: string;
   keywords?: string[];
+  group?: string;
+  disabled?: boolean;
 }
 
-interface SearchableSelectProps<T extends string> {
+export interface SelectProps<T extends string = string> {
   options: Array<SelectOption<T>>;
   value: T;
   onChange: (next: T) => void;
-  ariaLabel: string;
+  ariaLabel?: string;
+  id?: string;
+  title?: string;
   placeholder?: string;
+  searchable?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
+  size?: 'xs' | 'sm' | 'md';
+  shape?: 'rounded' | 'pill';
+  mono?: boolean;
+  disabled?: boolean;
   class?: string;
+  menuClass?: string;
 }
 
-export function SearchableSelect<T extends string>({
+interface MenuPosition {
+  top: number;
+  left: number;
+  minWidth: number;
+  maxWidth: number;
+  maxHeight: number;
+  placement: 'bottom' | 'top';
+}
+
+const SELECT_SIZE_CLS: Record<'xs' | 'sm' | 'md', string> = {
+  xs: 'h-7 px-2.5 text-[11.5px] gap-1',
+  sm: 'h-9 px-3 text-[13px] gap-1.5',
+  md: 'h-10 px-3.5 text-[13.5px] gap-2',
+};
+
+export function Select<T extends string = string>({
   options,
   value,
   onChange,
   ariaLabel,
+  id,
+  title,
   placeholder = '请选择',
+  searchable,
   searchPlaceholder = '搜索选项…',
   emptyText = '无匹配结果',
+  size = 'md',
+  shape = 'rounded',
+  mono = false,
+  disabled = false,
   class: className = '',
-}: SearchableSelectProps<T>) {
+  menuClass = '',
+}: SelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightIdx, setHighlightIdx] = useState(0);
+  const [pos, setPos] = useState<MenuPosition | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const showSearch = searchable ?? options.length >= 10;
   const selectedOption = options.find(opt => opt.value === value);
 
   const filteredOptions = (() => {
-    const q = query.trim().toLowerCase();
+    const q = showSearch ? query.trim().toLowerCase() : '';
     if (!q) return options;
     return options.filter(opt => {
       if (opt.label.toLowerCase().includes(q)) return true;
       if (opt.value.toLowerCase().includes(q)) return true;
       if (opt.description?.toLowerCase().includes(q)) return true;
+      if (opt.group?.toLowerCase().includes(q)) return true;
       return (opt.keywords ?? []).some(k => k && k.toLowerCase().includes(q));
     });
   })();
 
+  const updatePosition = () => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 8;
+    const gap = 6;
+    const spaceBelow = vh - rect.bottom - margin - gap;
+    const spaceAbove = rect.top - margin - gap;
+    const placement: 'bottom' | 'top' = spaceBelow < 220 && spaceAbove > spaceBelow ? 'top' : 'bottom';
+    const availableHeight = Math.max(140, Math.min(320, placement === 'bottom' ? spaceBelow : spaceAbove));
+    const maxWidth = Math.max(180, Math.min(420, vw - margin * 2));
+    const minWidth = Math.min(maxWidth, Math.max(rect.width, size === 'xs' ? 180 : 160));
+    const left = Math.max(margin, Math.min(rect.left, vw - minWidth - margin));
+    const top = placement === 'bottom' ? rect.bottom + gap : Math.max(margin, rect.top - gap);
+    setPos({ top, left, minWidth, maxWidth, maxHeight: availableHeight, placement });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePosition();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    setHighlightIdx(0);
-    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    const selIdx = filteredOptions.findIndex(o => o.value === value && !o.disabled);
+    setHighlightIdx(selIdx >= 0 ? selIdx : Math.max(0, filteredOptions.findIndex(o => !o.disabled)));
+    const frame = requestAnimationFrame(() => {
+      if (showSearch) inputRef.current?.focus();
+    });
     const handlePointerDown = (e: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
+      const target = e.target as Node;
+      if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+      setQuery('');
+    };
+    const handleReposition = (e: Event) => {
+      if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
+      updatePosition();
     };
     document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
     };
   }, [open]);
 
@@ -535,140 +608,228 @@ export function SearchableSelect<T extends string>({
   };
 
   const commitOption = (opt: SelectOption<T>) => {
+    if (opt.disabled) return;
     onChange(opt.value);
     closeMenu(true);
   };
 
+  const moveHighlight = (delta: number) => {
+    if (!filteredOptions.length) return;
+    let next = highlightIdx;
+    for (let i = 0; i < filteredOptions.length; i += 1) {
+      next = (next + delta + filteredOptions.length) % filteredOptions.length;
+      if (!filteredOptions[next]?.disabled) {
+        setHighlightIdx(next);
+        return;
+      }
+    }
+  };
+
   const handleKeyDown = (e: KeyboardEvent) => {
+    if (disabled) return;
     if (e.key === 'Escape') {
-      e.preventDefault();
-      closeMenu(true);
+      if (open) {
+        e.preventDefault();
+        closeMenu(true);
+      }
       return;
     }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (!open) {
-        setOpen(true);
-      } else if (filteredOptions.length > 0) {
-        setHighlightIdx(prev => (prev + 1) % filteredOptions.length);
-      }
+      if (!open) setOpen(true);
+      else moveHighlight(1);
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      if (open && filteredOptions.length > 0) {
-        setHighlightIdx(prev => (prev - 1 + filteredOptions.length) % filteredOptions.length);
+      if (!open) setOpen(true);
+      else moveHighlight(-1);
+      return;
+    }
+    if (e.key === 'Home' && open) {
+      e.preventDefault();
+      const first = filteredOptions.findIndex(o => !o.disabled);
+      if (first >= 0) setHighlightIdx(first);
+      return;
+    }
+    if (e.key === 'End' && open) {
+      e.preventDefault();
+      for (let i = filteredOptions.length - 1; i >= 0; i -= 1) {
+        if (!filteredOptions[i]?.disabled) {
+          setHighlightIdx(i);
+          break;
+        }
       }
       return;
     }
     if (e.key === 'Enter' && open) {
       e.preventDefault();
       const target = filteredOptions[highlightIdx];
-      if (target) commitOption(target);
+      if (target && !target.disabled) commitOption(target);
     }
   };
 
+  const shapeCls = shape === 'pill' ? 'rounded-full' : size === 'xs' ? 'rounded-lg' : 'rounded-xl';
+  const portalTarget =
+    typeof document !== 'undefined' ? (triggerRef.current?.closest('dialog') ?? document.body) : null;
+
+  let lastGroup: string | undefined;
+
   return (
-    <div ref={rootRef} class={`relative inline-block w-full sm:w-64 ${className}`} onKeyDown={handleKeyDown}>
+    <div ref={rootRef} class={`relative inline-block min-w-0 ${className}`} onKeyDown={handleKeyDown}>
       <button
         ref={triggerRef}
+        id={id}
         type="button"
         role="combobox"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => {
+        title={title ?? selectedOption?.label}
+        disabled={disabled}
+        onClick={e => {
+          e.stopPropagation();
+          if (disabled) return;
           if (open) closeMenu();
           else setOpen(true);
         }}
-        class={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border bg-surface-lowest px-3.5 text-left text-[13.5px] font-medium text-on-surface transition-colors cursor-pointer ${
+        class={`flex w-full items-center justify-between border bg-surface-lowest text-left font-medium text-on-surface transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${SELECT_SIZE_CLS[size]} ${shapeCls} ${
+          mono ? 'font-mono' : ''
+        } ${
           open ? 'border-primary ring-1 ring-primary/25' : 'border-outline-variant hover:border-outline'
         }`}
       >
         <span class="min-w-0 truncate">{selectedOption ? selectedOption.label : placeholder}</span>
         <Icon
           name="chevronDown"
-          size={18}
+          size={size === 'xs' ? 14 : 16}
           class={`shrink-0 text-on-surface-variant transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
-      {open && (
-        <div class="absolute left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-xl border border-outline-variant/70 bg-surface-high shadow-lg">
-          <div class="border-b border-outline-variant/50 p-2">
-            <div class="relative flex items-center">
-              <Icon
-                name="search"
-                size={16}
-                class="pointer-events-none absolute left-2.5 text-on-surface-variant"
-              />
-              <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                aria-label={searchPlaceholder}
-                placeholder={searchPlaceholder}
-                onInput={e => {
-                  setQuery((e.target as HTMLInputElement).value);
-                  setHighlightIdx(0);
-                }}
-                class="h-8 w-full rounded-lg border border-outline-variant/70 bg-surface-lowest pl-8 pr-7 text-[12.5px] text-on-surface outline-none placeholder:text-on-surface-variant/70 focus:border-primary"
-              />
-              {query && (
-                <button
-                  type="button"
-                  aria-label="清空搜索"
-                  onClick={() => {
-                    setQuery('');
-                    inputRef.current?.focus();
-                  }}
-                  class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
-                >
-                  <Icon name="close" size={14} />
-                </button>
+      {open &&
+        pos &&
+        portalTarget &&
+        createPortal(
+          <div
+            ref={menuRef}
+            onKeyDown={handleKeyDown}
+            style={{
+              position: 'fixed',
+              left: `${pos.left}px`,
+              top: `${pos.top}px`,
+              minWidth: `${pos.minWidth}px`,
+              maxWidth: `${pos.maxWidth}px`,
+              transform: pos.placement === 'top' ? 'translateY(-100%)' : undefined,
+            }}
+            class={`z-[90] overflow-hidden rounded-xl border border-outline-variant/75 bg-surface-high shadow-lg ${menuClass}`}
+          >
+            {showSearch && (
+              <div class="border-b border-outline-variant/50 p-2">
+                <div class="relative flex items-center">
+                  <Icon
+                    name="search"
+                    size={15}
+                    class="pointer-events-none absolute left-2.5 text-on-surface-variant"
+                  />
+                  <input
+                    ref={inputRef}
+                    type="search"
+                    value={query}
+                    aria-label={searchPlaceholder}
+                    placeholder={searchPlaceholder}
+                    onInput={e => {
+                      setQuery((e.target as HTMLInputElement).value);
+                      setHighlightIdx(0);
+                    }}
+                    class="h-8 w-full rounded-lg border border-outline-variant/70 bg-surface-lowest pl-8 pr-7 text-[12.5px] text-on-surface outline-none placeholder:text-on-surface-variant/70 focus:border-primary"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      aria-label="清空搜索"
+                      onClick={() => {
+                        setQuery('');
+                        inputRef.current?.focus();
+                      }}
+                      class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div
+              role="listbox"
+              aria-label={ariaLabel}
+              style={{ maxHeight: `${Math.max(110, pos.maxHeight - (showSearch ? 48 : 8))}px` }}
+              class="overflow-y-auto py-1"
+            >
+              {filteredOptions.length === 0 ? (
+                <div class="px-3 py-4 text-center text-[12.5px] text-on-surface-variant">{emptyText}</div>
+              ) : (
+                filteredOptions.map((opt, idx) => {
+                  const selected = opt.value === value;
+                  const highlighted = idx === highlightIdx;
+                  const showGroupHeader = opt.group && opt.group !== lastGroup;
+                  if (opt.group) lastGroup = opt.group;
+                  return (
+                    <div key={`${opt.group ?? ''}::${opt.value}`}>
+                      {showGroupHeader && (
+                        <div class="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-wide text-on-surface-variant/85">
+                          {opt.group}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        disabled={opt.disabled}
+                        onMouseEnter={() => {
+                          if (!opt.disabled) setHighlightIdx(idx);
+                        }}
+                        onClick={e => {
+                          e.stopPropagation();
+                          commitOption(opt);
+                        }}
+                        class={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                          mono ? 'font-mono text-[12px]' : ''
+                        } ${
+                          selected
+                            ? 'bg-secondary-container/80 font-medium text-on-secondary-container'
+                            : highlighted
+                              ? 'bg-surface-container-highest text-on-surface'
+                              : 'text-on-surface hover:bg-surface-container-highest'
+                        }`}
+                      >
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate">{opt.label}</span>
+                          {opt.description && (
+                            <span class="block truncate font-sans text-[11px] font-normal opacity-75">
+                              {opt.description}
+                            </span>
+                          )}
+                        </span>
+                        {selected && <Icon name="check" size={16} class="shrink-0 text-primary" />}
+                      </button>
+                    </div>
+                  );
+                })
               )}
             </div>
-          </div>
-
-          <div role="listbox" aria-label={ariaLabel} class="max-h-60 overflow-y-auto py-1">
-            {filteredOptions.length === 0 ? (
-              <div class="px-3 py-4 text-center text-[12.5px] text-on-surface-variant">{emptyText}</div>
-            ) : (
-              filteredOptions.map((opt, idx) => {
-                const selected = opt.value === value;
-                const highlighted = idx === highlightIdx;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    onMouseEnter={() => setHighlightIdx(idx)}
-                    onClick={() => commitOption(opt)}
-                    class={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
-                      selected
-                        ? 'bg-secondary-container/80 font-medium text-on-secondary-container'
-                        : highlighted
-                          ? 'bg-surface-container-highest text-on-surface'
-                          : 'text-on-surface hover:bg-surface-container-highest'
-                    }`}
-                  >
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate">{opt.label}</span>
-                      {opt.description && (
-                        <span class="block truncate text-[11px] font-normal opacity-75">{opt.description}</span>
-                      )}
-                    </span>
-                    {selected && <Icon name="check" size={16} class="shrink-0 text-primary" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
+          </div>,
+          portalTarget,
+        )}
     </div>
   );
+}
+
+export function SearchableSelect<T extends string = string>(
+  props: Omit<SelectProps<T>, 'searchable'>,
+) {
+  return <Select<T> searchable {...props} class={`w-full sm:w-64 ${props.class ?? ''}`} />;
 }
 
 export function LinearProgress({ value, max = 100, label }: { value: number; max?: number; label?: string }) {

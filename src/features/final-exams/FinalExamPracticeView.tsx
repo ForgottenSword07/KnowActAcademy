@@ -37,6 +37,7 @@ import {
   InfoDialogButton,
   LinearProgress,
   PracticeSettingsControls,
+  Select,
   Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
@@ -1095,49 +1096,45 @@ export default function FinalExamPracticeView({
                     <Icon name="sparkle" size={15} />
                   </span>
                 </Tooltip>
-                <select
-                  aria-label="真题答题页切换 AI 模型"
+                <Select
+                  ariaLabel="真题答题页切换 AI 模型"
                   title="切换 AI 模型"
+                  size="xs"
+                  shape="pill"
+                  mono
                   value={encodeModelRef(aiStatus.settings.defaultModel)}
-                  onChange={e => {
-                    const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+                  onChange={next => {
+                    const nextRef = decodeModelRef(next);
                     if (nextRef) saveAiSettings({ ...aiStatus.settings, defaultModel: nextRef });
                   }}
-                  class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary"
-                >
-                  {aiModelGroups.map(group => (
-                    <optgroup key={group.provider.id} label={group.provider.name}>
-                      {group.models.map(m => (
-                        <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                          {m.id}
-                          {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                          {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                  class="max-w-[220px]"
+                  options={aiModelGroups.flatMap(group =>
+                    group.models.map(m => ({
+                      value: `${group.provider.id}::${m.id}`,
+                      label: `${m.id}${m.capabilities.includes('vision') ? ' [视觉]' : ''}${m.capabilities.includes('reasoning') ? ' [推理]' : ''}`,
+                      group: group.provider.name,
+                    })),
+                  )}
+                />
 
                 {activeAiHasReasoning && (
-                  <select
-                    aria-label="真题答题页切换思考强度"
+                  <Select<AiReasoningEffort>
+                    ariaLabel="真题答题页切换思考强度"
                     title="切换思考强度"
+                    size="xs"
+                    shape="pill"
                     value={aiStatus.settings.reasoningEffort}
-                    onChange={e =>
+                    onChange={next =>
                       saveAiSettings({
                         ...aiStatus.settings,
-                        reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                        reasoningEffort: next,
                       })
                     }
-                    class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary"
-                  >
-                    {AI_REASONING_EFFORT_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.shortLabel}
-                        {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
-                      </option>
-                    ))}
-                  </select>
+                    options={AI_REASONING_EFFORT_OPTIONS.map(opt => ({
+                      value: opt.value,
+                      label: `${opt.shortLabel}${opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}`,
+                    }))}
+                  />
                 )}
               </div>
 

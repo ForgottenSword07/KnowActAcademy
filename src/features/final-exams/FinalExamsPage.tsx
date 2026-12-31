@@ -24,7 +24,7 @@ import { fetchJSON, loadMath, renderMathIn } from '@/infra/resources';
 import { resolveAssetURL } from '@/infra/app-base';
 import { normalizeStudySettings } from '@/infra/preferences';
 import { useAppState } from '@/state/store';
-import { Button, Card, Chip, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, PageHeader, SegmentedButton, Select } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import type { FeaturePageProps } from '@/registry/types';
 import FinalExamPracticeView from './FinalExamPracticeView';
@@ -476,18 +476,21 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
                 ariaLabel="切换学校历年真题"
               />
             ) : (
-              <select
-                aria-label="切换学校历年真题"
+              <Select
+                ariaLabel="切换学校历年真题"
+                size="md"
+                shape="pill"
+                searchable
+                searchPlaceholder="搜索学校名称…"
                 value={school}
-                onChange={e => handleSchoolChange((e.target as HTMLSelectElement).value)}
-                class="h-10 rounded-full border border-outline-variant bg-surface-lowest px-4 text-[13px] font-medium text-on-surface outline-none focus:border-primary"
-              >
-                {catalog.schools.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
+                onChange={handleSchoolChange}
+                class="w-48"
+                options={catalog.schools.map(item => ({
+                  value: item.id,
+                  label: item.name,
+                  keywords: [item.id],
+                }))}
+              />
             )
           ) : undefined
         }
@@ -564,19 +567,18 @@ export default function FinalExamsPage({ path, query, navigate }: FeaturePagePro
                   仅看可在线作答
                 </button>
               )}
-              <select
-                aria-label="筛选学年"
+              <Select
+                ariaLabel="筛选学年"
+                size="sm"
+                shape="pill"
                 value={year}
-                onChange={e => setYear((e.target as HTMLSelectElement).value)}
-                class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
-              >
-                <option value="">全部学年</option>
-                {years.map(y => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+                onChange={setYear}
+                class="w-36"
+                options={[
+                  { value: '', label: '全部学年' },
+                  ...years.map(y => ({ value: y, label: y })),
+                ]}
+              />
             </div>
           </Card>
 

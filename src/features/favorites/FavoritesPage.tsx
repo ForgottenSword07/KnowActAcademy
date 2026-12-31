@@ -14,6 +14,7 @@ import {
   IconButton,
   PageHeader,
   SegmentedButton,
+  Select,
   questionTypeChipTone,
 } from '@/design-system/components';
 import { toggleKnowledgeFavorite, toggleQuestionFavorite, useAppState } from '@/state/store';
@@ -283,34 +284,32 @@ export default function FavoritesPage({ query, navigate }: FeaturePageProps) {
 
         <div class="flex flex-wrap items-center gap-2">
           {tab !== 'materials' && (
-            <select
-              aria-label="筛选科目"
+            <Select
+              ariaLabel="筛选科目"
+              size="sm"
+              shape="pill"
               value={subjectFilter}
-              onChange={e => setSubjectFilter((e.target as HTMLSelectElement).value)}
-              class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
-            >
-              <option value="">全部科目</option>
-              {(bank.subjects ?? []).map((s: any) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSubjectFilter}
+              class="w-40"
+              options={[
+                { value: '', label: '全部科目' },
+                ...(bank.subjects ?? []).map((s: any) => ({ value: s.id as string, label: s.name as string })),
+              ]}
+            />
           )}
           {tab === 'materials' && materialGroupOptions.length > 1 && (
-            <select
-              aria-label="筛选资料分类"
+            <Select
+              ariaLabel="筛选资料分类"
+              size="sm"
+              shape="pill"
               value={materialGroupFilter}
-              onChange={e => setMaterialGroupFilter((e.target as HTMLSelectElement).value)}
-              class="h-9 rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
-            >
-              <option value="">全部分类</option>
-              {materialGroupOptions.map(opt => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.name}
-                </option>
-              ))}
-            </select>
+              onChange={setMaterialGroupFilter}
+              class="w-44"
+              options={[
+                { value: '', label: '全部分类' },
+                ...materialGroupOptions.map(opt => ({ value: opt.id, label: opt.name })),
+              ]}
+            />
           )}
           <input
             type="search"

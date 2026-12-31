@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Button, Chip, Collapse, Disclosure } from '@/design-system/components';
+import { Button, Chip, Collapse, Disclosure, Select } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import {
   AI_REASONING_EFFORT_OPTIONS,
@@ -950,52 +950,48 @@ export default function AiAssistantPanel({
         <div class="flex flex-wrap items-center gap-2 text-[12px]">
           <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
             <span class="shrink-0">模型</span>
-            <select
-              aria-label="切换 AI 模型"
+            <Select
+              ariaLabel="切换 AI 模型"
+              size="xs"
+              shape="pill"
+              mono
               disabled={running}
               value={encodeModelRef(settings.defaultModel)}
-              onChange={e => {
-                const nextRef = decodeModelRef((e.target as HTMLSelectElement).value);
+              onChange={next => {
+                const nextRef = decodeModelRef(next);
                 if (nextRef) saveAiSettings({ ...settings, defaultModel: nextRef });
               }}
-              class="h-7 max-w-[220px] rounded-full border border-outline-variant bg-surface-lowest px-2.5 font-mono text-[11.5px] text-on-surface outline-none focus:border-primary disabled:opacity-50"
-            >
-              {usableModelGroups.map(group => (
-                <optgroup key={group.provider.id} label={group.provider.name}>
-                  {group.models.map(m => (
-                    <option key={`${group.provider.id}::${m.id}`} value={`${group.provider.id}::${m.id}`}>
-                      {m.id}
-                      {m.capabilities.includes('vision') ? ' [视觉]' : ''}
-                      {m.capabilities.includes('reasoning') ? ' [推理]' : ''}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              class="max-w-[220px]"
+              options={usableModelGroups.flatMap(group =>
+                group.models.map(m => ({
+                  value: `${group.provider.id}::${m.id}`,
+                  label: `${m.id}${m.capabilities.includes('vision') ? ' [视觉]' : ''}${m.capabilities.includes('reasoning') ? ' [推理]' : ''}`,
+                  group: group.provider.name,
+                })),
+              )}
+            />
           </label>
 
           {activeHasReasoning ? (
             <label class="inline-flex items-center gap-1.5 text-on-surface-variant">
               <span class="shrink-0">思考强度</span>
-              <select
-                aria-label="切换思考强度"
+              <Select<AiReasoningEffort>
+                ariaLabel="切换思考强度"
+                size="xs"
+                shape="pill"
                 disabled={running}
                 value={settings.reasoningEffort}
-                onChange={e =>
+                onChange={next =>
                   saveAiSettings({
                     ...settings,
-                    reasoningEffort: (e.target as HTMLSelectElement).value as AiReasoningEffort,
+                    reasoningEffort: next,
                   })
                 }
-                class="h-7 rounded-full border border-outline-variant bg-surface-lowest px-2.5 text-[11.5px] text-on-surface outline-none focus:border-primary disabled:opacity-50"
-              >
-                {AI_REASONING_EFFORT_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.shortLabel}
-                    {opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}
-                  </option>
-                ))}
-              </select>
+                options={AI_REASONING_EFFORT_OPTIONS.map(opt => ({
+                  value: opt.value,
+                  label: `${opt.shortLabel}${opt.value !== 'default' && opt.value !== 'off' ? ` (${opt.value})` : ''}`,
+                }))}
+              />
             </label>
           ) : (
             <span class="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant">

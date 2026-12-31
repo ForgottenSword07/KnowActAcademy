@@ -5,7 +5,7 @@ import { hydrateQuestionMedia, loadQuestionContent, loadedQuestion, prepareRichH
 import { loadInk } from '@/infra/ink-store';
 import { loadMath, renderMathIn } from '@/infra/resources';
 import { useAiStatus } from '@/infra/ai-config';
-import { Button, Card, Chip, Dialog, Disclosure, IconButton, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, Chip, Dialog, Disclosure, IconButton, PageHeader, SegmentedButton, Select } from '@/design-system/components';
 import { showToast, toggleQuestionFavorite, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 import type { AiTriggerRequest } from '@/shared/AiAssistantPanel';
@@ -196,19 +196,18 @@ export default function ReviewPage({ navigate }: FeaturePageProps) {
           ]}
         />
         <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <select
-            aria-label="筛选科目"
+          <Select
+            ariaLabel="筛选科目"
+            size="sm"
+            shape="pill"
             value={subjectFilter}
-            onChange={e => setSubjectFilter((e.target as HTMLSelectElement).value)}
-            class="h-9 min-w-0 flex-1 sm:flex-none rounded-full border border-outline-variant bg-surface-lowest px-3.5 text-[13px] text-on-surface outline-none focus:border-primary"
-          >
-            <option value="">全部科目</option>
-            {(bank.subjects ?? []).map((s: any) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onChange={setSubjectFilter}
+            class="flex-1 sm:flex-none sm:w-40"
+            options={[
+              { value: '', label: '全部科目' },
+              ...(bank.subjects ?? []).map((s: any) => ({ value: s.id as string, label: s.name as string })),
+            ]}
+          />
           <input
             type="search"
             value={keyword}

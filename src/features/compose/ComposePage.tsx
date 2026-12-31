@@ -36,6 +36,7 @@ import {
   PageHeader,
   PracticeSettingsControls,
   SegmentedButton,
+  Select,
 } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { setActiveSubject, showToast, updateStudyState, useAppState } from '@/state/store';
@@ -726,38 +727,34 @@ export default function ComposePage({ query, navigate }: FeaturePageProps) {
                 <div class="grid grid-cols-1 gap-3 rounded-2xl border border-outline-variant/50 bg-surface-lowest p-4 sm:grid-cols-3">
                   <label class="flex flex-col gap-1 text-[12px] text-on-surface-variant">
                     题型
-                    <select
-                      aria-label="筛选题型"
+                    <Select
+                      ariaLabel="筛选题型"
+                      size="sm"
                       value={typeFilter}
-                      onChange={e => updateComposeQuery({ type: (e.target as HTMLSelectElement).value })}
-                      class="h-9 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                    >
-                      <option value="">全部题型</option>
-                      {availableTypes.map(t => (
-                        <option key={t} value={t}>
-                          {QUESTION_TYPE_LABELS[t] || t}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={next => updateComposeQuery({ type: next })}
+                      class="w-full"
+                      options={[
+                        { value: '', label: '全部题型' },
+                        ...availableTypes.map(t => ({ value: t, label: QUESTION_TYPE_LABELS[t] || t })),
+                      ]}
+                    />
                   </label>
 
                   <label class="flex flex-col gap-1 text-[12px] text-on-surface-variant">
                     练习状态
-                    <select
-                      aria-label="筛选练习状态"
+                    <Select<PracticeStatusFilter>
+                      ariaLabel="筛选练习状态"
+                      size="sm"
                       value={statusFilter}
-                      onChange={e =>
-                        updateComposeQuery({
-                          status: (e.target as HTMLSelectElement).value as PracticeStatusFilter,
-                        })
-                      }
-                      class="h-9 rounded-xl border border-outline-variant bg-surface-lowest px-3 text-[13px] text-on-surface outline-none focus:border-primary"
-                    >
-                      <option value="">全部题目</option>
-                      <option value="unseen">只练未做题</option>
-                      <option value="unmastered">只练未掌握题</option>
-                      <option value="fragile">最近答错或拿不准</option>
-                    </select>
+                      onChange={next => updateComposeQuery({ status: next })}
+                      class="w-full"
+                      options={[
+                        { value: '', label: '全部题目' },
+                        { value: 'unseen', label: '只练未做题' },
+                        { value: 'unmastered', label: '只练未掌握题' },
+                        { value: 'fragile', label: '最近答错或拿不准' },
+                      ]}
+                    />
                   </label>
 
                   <form
