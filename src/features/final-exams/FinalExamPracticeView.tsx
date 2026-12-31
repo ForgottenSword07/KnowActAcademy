@@ -51,7 +51,14 @@ const HandwritingPad = lazy(() => import('@/shared/HandwritingPad'));
 const AiAssistantPanel = lazy(() => import('@/shared/AiAssistantPanel'));
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const DIGIT_OPTION_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const NAV_PAGE_SIZE = 40;
+
+function resolveOptionIndex(key: string): number {
+  const letterIdx = OPTION_KEYS.indexOf(key);
+  if (letterIdx !== -1) return letterIdx;
+  return DIGIT_OPTION_KEYS.indexOf(key);
+}
 
 const DIFFICULTY_LABELS: Record<'easy' | 'medium' | 'hard', string> = {
   easy: '简单',
@@ -506,7 +513,7 @@ export default function FinalExamPracticeView({
     showToast('已重置本卷作答记录');
   };
 
-  // Keyboard shortcuts (A-H, Enter, ArrowLeft/ArrowRight)
+  // Keyboard shortcuts (A-H / 1-9, 0, Enter, ArrowLeft/ArrowRight)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -519,7 +526,7 @@ export default function FinalExamPracticeView({
       if (!question || sessionDone) return;
       const key = e.key.toUpperCase();
       if ((question.type === 'single' || question.type === 'boolean') && !feedback) {
-        const idx = OPTION_KEYS.indexOf(key);
+        const idx = resolveOptionIndex(key);
         const opt = question.options[idx];
         if (opt) {
           e.preventDefault();
@@ -528,7 +535,7 @@ export default function FinalExamPracticeView({
         }
       }
       if (question.type === 'multiple' && !feedback) {
-        const idx = OPTION_KEYS.indexOf(key);
+        const idx = resolveOptionIndex(key);
         const opt = question.options[idx];
         if (opt) {
           e.preventDefault();

@@ -51,7 +51,14 @@ const AiAssistantPanel = lazy(() => import('./AiAssistantPanel'));
 const aiActiveQuestionIds = new Set<string>();
 
 const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const DIGIT_OPTION_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const NAV_PAGE_SIZE = 40;
+
+function resolveOptionIndex(key: string): number {
+  const letterIdx = OPTION_KEYS.indexOf(key);
+  if (letterIdx !== -1) return letterIdx;
+  return DIGIT_OPTION_KEYS.indexOf(key);
+}
 
 interface QuestionSessionViewProps {
   bank: any;
@@ -529,7 +536,7 @@ export default function QuestionSessionView({
     );
   };
 
-  // Keyboard shortcuts (A-H, Enter, Left/Right)
+  // Keyboard shortcuts (A-H / 1-9, 0, Enter, Left/Right)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -542,20 +549,20 @@ export default function QuestionSessionView({
       if (!question || sessionDone) return;
       const key = e.key.toUpperCase();
       if (['single', 'choice', 'judge', 'boolean'].includes(question.type) && !feedback) {
-        const idx = OPTION_KEYS.indexOf(key);
+        const idx = resolveOptionIndex(key);
         const opt = question.options?.[idx];
         if (opt) {
           e.preventDefault();
-          setSelected(opt.id ?? opt.label ?? key);
+          setSelected(opt.id ?? opt.label ?? OPTION_KEYS[idx] ?? key);
           return;
         }
       }
       if (question.type === 'multiple' && !feedback) {
-        const idx = OPTION_KEYS.indexOf(key);
+        const idx = resolveOptionIndex(key);
         const opt = question.options?.[idx];
         if (opt) {
           e.preventDefault();
-          const val = opt.id ?? opt.label ?? key;
+          const val = opt.id ?? opt.label ?? OPTION_KEYS[idx] ?? key;
           setMultiSelected(prev => (prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]));
           return;
         }
