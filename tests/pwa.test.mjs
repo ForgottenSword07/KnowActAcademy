@@ -134,6 +134,10 @@ test('pwa: manifest is standalone, subpath-safe, and references existing icons',
   assert.equal(manifest.id, './');
   assert.equal(manifest.color_scheme_dark.theme_color, '#111318');
   assert.equal(manifest.color_scheme_dark.background_color, '#111318');
+  // Do not pin a light manifest background/theme: Android WebAPKs can use it
+  // for the system navigation bar and ignore the page's dark theme-color.
+  assert.equal(manifest.theme_color, undefined);
+  assert.equal(manifest.background_color, undefined);
   const sizes = new Set(manifest.icons.map(icon => icon.sizes));
   assert.ok(sizes.has('192x192'));
   assert.ok(sizes.has('512x512'));
