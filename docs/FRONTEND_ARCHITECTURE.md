@@ -94,7 +94,7 @@ npm run build:web    # 只构建 .vite-dist/
 | 存储库名 | `src/infra/app-base.ts` | `storageName = 'zhixing-study:' + 根路径`。根路径用 `document.baseURI` 计算，**不能**改用 `import.meta.url`（Vite 分包后会指向 `/web-assets/`，导致根路径与 `/test-repo/` 子路径下的 IndexedDB 名变化，用户进度“消失”） |
 | 存储结构 | `src/infra/storage.ts` | `kv` + 追加写入的 `attempt:*` / `exam:*` 键、`version` 乐观锁、`BroadcastChannel` 多标签页冲突检测 |
 | 题目正文 | `src/infra/question-content.ts`、`src/infra/math-display.ts` | 分包按需加载、`materializeBank`、公式图深色反色（`data-invert-dark="true"`）、`prepareRichHtml`（避免多余的 `/api/question-*` 请求）、块级公式提升与算符归一化（`promoteDisplayMathHtml` / `enhanceMathExpression` + `renderMathIn` `preProcess` + `mathMode` / `compact` 守卫） |
-| 离线协议 | `src/infra/offline-client.ts` | Service Worker 消息协议 `zhixing.offline.v1` |
+| 离线协议 | `src/infra/offline-client.ts`、`scripts/offline_manifest.py` | Service Worker 消息协议 `zhixing.offline.v1`；`offline-manifest.json` 章节项附带 `textbookId` / `textbookName`，`OfflinePage` 按「一级科目 Tabs + 二级教材 Tabs」分组并支持按下载状态筛选、章节搜索与整本教材一键离线（同时兼容未包含 `textbookId` 的旧清单，回退使用 `bank` 元数据补齐） |
 | 备份格式 | 数据与备份页 | 可导入 `local-neumathe.backup.v1`、`zhixing.backup.v2`、`zhixing.progress-backup.v1` |
 | GPA | `src/domain/gpa.ts` | 东北大学 5 分制，`localStorage['zhixing.gpa.v1']` |
 | 偏好 | `src/infra/preferences.ts` | 主题、字号、行距、减弱动效、每日目标 |

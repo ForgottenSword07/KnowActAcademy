@@ -71,6 +71,8 @@ export interface OfflineManifest {
     name: string;
     parentId: string | null;
     subjectName: string;
+    textbookId?: string;
+    textbookName?: string;
     questions: number;
     bytes: number;
     assets: string[];
@@ -174,7 +176,11 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
     return initializing;
   }
 
-  async function action(type: 'download' | 'remove' | 'clean' | 'check' | 'update', id?: string, beforeReload?: () => Promise<void>) {
+  async function action(
+    type: 'download' | 'remove' | 'clean' | 'check' | 'update',
+    id?: string | string[],
+    beforeReload?: () => Promise<void>,
+  ) {
     await ensure();
     if (!state.ready || state.busy) return;
     state.busy = true;
@@ -185,13 +191,15 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
     try {
       const worker = registration?.active ?? registration?.waiting ?? null;
       if (type === 'download' && id) {
-        await workerRequest(worker, { type: 'download', ids: [id] }, progress => {
+        const ids = (Array.isArray(id) ? id : [id]).filter(Boolean);
+        if (!ids.length) return;
+        await workerRequest(worker, { type: 'download', ids }, progress => {
           state.progress = progress;
           onChange('progress');
         });
         await status();
-        state.message = '章节已完整下载，可以离线练习';
-      } else if (type === 'remove' && id) {
+        state.message = ids.length > 1 ? `已完整下载 ${ids.length} 个章节，可以离线练习` : '章节已完整下载，可以离线练习';
+      } else if (type === 'remove' && typeof id === 'string' && id) {
         await workerRequest(worker, { type: 'remove', id });
         await status();
         state.message = '已移除该离线包，作答记录继续保留';

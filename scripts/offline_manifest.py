@@ -33,24 +33,41 @@ def write_offline_manifest(site, bank, catalog):
             shell.append(relative)
     chapters = []
     for subject in bank['subjects']:
+        textbook_names = {
+            tb['id']: tb['name']
+            for tb in (subject.get('textbooks') or [])
+            if isinstance(tb, dict) and tb.get('id') and tb.get('name')
+        }
         flattened = []
-        def walk(items, parent=None):
+        def walk(items, parent=None, inherited_tb=None):
             for chapter in items:
-                flattened.append((chapter, chapter.get('parentId') or parent))
-                walk(chapter.get('children', []), chapter['id'])
+                tb_id = chapter.get('textbookId') or inherited_tb or 'default'
+                flattened.append((chapter, chapter.get('parentId') or parent, tb_id))
+                walk(chapter.get('children', []), chapter['id'], tb_id)
         walk(subject['chapters'])
-        for chapter, parent in flattened:
+        for chapter, parent, tb_id in flattened:
             ids, pending = {chapter['id']}, [chapter['id']]
             while pending:
                 current = pending.pop()
-                for child, ancestor in flattened:
+                for child, ancestor, _ in flattened:
                     if ancestor == current and child['id'] not in ids:
                         ids.add(child['id']); pending.append(child['id'])
             questions = [q for q in bank['questions'] if q['subjectId'] == subject['id'] and q['chapterId'] in ids]
             assets = sorted(set().union(*(question_assets[q['id']] for q in questions))) if questions else []
-            chapters.append({'id': subject['id'] + ':' + chapter['id'], 'subjectId': subject['id'],
-                             'chapterId': chapter['id'], 'name': chapter['name'], 'parentId': parent,
-                             'subjectName': subject['name'], 'questions': len(questions), 'assets': assets})
+            entry = {
+                'id': subject['id'] + ':' + chapter['id'],
+                'subjectId': subject['id'],
+                'chapterId': chapter['id'],
+                'name': chapter['name'],
+                'parentId': parent,
+                'subjectName': subject['name'],
+                'textbookId': tb_id,
+                'questions': len(questions),
+                'assets': assets,
+            }
+            if tb_id in textbook_names:
+                entry['textbookName'] = textbook_names[tb_id]
+            chapters.append(entry)
     paths = set(shell)
     for chapter in chapters:
         paths.update(chapter['assets'])

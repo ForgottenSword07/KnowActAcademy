@@ -40,3 +40,39 @@ class OfflineManifestTests(unittest.TestCase):
             self.assertNotEqual(manifest['version'],write_offline_manifest(site,bank,catalog)['version'])
             for name,record in manifest['files'].items():
                 if name!='app.mjs':self.assertEqual(record['sha256'],hashlib.sha256((site/name).read_bytes()).hexdigest())
+
+    def test_multi_textbook_chapters_include_textbook_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder)
+            (site / 'data').mkdir()
+            (site / 'index.html').write_text('page')
+            (site / 'sw.js').write_text('worker')
+            bank = {
+                'revision': 'pdf-test',
+                'subjects': [
+                    {
+                        'id': 'calculus',
+                        'name': '高等数学',
+                        'textbooks': [
+                            {'id': 'default', 'name': 'NEUMath', 'isDefault': True},
+                            {'id': 'tongji8', 'name': '高等数学（同济第八版·上册）'},
+                        ],
+                        'chapters': [
+                            {'id': 'c1', 'name': '第1章', 'textbookId': 'default', 'children': [{'id': 'c1-1', 'name': '1.1'}]},
+                            {'id': 'tj-1', 'name': '第一章', 'textbookId': 'tongji8'},
+                        ],
+                    }
+                ],
+                'questions': [
+                    {'id': 'q1', 'subjectId': 'calculus', 'chapterId': 'c1-1', 'type': 'fill', 'stem': 'a', 'analysis': '', 'options': [], 'answer': '1'},
+                    {'id': 'q2', 'subjectId': 'calculus', 'chapterId': 'tj-1', 'type': 'fill', 'stem': 'b', 'analysis': '', 'options': [], 'answer': '2'},
+                ],
+            }
+            catalog = pack_questions(bank, site)
+            manifest = write_offline_manifest(site, bank, catalog)
+            by_id = {ch['id']: ch for ch in manifest['chapters']}
+            self.assertEqual(by_id['calculus:c1']['textbookId'], 'default')
+            self.assertEqual(by_id['calculus:c1']['textbookName'], 'NEUMath')
+            self.assertEqual(by_id['calculus:c1-1']['textbookId'], 'default')
+            self.assertEqual(by_id['calculus:tj-1']['textbookId'], 'tongji8')
+            self.assertEqual(by_id['calculus:tj-1']['textbookName'], '高等数学（同济第八版·上册）')
