@@ -2,8 +2,10 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f8f9ff" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f9ff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111318" />
     <meta
       name="description"
       content="知行Hub · 高等数学、线性代数、普通化学等课程题库与学习资料，模块化重构版。"
@@ -71,9 +73,9 @@
           }
           if (typeof saved.surfaceColor === 'string') surface = saved.surfaceColor;
         }
-        document
-          .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', surface);
+        for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+          meta.setAttribute('content', surface);
+        }
         for (const link of document.querySelectorAll('link[data-theme-asset]')) {
           const src = link.dataset[dark ? 'darkSrc' : 'lightSrc'];
           if (src) link.setAttribute('href', src);

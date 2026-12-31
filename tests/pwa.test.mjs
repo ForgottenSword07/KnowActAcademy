@@ -122,6 +122,8 @@ test('pwa: manifest is standalone, subpath-safe, and references existing icons',
   assert.equal(manifest.start_url, './');
   assert.equal(manifest.scope, './');
   assert.equal(manifest.id, './');
+  assert.equal(manifest.color_scheme_dark.theme_color, '#111318');
+  assert.equal(manifest.color_scheme_dark.background_color, '#111318');
   const sizes = new Set(manifest.icons.map(icon => icon.sizes));
   assert.ok(sizes.has('192x192'));
   assert.ok(sizes.has('512x512'));
@@ -134,4 +136,8 @@ test('pwa: manifest is standalone, subpath-safe, and references existing icons',
   assert.match(html, /rel="manifest"\s+href="\.\/manifest\.webmanifest"/);
   assert.match(html, /name="apple-mobile-web-app-capable"\s+content="yes"/);
   assert.match(html, /name="mobile-web-app-capable"\s+content="yes"/);
+  assert.match(html, /name="viewport"\s+content="[^"]*viewport-fit=cover/);
+  assert.match(html, /name="theme-color"\s+media="\(prefers-color-scheme: dark\)"\s+content="#111318"/);
+  assert.match(html, /name="theme-color"\s+media="\(prefers-color-scheme: light\)"/);
+  assert.match(html, /querySelectorAll\('meta\[name="theme-color"\]'\)/);
 });

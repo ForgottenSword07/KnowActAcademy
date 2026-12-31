@@ -96,7 +96,7 @@ npm run build:web    # 只构建 .vite-dist/
 | 存储结构 | `src/infra/storage.ts` | `kv` + 追加写入的 `attempt:*` / `exam:*` 键、`version` 乐观锁、`BroadcastChannel` 多标签页冲突检测 |
 | 题目正文 | `src/infra/question-content.ts`、`src/infra/math-display.ts` | 分包按需加载、`materializeBank`、公式图深色反色（`data-invert-dark="true"`）、`prepareRichHtml`（避免多余的 `/api/question-*` 请求）、块级公式提升与算符归一化（`promoteDisplayMathHtml` / `enhanceMathExpression` + `renderMathIn` `preProcess` + `mathMode` / `compact` 守卫） |
 | 离线协议 | `src/infra/offline-client.ts`、`scripts/offline_manifest.py` | Service Worker 消息协议 `zhixing.offline.v1`；`offline-manifest.json` 章节项附带 `textbookId` / `textbookName`，`OfflinePage` 按「一级科目 Tabs + 二级教材 Tabs」分组并支持按下载状态筛选、章节搜索与整本教材一键离线（同时兼容未包含 `textbookId` 的旧清单，回退使用 `bank` 元数据补齐） |
-| PWA 安装为 App | `src/infra/pwa.ts`、`src/infra/offline-client.ts`、`dist/manifest.webmanifest`、`index.html`、`dist/sw.js` | 清单 `display: standalone`、`start_url`/`scope`/`id` 均为 `./`（兼容根路径与 `/repo/` 子路径）；入口启动时注册不带 `version` 的轻量 `sw.js`（提供 fetch 处理、不预下载离线清单），进入离线题库时升级为版本化离线 Worker；`beforeinstallprompt` 仅在浏览器提供原生安装对话框时显示学习概览提示，`appinstalled` / `display-mode: standalone` 隐藏提示；关闭状态存于 `localStorage['zhixing-install-prompt-dismissed:<path>']` |
+| PWA 安装为 App | `src/infra/pwa.ts`、`src/infra/offline-client.ts`、`dist/manifest.webmanifest`、`index.html`、`dist/sw.js` | 清单 `display: standalone`、`start_url`/`scope`/`id` 均为 `./`（兼容根路径与 `/repo/` 子路径），`color_scheme_dark` 提供深色窗口背景；`index.html` 使用 `viewport-fit=cover`、浅/深色双 `meta[name=theme-color]`（脚本动态同步全部标签到当前主题 surface）与 `color-scheme`，让 Android 系统导航栏/状态栏跟随深色模式；入口启动时注册不带 `version` 的轻量 `sw.js`（提供 fetch 处理、不预下载离线清单），进入离线题库时升级为版本化离线 Worker；`beforeinstallprompt` 仅在浏览器提供原生安装对话框时显示学习概览提示，`appinstalled` / `display-mode: standalone` 隐藏提示；关闭状态存于 `localStorage['zhixing-install-prompt-dismissed:<path>']` |
 | 备份格式 | 数据与备份页 | 可导入 `local-neumathe.backup.v1`、`zhixing.backup.v2`、`zhixing.progress-backup.v1` |
 | GPA | `src/domain/gpa.ts` | 东北大学 5 分制，`localStorage['zhixing.gpa.v1']` |
 | 偏好 | `src/infra/preferences.ts` | 主题、字号、行距、减弱动效、每日目标 |
@@ -107,7 +107,7 @@ npm run build:web    # 只构建 .vite-dist/
 
 ## 5.1 安装为 App（PWA）
 
-- **清单与元数据**：`dist/manifest.webmanifest` 使用 `display: standalone`、`start_url/scope/id: "./"`、192/512/maskable 图标，保证站点在根路径与子路径部署时都能以独立窗口启动；`index.html` 增加 `manifest` 链接与 `apple-mobile-web-app-capable` / `mobile-web-app-capable` 等 iOS/Android 元数据。
+- **清单与元数据**：`dist/manifest.webmanifest` 使用 `display: standalone`、`start_url/scope/id: "./"`、192/512/maskable 图标与 `color_scheme_dark`（`#111318`），保证站点在根路径与子路径部署时都能以独立窗口启动；`index.html` 增加 `manifest` 链接、`viewport-fit=cover`、浅/深双 `meta[name=theme-color]`（`media="(prefers-color-scheme: …)"`，首绘脚本与 `applyPreferences` 会同步更新全部标签为当前 surface 色）、`color-scheme` 与 `apple-mobile-web-app-capable` / `mobile-web-app-capable` 等 iOS/Android 元数据。
 - **Service Worker 双层模式**：`src/infra/pwa.ts` 的 `initPwa()` 在启动时通过 `ensurePwaServiceWorker()` 注册无版本参数的轻量 `sw.js`（满足 PWA 可安装性且不下载 1.7 MB 离线清单）；打开离线题库时 `createOfflineManager().ensure()` 检测到未版本化 Worker 后，自动升级并激活带 `?version=<sha256>` 的离线 Worker，原有 `zhixing.offline.v1` 协议保持不变。
 - **提示与页面**：学习概览仅在 `beforeinstallprompt` 可用（Chromium 系可拉起浏览器原生安装对话框）、未安装且未关闭提示时显示与 AI 提示同款的可选安装卡片，点击「立即安装」直接调用 `prompt()`；iOS Safari、桌面 Firefox 等无 `beforeinstallprompt` 的平台不主动提示，但侧栏「安装为 App」（`#/install`）仍提供运行模式检测、一键安装（可用时）、按设备手动步骤与「为何仍可能看到浏览器导航栏」说明。
 
@@ -243,4 +243,4 @@ npm run build:web    # 只构建 .vite-dist/
   - Medium（`768–1023px`）：隐藏底栏，左侧常驻 `88px` MD3 Navigation Rail（`56×32px` 激活胶囊 + 图标 + 下方短标签 + 角标徽章），点击顶栏菜单按钮可展开完整 `NavigationDrawer`。
   - Expanded（`≥ 1024px`）：现代可展开 MD3 Navigation Rail，支持在 `88px` Navigation Rail 与 `256px` 展开抽屉视图间通过 `menu` / `menuOpen` 平滑切换，隐藏导航滚动条占位以避免激活胶囊偏移。
 - **选择控件（`ChoiceOptionList` / `FilterChip` / `ToggleSwitch`）**：单选圆点、复选/筛选勾选图标使用 `.md-check-pop` 弹性缩放入场；开关滑块采用 `--md-motion-spring` 弹簧曲线。
-- **响应式布局适配**：`AppShell` 按 MD3 窗口尺寸分层（`px-4 md:px-6 lg:px-8`）并为移动底栏与 Snackbar 预留 `env(safe-area-inset-bottom)` 安全区；`Card` 与 `Dialog` 在小屏收窄内边距；`SegmentedButton` 换行时采用 `rounded-[22px] sm:rounded-full` 避免圆角裁切；`body` 启用 `overflow-x: clip` 防止横向滚动条且不影响 `position: sticky`；统计 14 天柱图、AI 出题参数网格、面包屑及筛选输入框均针对窄屏做了弹性折行与防挤压处理。
+- **响应式布局适配**：`AppShell` 按 MD3 窗口尺寸分层（`px-4 md:px-6 lg:px-8`），配合 `viewport-fit=cover` 为顶栏预留 `env(safe-area-inset-top)`、为侧栏预留上下安全区，并为移动底栏与 Snackbar 预留 `env(safe-area-inset-bottom)` 安全区（深色模式下底色随 `bg-surface` / `bg-surface-container` 延伸至系统导航栏区域）；`Card` 与 `Dialog` 在小屏收窄内边距；`SegmentedButton` 换行时采用 `rounded-[22px] sm:rounded-full` 避免圆角裁切；`body` 启用 `overflow-x: clip` 防止横向滚动条且不影响 `position: sticky`，并在 `html` / `body` 全局设置 `overscroll-behavior-y: none` 禁用移动端顶部下拉刷新（属于全局基础样式，不放在安装为 App 模块）；统计 14 天柱图、AI 出题参数网格、面包屑及筛选输入框均针对窄屏做了弹性折行与防挤压处理。

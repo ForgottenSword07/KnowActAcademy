@@ -71,8 +71,9 @@ export function applyPreferences(state: { theme?: ThemeChoice; studySettings?: P
 
   const appliedColor = applyThemeColorTokens(settings.themeColorMode, settings.themeSeedColor, theme === 'dark');
 
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', appliedColor.surfaceColor);
+  for (const metaTheme of document.querySelectorAll('meta[name="theme-color"]')) {
+    metaTheme.setAttribute('content', appliedColor.surfaceColor);
+  }
 
   for (const el of document.querySelectorAll<HTMLElement>('[data-theme-asset]')) {
     const src = el.dataset[theme === 'dark' ? 'darkSrc' : 'lightSrc'];

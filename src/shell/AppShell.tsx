@@ -163,7 +163,7 @@ export function AppShell({
     <div class="min-h-dvh bg-surface text-on-surface flex flex-col md:flex-row">
       {/* MD3 Adaptive Navigation Rail (md+ persistent rail, lg+ expandable to standard drawer) */}
       <aside
-        class={`md-sidebar hidden md:flex md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r border-outline-variant/60 bg-surface-low py-4 ${
+        class={`md-sidebar hidden md:flex md:shrink-0 md:flex-col md:sticky md:top-0 md:h-dvh border-r border-outline-variant/60 bg-surface-low pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
           isRail ? 'md:w-[88px] px-2' : 'md:w-64 px-3'
         }`}
       >
@@ -345,7 +345,7 @@ export function AppShell({
       {/* Main Content Area */}
       <div class="flex-1 min-w-0 flex flex-col">
         {/* Top App Bar */}
-        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface px-4 md:px-6 lg:px-8">
+        <header class="sticky top-0 z-20 flex min-h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-2 border-b border-outline-variant/60 bg-surface px-4 pt-[env(safe-area-inset-top)] md:px-6 lg:px-8">
           <div class="flex items-center gap-1.5 min-w-0">
             <IconButton
               icon="menu"
