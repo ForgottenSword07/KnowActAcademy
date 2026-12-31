@@ -34,6 +34,7 @@ import {
   IconButton,
   LinearProgress,
   PageHeader,
+  Tabs,
   Tooltip,
   questionTypeChipTone,
 } from '@/design-system/components';
@@ -341,80 +342,75 @@ export default function PracticeHubView({
         }
       />
 
-      {/* Subject & Textbook Navigation Bar */}
-      <div class="space-y-3">
-        <div class="flex flex-wrap gap-2" role="group" aria-label="选择科目">
-          {(bank.subjects ?? []).map((s: any) => {
+      {/* Subject (Primary Tabs) & Textbook (Secondary Tabs) Navigation */}
+      <div class="flex flex-col">
+        <Tabs
+          variant="primary"
+          ariaLabel="选择科目"
+          value={subjectId}
+          items={(bank.subjects ?? []).map((s: any) => {
             const active = s.id === subjectId;
             const sCount = bankIndex.subjectQuestions?.get(s.id)?.length ?? 0;
-            return (
-              <FilterChip
-                key={s.id}
-                selected={active}
-                onClick={() => {
-                  setActiveSubject(s.id);
-                  navigate(buildPracticePath({ subjectId: s.id }));
-                }}
-                count={sCount}
-                class="!text-[13px]"
-                leading={
-                  <span
-                    aria-hidden="true"
-                    class={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                      active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
-                    }`}
-                  >
-                    {subjectSymbol(s)}
-                  </span>
-                }
-              >
-                {s.name}
-              </FilterChip>
-            );
+            return {
+              value: s.id as string,
+              label: s.name,
+              count: sCount,
+              leading: (
+                <span
+                  aria-hidden="true"
+                  class={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                    active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'
+                  }`}
+                >
+                  {subjectSymbol(s)}
+                </span>
+              ),
+            };
           })}
-        </div>
+          onChange={nextSubjectId => {
+            setActiveSubject(nextSubjectId);
+            navigate(buildPracticePath({ subjectId: nextSubjectId }));
+          }}
+        />
 
-        {/* Textbook Switcher (only shown when subject has >1 textbook) */}
+        {/* Textbook Switcher (Secondary Tabs, only shown when subject has >1 textbook) */}
         {multiTextbook && (
-          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="选择教材">
-            <span class="text-[12px] font-medium text-on-surface-variant">教材</span>
-            {textbooks.map(tb => {
-              const tbActive = tb.id === activeTextbookId;
+          <Tabs
+            variant="secondary"
+            ariaLabel="选择教材"
+            value={activeTextbookId}
+            items={textbooks.map(tb => {
               const tbCount = (bankIndex.subjectQuestions?.get(subjectId) ?? []).filter(
                 (q: any) => questionTextbookId(q, bankIndex) === tb.id,
               ).length;
-              return (
-                <FilterChip
-                  key={tb.id}
-                  selected={tbActive}
-                  onClick={() => {
-                    updateStudyState(
-                      prev => ({
-                        ...prev,
-                        studySettings: {
-                          ...(prev.studySettings ?? {}),
-                          textbooks: {
-                            ...(prev.studySettings?.textbooks ?? {}),
-                            [subjectId]: tb.id,
-                          },
-                        },
-                      }),
-                      { immediate: true },
-                    );
-                    navigate(buildPracticePath({ subjectId, textbookId: tb.id }));
-                  }}
-                  count={tbCount}
-                >
-                  <span>{tb.name}</span>
-                  {tb.school && (
-                    <span class="ml-1 rounded bg-surface-container/80 px-1.5 py-0.5 text-[10.5px] leading-none align-middle">
-                      {getSchoolLabel(tb.school)}
-                    </span>
-                  )}
-                </FilterChip>
-              );
+              return {
+                value: tb.id,
+                label: tb.name,
+                count: tbCount,
+                trailing: tb.school ? (
+                  <span class="rounded bg-surface-container px-1.5 py-0.5 text-[10.5px] font-normal leading-none text-on-surface-variant">
+                    {getSchoolLabel(tb.school)}
+                  </span>
+                ) : undefined,
+              };
             })}
-          </div>
+            onChange={nextTextbookId => {
+              updateStudyState(
+                prev => ({
+                  ...prev,
+                  studySettings: {
+                    ...(prev.studySettings ?? {}),
+                    textbooks: {
+                      ...(prev.studySettings?.textbooks ?? {}),
+                      [subjectId]: nextTextbookId,
+                    },
+                  },
+                }),
+                { immediate: true },
+              );
+              navigate(buildPracticePath({ subjectId, textbookId: nextTextbookId }));
+            }}
+          />
         )}
       </div>
 

@@ -540,6 +540,16 @@ dialog.md-dialog::backdrop {
   border-radius: 9999px;
 }
 
+/* Horizontal scrollable MD3 tabs without visible scrollbar chrome */
+.md-tabs-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.md-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* Visually mask API keys / sync tokens without <input type="password">,
    preventing browser & third-party password managers from prompting to save on navigation. */
 .secret-mask {

@@ -53,7 +53,7 @@ npm run build:web    # 只构建 .vite-dist/
 | `main.tsx` | 入口：加载偏好、存储、题库目录，挂载 `AppShell` |
 | `registry/` | `types.ts` 定义 `FeatureModule`；`index.ts` 是**唯一**的功能注册表 |
 | `shell/` | `AppShell`（桌面侧栏 + 移动 4 项底栏 + 顶栏）、`AppLauncherDialog`（左上角 `apps` 入口）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
-| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`LinearProgress`、`PageHeader`、`Dialog`） |
+| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`Tabs`、`LinearProgress`、`PageHeader`、`Dialog`） |
 | `styles/tokens.css` | MD3 Light/Dark 颜色角色、形状、阴影、动效，经 `@theme inline` 映射为 Tailwind 工具类；动效遵守 `prefers-reduced-motion` |
 | `infra/` | 与旧版兼容的基础设施（见第 4 节） |
 | `state/store.ts` | 全局状态（题库、学习记录、徽标计数） |
@@ -152,7 +152,7 @@ npm run build:web    # 只构建 .vite-dist/
 
 - 教材目录为**单列章节列表**（无折叠菜单），每行显示章名、题量、练习进度与 MD 导航箭头；教材级快捷刷题按钮已移除，刷题入口收拢到章节页与组题页。
 - 章节页顶部通过 `FilterChip` 提供「全部」与各小节胶囊：点击仅切换当前小节筛选（`?section=<id>`），不跳转页面；页码重置、保留题型/状态/搜索筛选，刷新/分享/返回可恢复；0 题小节禁用；「顺序/随机刷」按钮作用域跟随当前激活小节（文案相应变为「本节」），组题与 AI 出题入口同样携带当前小节范围。
-- `FilterChip` 同步替换科目与教材切换控件，支持选中勾选图标、题量统计、禁用态及自定义前缀图标。
+- 科目与教材切换采用横向可滚动的 MD3 `Tabs`（一级 `primary` Tab 切换科目，多教材科目下方嵌套二级 `secondary` Tab 切换教材，支持方向键/Home/End 键盘导航）；章节页内的小节筛选继续使用 `FilterChip`，以明确区分导航切域与列表筛选。
 - 路由解析（`parsePracticeRoute` / `buildPracticePath`）将指向小节的旧路径归一化为「父章 + `sectionId`」；单题直达路径仍兼容旧格式。
 
 ### 会话生命周期与显示规则

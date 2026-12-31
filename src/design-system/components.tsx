@@ -319,6 +319,144 @@ export function SegmentedButton<T extends string>({
   );
 }
 
+export interface TabItem<T extends string = string> {
+  value: T;
+  label: ComponentChildren;
+  leading?: ComponentChildren;
+  trailing?: ComponentChildren;
+  count?: number | string;
+  disabled?: boolean;
+  title?: string;
+}
+
+interface TabsProps<T extends string> {
+  items: Array<TabItem<T>>;
+  value: T;
+  onChange: (next: T) => void;
+  variant?: 'primary' | 'secondary';
+  ariaLabel: string;
+  class?: string;
+}
+
+export function Tabs<T extends string>({
+  items,
+  value,
+  onChange,
+  variant = 'primary',
+  ariaLabel,
+  class: className = '',
+}: TabsProps<T>) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const isPrimary = variant === 'primary';
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const activeEl = list.querySelector<HTMLElement>('[data-tab-active="true"]');
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      const reduced =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      activeEl.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        inline: 'nearest',
+        block: 'nearest',
+      });
+    }
+  }, [value, items.length]);
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const enabled = items.filter(item => !item.disabled);
+    if (enabled.length <= 1) return;
+    const curIdx = enabled.findIndex(item => item.value === value);
+    let nextIdx = curIdx < 0 ? 0 : curIdx;
+    if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % enabled.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + enabled.length) % enabled.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = enabled.length - 1;
+    e.preventDefault();
+    const nextItem = enabled[nextIdx];
+    if (!nextItem) return;
+    onChange(nextItem.value);
+    const list = listRef.current;
+    const targetBtn = list?.querySelector<HTMLElement>(`[data-tab-value="${CSS.escape(nextItem.value)}"]`);
+    targetBtn?.focus();
+  };
+
+  return (
+    <div
+      ref={listRef}
+      role="tablist"
+      aria-label={ariaLabel}
+      aria-orientation="horizontal"
+      onKeyDown={handleKeyDown}
+      class={`md-tabs-scroll flex items-stretch overflow-x-auto border-b ${
+        isPrimary ? 'border-outline-variant/75' : 'border-outline-variant/50'
+      } ${className}`}
+    >
+      {items.map(item => {
+        const selected = item.value === value;
+        const countText =
+          item.count !== undefined
+            ? typeof item.count === 'number'
+              ? item.count.toLocaleString()
+              : item.count
+            : null;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            disabled={item.disabled}
+            title={item.title}
+            data-tab-value={item.value}
+            data-tab-active={selected ? 'true' : undefined}
+            onClick={() => {
+              if (!item.disabled) onChange(item.value);
+            }}
+            class={`relative inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-offset-[-2px] ${
+              isPrimary
+                ? `h-11 px-3.5 text-[14px] hover:bg-on-surface/[0.05] ${
+                    selected ? 'font-semibold text-primary' : 'font-medium text-on-surface-variant hover:text-on-surface'
+                  }`
+                : `h-10 px-3.5 text-[13px] hover:bg-on-surface/[0.04] ${
+                    selected
+                      ? 'font-semibold text-on-surface'
+                      : 'font-medium text-on-surface-variant hover:text-on-surface'
+                  }`
+            }`}
+          >
+            <span class="relative inline-flex h-full items-center gap-1.5">
+              {item.leading}
+              <span>{item.label}</span>
+              {item.trailing}
+              {countText !== null && (
+                <span class="text-[11.5px] font-normal tabular-nums opacity-70">{countText}</span>
+              )}
+              {isPrimary && selected && (
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-primary"
+                />
+              )}
+            </span>
+            {!isPrimary && selected && (
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-primary"
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function LinearProgress({ value, max = 100, label }: { value: number; max?: number; label?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
