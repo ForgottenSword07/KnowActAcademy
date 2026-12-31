@@ -23,6 +23,7 @@ export type IconName =
   | 'calculate'
   | 'database'
   | 'download'
+  | 'installApp'
   | 'tune'
   | 'info'
   | 'sparkle'

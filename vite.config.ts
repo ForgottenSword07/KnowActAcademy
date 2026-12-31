@@ -31,6 +31,7 @@ const STATIC_PREFIXES = [
 
 const STATIC_FILES = new Set([
   '/config.json',
+  '/manifest.webmanifest',
   '/offline-manifest.json',
   '/favicon.ico',
   '/favicon-dark.ico',
@@ -42,6 +43,7 @@ const STATIC_FILES = new Set([
 
 const MIME_TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.gz': 'application/gzip',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',

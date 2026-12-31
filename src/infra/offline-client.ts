@@ -1,7 +1,56 @@
 import { appBaseURL, getAssetsBase, resolveAssetURL } from './app-base';
 
 export const offlineSupported = () =>
-  'serviceWorker' in navigator && 'caches' in globalThis && !!globalThis.crypto?.subtle;
+  typeof navigator !== 'undefined' &&
+  'serviceWorker' in navigator &&
+  'caches' in globalThis &&
+  !!globalThis.crypto?.subtle;
+
+function isVersionedWorkerVersion(version: string | null | undefined): version is string {
+  return /^[a-f0-9]{64}$/.test(version ?? '');
+}
+
+function workerVersion(worker: ServiceWorker | null | undefined): string {
+  if (!worker) return '';
+  try {
+    return new URL(worker.scriptURL).searchParams.get('version') || '';
+  } catch {
+    return '';
+  }
+}
+
+function hasVersionedWorker(registration: ServiceWorkerRegistration | null | undefined): boolean {
+  if (!registration) return false;
+  return [registration.active, registration.waiting, registration.installing].some(worker =>
+    isVersionedWorkerVersion(workerVersion(worker)),
+  );
+}
+
+function offlineWorker(registration: ServiceWorkerRegistration | null | undefined): ServiceWorker | null {
+  if (!registration) return null;
+  const active = registration.active;
+  if (isVersionedWorkerVersion(workerVersion(active))) return active;
+  const waiting = registration.waiting;
+  if (isVersionedWorkerVersion(workerVersion(waiting))) return waiting;
+  return active ?? waiting ?? null;
+}
+
+/**
+ * Register a lightweight fetch-capable service worker for PWA installability
+ * without downloading the (large) offline manifest. Opening the offline page
+ * upgrades the same scope to the versioned offline worker.
+ */
+export async function ensurePwaServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (!offlineSupported()) return null;
+  const base = appBaseURL();
+  let registration = await navigator.serviceWorker.getRegistration(base.href);
+  if (registration?.scope !== base.href) registration = undefined;
+  if (registration) return registration;
+  return navigator.serviceWorker.register(new URL('sw.js', base).href, {
+    scope: base.pathname,
+    updateViaCache: 'none',
+  });
+}
 
 export function workerRequest(
   worker: ServiceWorker | null,
@@ -37,17 +86,14 @@ export function workerRequest(
   });
 }
 
-async function waitForWorker(registration: ServiceWorkerRegistration): Promise<ServiceWorker> {
-  if (registration.waiting || registration.active) return (registration.waiting ?? registration.active)!;
-  const worker = registration.installing;
-  if (!worker) throw new Error('离线服务安装失败');
+async function waitForWorkerInstalled(worker: ServiceWorker): Promise<void> {
+  if (['installed', 'activated'].includes(worker.state)) return;
   await new Promise<void>((resolve, reject) => {
     const changed = () => {
       if (['installed', 'activated'].includes(worker.state)) {
         worker.removeEventListener('statechange', changed);
         resolve();
-      }
-      if (worker.state === 'redundant') {
+      } else if (worker.state === 'redundant') {
         worker.removeEventListener('statechange', changed);
         reject(new Error('离线版本安装失败，已下载内容仍保留'));
       }
@@ -55,6 +101,76 @@ async function waitForWorker(registration: ServiceWorkerRegistration): Promise<S
     worker.addEventListener('statechange', changed);
     changed();
   });
+}
+
+async function waitForVersionedWorker(
+  registration: ServiceWorkerRegistration,
+  version: string,
+): Promise<ServiceWorker> {
+  const findAny = () => {
+    for (const worker of [registration.waiting, registration.active, registration.installing]) {
+      if (worker && workerVersion(worker) === version) return worker;
+    }
+    return null;
+  };
+  let worker = findAny();
+  if (!worker) {
+    worker = await new Promise<ServiceWorker>((resolve, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        registration.removeEventListener('updatefound', onUpdate);
+      };
+      const attempt = () => {
+        const found = findAny();
+        if (!found) return false;
+        cleanup();
+        resolve(found);
+        return true;
+      };
+      const onUpdate = () => {
+        attempt();
+      };
+      timer = setTimeout(() => {
+        if (!attempt()) {
+          cleanup();
+          reject(new Error('离线服务安装失败'));
+        }
+      }, 30000);
+      registration.addEventListener('updatefound', onUpdate);
+      if (!attempt()) queueMicrotask(attempt);
+    });
+  }
+  await waitForWorkerInstalled(worker);
+  const active = registration.active;
+  if (worker.state === 'installed' && (!active || workerVersion(active) !== version)) {
+    if (active) {
+      try {
+        await workerRequest(worker, { type: 'activate' });
+      } catch {
+        /* The waiting worker can still serve requests; activation retries on reload. */
+      }
+    }
+    await new Promise<void>(resolve => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const cleanup = () => {
+        if (timer) clearTimeout(timer);
+        worker!.removeEventListener('statechange', changed);
+      };
+      const changed = () => {
+        if (worker!.state === 'activated' || worker!.state === 'redundant') {
+          cleanup();
+          resolve();
+        }
+      };
+      worker!.addEventListener('statechange', changed);
+      changed();
+      timer = setTimeout(() => {
+        cleanup();
+        resolve();
+      }, 5000);
+    });
+  }
   return worker;
 }
 
@@ -129,7 +245,7 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
   }
 
   async function status() {
-    const result = await workerRequest(registration?.active ?? registration?.waiting ?? null, { type: 'status' });
+    const result = await workerRequest(offlineWorker(registration), { type: 'status' });
     state.packages = result.packages;
     state.version = result.version;
   }
@@ -152,13 +268,13 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
       }
       registration = await navigator.serviceWorker.getRegistration(base.href);
       if (registration?.scope !== base.href) registration = undefined;
-      if (!registration) {
+      if (!registration || !hasVersionedWorker(registration)) {
         const data = await fetchManifest(true);
         registration = await navigator.serviceWorker.register(swScriptURL(data.version), {
           scope: base.pathname,
           updateViaCache: 'none',
         });
-        await waitForWorker(registration);
+        await waitForVersionedWorker(registration, data.version);
       }
       await status();
       state.manifest = await fetchManifest();
@@ -189,7 +305,7 @@ export function createOfflineManager(onChange: (kind: 'state' | 'progress') => v
     state.progress = null;
     onChange('state');
     try {
-      const worker = registration?.active ?? registration?.waiting ?? null;
+      const worker = offlineWorker(registration);
       if (type === 'download' && id) {
         const ids = (Array.isArray(id) ? id : [id]).filter(Boolean);
         if (!ids.length) return;

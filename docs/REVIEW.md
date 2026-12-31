@@ -3,6 +3,13 @@
 > **记录口径**：本文件仅记录**里程碑级变更**（跨模块新特性、架构/存储/同步变更、课程包导入、数据口径变化及验证基线）。日常缺陷修复、文案与单 commit UI 微调请直接查阅 `git log`。
 > 2026-11-17 及以前的旧版前端历史记录已归档至 [archive/REVIEW-legacy-2026.md](archive/REVIEW-legacy-2026.md)。
 
+## 2026-12-31 PWA 安装为 App 与原生安装提示
+
+- **PWA 与独立窗口**：新增 `dist/manifest.webmanifest`（`display: standalone`、相对 `start_url`/`scope`/`id: "./"` 兼容根路径与子路径）、192/512/maskable 图标及 `index.html` 的 iOS/Android standalone 元数据；`server.py`、`dist/_headers` 与 Vite 开发服务器补齐 `manifest.webmanifest` 的 MIME。
+- **轻量 Service Worker 与离线兼容**：`src/infra/pwa.ts` 启动时注册无版本参数的轻量 `sw.js` 以满足可安装性且不预下载离线清单；进入离线题库时 `src/infra/offline-client.ts` 检测并升级为版本化离线 Worker，`dist/sw.js` 兼容两种模式，`zhixing.offline.v1` 协议不变。
+- **安装页面与提示**：新增 `#/install`（`src/features/install/`）提供运行模式检测、一键安装、按设备手动步骤与「为何仍可能看到浏览器导航栏」说明；学习概览仅在 `beforeinstallprompt` 可用（Chromium 系可拉起浏览器原生安装对话框）且未安装/未关闭提示时显示与 AI 提示同款的可选安装卡片，iOS Safari 等不兼容平台不主动提示；关闭状态按路径存于 `localStorage['zhixing-install-prompt-dismissed:<path>']`。
+- **文档与验证**：同步 `README.md`、`README.en.md`、`AGENTS.md`、本文件与 `docs/FRONTEND_ARCHITECTURE.md`（顺带刷新过期的功能页数量 `15 → 19`、`_site` 文件数/体积 `120/10.65 MiB → 124/10.25 MiB` 与测试基线 `255→259`、`70→71`）；`npm run typecheck`、`npm test` **259 / 259**、`npm run test:python` **71 / 71**、`npm run build:pages`、`npm run build:split && npm run verify:split` 通过，并完成无头 Chromium 的根路径/子路径安装提示与离线 Worker 升级验证。
+
 ## 2026-12-31 品牌更新：知行Hub
 
 - 项目品牌由「知行学习」统一更新为「知行Hub」：页面标题、加载文案、导航栏、AI 系统提示词、关于页、404 页、同步后端与文档同步更名（历史归档与旧交付记录保留原名）。

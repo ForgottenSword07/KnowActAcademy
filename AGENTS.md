@@ -41,7 +41,8 @@ A commit is sealed — never amend, squash, fixup, or rebase into it — once an
 
 The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under `src/` is now the primary frontend. Legacy UI files without `src/` or unit-test references (56 files in `dist/`) and `.github/workflows/pages.yml` have been removed; only the `@legacy/*.mjs` modules still imported by `src/` (24 transitive files), unit tests (33 files), 3 Python-generated modules, and shared `dist/sw.js` remain.
 
-- **Main site (`_site/`)**: ~10.65 MiB (120 files), pure Vite frontend shell + `linear-engine/` + `vendor/` + `sw.js`, built in ~0.5s with zero Python dependencies via `npm run build:pages` for Cloudflare Pages Git auto-deployment.
+- **Main site (`_site/`)**: ~10.25 MiB (124 files), pure Vite frontend shell + `linear-engine/` + `vendor/` + `sw.js` + PWA `manifest.webmanifest`/icons, built in ~0.5s with zero Python dependencies via `npm run build:pages` for Cloudflare Pages Git auto-deployment.
+- **PWA / 安装为 App**: `dist/manifest.webmanifest` (`display: standalone`、相对 `start_url`/`scope` 兼容子路径) + `index.html` standalone 元数据提供可安装性；启动时 `src/infra/pwa.ts` 注册轻量 `sw.js`，进入离线题库时升级为版本化离线 Worker。`#/install` 提供安装页面与手动步骤，学习概览仅在浏览器通过 `beforeinstallprompt` 提供原生安装弹窗时才显示可选安装提示。
 - **External assets (`assets/` → `r2:assets-study/`)**: ~909.89 MiB (3,003 files across all 14 expandable data/media paths: `cet-content/`, `final-exam-source/`, `cet-papers/`, `knowledge-source/`, `data/`, `question-content/`, `figure-index/`, `figure-packs/`, `question-figures/`, `question-images/`, `course-pack-assets/`, `final-exams/`, `cet-notes/`, `offline-manifest.json`), served via `assetsBase` in `dist/config.json` (`https://assets-study.forgottensword.top`).
 - **Offline manifest (`zhixing.offline.v1`)**: `dist/sw.js` and `src/infra/offline-client.ts` fetch shell files from same-origin and chapter/data assets from `assetsBase` (with automatic same-origin fallback when `assetsBase` is empty).
 - **Git repository footprint**: heavy raw assets (`dist/cet-*`, `dist/question-figures/`, `dist/data/`, `dist/final-exams/`, `question-bank/`, `question-bank-markdown/`) are untracked via `.gitignore` (kept locally on disk for local data builds/tests), keeping Git tracked size at ~33.5 MiB.
@@ -50,7 +51,7 @@ The new Preact + TypeScript + Tailwind CSS v4 + Vite (MD3 tokens) frontend under
 
 | Path | Purpose |
 | --- | --- |
-| `dist/` | Shared static data, question bank assets, WASM linear engine, and legacy frontend |
+| `dist/` | Shared static data, question bank assets, WASM linear engine, legacy frontend, and PWA manifest/icons |
 | `src/` | New Preact + TS + Tailwind MD3 frontend (`registry/`, `shell/`, `design-system/`, `infra/`, `state/`, `domain/`, `features/`) |
 | `data/` | Bank indexes, audits, formula overrides; `data/packs/*` holds imported course packs |
 | `scripts/` | Build, static verification, question bank, and course pack scripts |

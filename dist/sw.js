@@ -2,12 +2,13 @@
 const base = new URL('./', self.location.href);
 const params = new URL(self.location.href).searchParams;
 const version = params.get('version');
+const hasVersion = /^[a-f0-9]{64}$/.test(version ?? '');
 const rawAssetsBase = params.get('assetsBase') || '';
 const assetBase = /^https?:\/\//i.test(rawAssetsBase) ? new URL(rawAssetsBase.replace(/\/+$/, '') + '/') : base;
 const DATA_PREFIXES = ['data/', 'question-content/', 'figure-index/', 'figure-packs/', 'question-figures/', 'question-images/', 'course-pack-assets/', 'final-exams/', 'cet-notes/'];
 const isDataPath = path => path === 'offline-manifest.json' || DATA_PREFIXES.some(p => path.startsWith(p));
 const prefix = 'zhixing-offline-v1:' + encodeURIComponent(base.pathname) + ':';
-const cacheName = prefix + version;
+const cacheName = prefix + (hasVersion ? version : 'pwa');
 const urlFor = path => new URL(path, isDataPath(path) ? assetBase : base).href;
 const manifestURL = urlFor('offline-manifest.json');
 let manifestPromise, busy = false;
@@ -82,7 +83,7 @@ async function download(ids, notify) {
   }
   return { version, packages:(await records(cache)).map(({ assets, ...row }) => row) };
 }
-self.addEventListener('install', event => event.waitUntil(manifest()));
+self.addEventListener('install', event => event.waitUntil(hasVersion ? manifest() : Promise.resolve()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 self.addEventListener('message', event => {
   if (!event.source?.url?.startsWith(base.href)) return;
@@ -92,6 +93,7 @@ self.addEventListener('message', event => {
     const { type, ids = [], id } = event.data ?? {};
     const notify = value => port.postMessage(value);
     if (type === 'activate') { await self.skipWaiting(); return { activated:true }; }
+    if (!hasVersion) throw new Error('离线服务尚未初始化，请检查更新');
     const cache = await caches.open(cacheName);
     if (type === 'status') {
       const all = [];
@@ -133,6 +135,10 @@ self.addEventListener('fetch', event => {
   const sameApp = url.origin === base.origin && url.pathname.startsWith(base.pathname);
   const sameAssets = assetBase.origin !== base.origin && url.origin === assetBase.origin && url.pathname.startsWith(assetBase.pathname);
   if (!sameApp && !sameAssets) return;
+  if (!hasVersion) {
+    if (sameApp && event.request.mode === 'navigate') event.respondWith(fetch(event.request));
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     const key = sameApp && url.pathname === base.pathname ? new URL('index.html', base).href : url.origin + url.pathname;

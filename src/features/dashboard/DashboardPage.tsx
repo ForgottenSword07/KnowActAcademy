@@ -19,7 +19,13 @@ import {
   setAiSetupPromptDismissed,
   useAiStatus,
 } from '@/infra/ai-config';
-import { setActiveSubject, updateStudyState, useAppState } from '@/state/store';
+import {
+  isInstallPromptDismissed,
+  promptPwaInstall,
+  setInstallPromptDismissed,
+  usePwaStatus,
+} from '@/infra/pwa';
+import { setActiveSubject, showToast, updateStudyState, useAppState } from '@/state/store';
 import type { FeaturePageProps } from '@/registry/types';
 
 export default function DashboardPage({ query, navigate }: FeaturePageProps) {
@@ -28,14 +34,40 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
   const aiStatus = useAiStatus();
   const [aiBannerClosed, setAiBannerClosed] = useState(() => isAiSetupPromptDismissed());
   const [aiDontShowAgain, setAiDontShowAgain] = useState(false);
+  const pwaStatus = usePwaStatus();
+  const [installBannerClosed, setInstallBannerClosed] = useState(() => isInstallPromptDismissed());
+  const [installDontShowAgain, setInstallDontShowAgain] = useState(false);
 
   const showAiSetupBanner = !aiStatus.configured && !aiBannerClosed;
+  // Only prompt when the browser exposes a native install dialog (beforeinstallprompt).
+  // Platforms without this API (iOS Safari, desktop Firefox, etc.) stay quiet and can still
+  // use the manual guide in #/install.
+  const showInstallBanner =
+    pwaStatus.canPrompt && !pwaStatus.standalone && !pwaStatus.installed && !installBannerClosed;
 
   const handleCloseAiBanner = () => {
     if (aiDontShowAgain) {
       setAiSetupPromptDismissed(true);
     }
     setAiBannerClosed(true);
+  };
+
+  const handleCloseInstallBanner = () => {
+    if (installDontShowAgain) {
+      setInstallPromptDismissed(true);
+    }
+    setInstallBannerClosed(true);
+  };
+
+  const handleInstallBannerAction = async () => {
+    const { outcome } = await promptPwaInstall();
+    if (outcome === 'accepted') {
+      showToast('已开始安装，请从主屏幕或桌面图标启动');
+    } else if (outcome === 'dismissed') {
+      showToast('已取消安装，可随时在「安装为 App」页面重试');
+    } else {
+      navigate('#/install');
+    }
   };
 
   const requestedSubject = query.get('subject');
@@ -139,6 +171,64 @@ export default function DashboardPage({ query, navigate }: FeaturePageProps) {
                   label="关闭提示"
                   size={18}
                   onClick={handleCloseAiBanner}
+                  class="!h-9 !w-9"
+                />
+              </span>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Optional Install-as-App Prompt (only when beforeinstallprompt provides a native install dialog) */}
+      {showInstallBanner && (
+        <Card
+          tone="low"
+          padding="sm"
+          class="flex flex-col gap-2.5 border-primary/35 bg-primary-container/20 !p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:!p-4"
+        >
+          <div class="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
+            <span class="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-container text-on-primary-container sm:h-8 sm:w-8 sm:rounded-xl">
+              <Icon name="installApp" size={16} />
+            </span>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[13.5px] font-semibold text-on-surface sm:text-[14px]">安装为 App（可选）</div>
+                <span class="sm:hidden -mr-1 -mt-1 shrink-0">
+                  <IconButton
+                    icon="close"
+                    label="关闭提示"
+                    size={16}
+                    onClick={handleCloseInstallBanner}
+                    class="!h-9 !w-9"
+                  />
+                </span>
+              </div>
+              <p class="text-[12px] leading-snug text-on-surface-variant sm:text-[12.5px]">
+                当前浏览器支持安装。点击「立即安装」打开浏览器原生安装对话框；从图标启动可隐藏浏览器导航栏，学习记录与网页版共享。
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pl-9 sm:shrink-0 sm:justify-end sm:gap-2.5 sm:pl-0">
+            <Button variant="tonal" size="sm" icon="installApp" onClick={() => void handleInstallBannerAction()}>
+              立即安装
+            </Button>
+            <div class="inline-flex items-center gap-1.5 sm:border-l sm:border-outline-variant/50 sm:pl-2">
+              <label class="inline-flex items-center gap-1.5 text-[12px] text-on-surface-variant cursor-pointer select-none whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={installDontShowAgain}
+                  onChange={e => setInstallDontShowAgain((e.target as HTMLInputElement).checked)}
+                  class="accent-primary cursor-pointer"
+                />
+                不再提示
+              </label>
+              <span class="hidden sm:inline-flex shrink-0">
+                <IconButton
+                  icon="close"
+                  label="关闭提示"
+                  size={18}
+                  onClick={handleCloseInstallBanner}
                   class="!h-9 !w-9"
                 />
               </span>

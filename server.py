@@ -16,6 +16,10 @@ class PreviewServer(ThreadingHTTPServer):
 
 class Handler(SimpleHTTPRequestHandler):
     prefix = ''
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        '.webmanifest': 'application/manifest+json',
+    }
 
     def do_GET(self):
         if self.rebase():

@@ -155,6 +155,14 @@ export function Icon({ name, size = 20, class: className = '' }: IconProps) {
           <path d="M5 19h14" />
         </svg>
       );
+    case 'installApp':
+      return (
+        <svg {...props}>
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+          <path d="M12 7v6.5m0 0l-2.4-2.4M12 13.5l2.4-2.4" />
+          <path d="M10 18.5h4" />
+        </svg>
+      );
     case 'tune':
       return (
         <svg {...props}>

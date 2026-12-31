@@ -19,6 +19,7 @@ const SHELL_FILES = [
   '404.html',
   '_headers',
   'config.json',
+  'manifest.webmanifest',
   'sw.js',
   'THIRD-PARTY-LICENSES.txt',
   'favicon.ico',

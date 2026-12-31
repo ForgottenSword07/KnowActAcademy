@@ -35,6 +35,7 @@ You can practice section by section alongside your classes, or take a chapter di
 | Look up formulas and examples | Use **Study Materials** (`#/knowledge`) for section knowledge cards and other course notes. |
 | Calculate semester GPA | Open **GPA Calculator** (`#/gpa`) and enter grades and credits. The new interface supports switching between **Northeastern University** and **Jinan University** policies. |
 | Optional BYOK AI assistant & generation | Configure your own OpenAI-compatible or Gemini API key in **AI Settings** (`#/ai-settings` under System) for streaming hints, grading, explanations, and variation questions, and use **AI 出题** (`#/ai-practice` under Tools) for topic/material-based generation with unanswered reveal and isolated single-question JSON import/export. |
+| Install as an app (optional) | Open **Install as App** (`#/install` under System) for device-specific steps, with one-tap install when supported. Launching from the home-screen/desktop icon hides browser navigation chrome and shares local progress with the web version; the dashboard only shows a dismissible prompt when the browser exposes the native install dialog. |
 
 ## First Practice Session
 
@@ -108,7 +109,7 @@ Open [http://127.0.0.1:4188](http://127.0.0.1:4188). The local server serves sta
 <details>
 <summary>Preview the new interface (in progress)</summary>
 
-A new interface built with Preact, TypeScript, Tailwind CSS v4, and Vite using Material Design 3 design tokens lives in `src/`. It has migrated 15 feature pages (including the GPA calculator with Northeastern University / Jinan University policy switching). The default `npm run build` still uses the legacy interface.
+A new interface built with Preact, TypeScript, Tailwind CSS v4, and Vite using Material Design 3 design tokens lives in `src/`. It has migrated 19 feature pages (including the GPA calculator with Northeastern University / Jinan University policy switching). The default `npm run build` still uses the legacy interface.
 
 ```sh
 npm run build        # generate static question bank data first

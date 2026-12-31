@@ -8,10 +8,10 @@
 | 维度 | 说明 |
 | --- | --- |
 | 主前端源码 | `src/`、根目录 `index.html` |
-| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `120` 文件 / `10.65 MiB`） |
+| 主站构建（Pages 自动部署） | `npm run build:pages`（~0.5s、零 Python，`_site/` 仅 `123` 文件 / `10.24 MiB`；`build:split` 含 `build-manifest.json` 共 `124` 文件 / `10.25 MiB`） |
 | 完整数据拆包与校验 | `npm run build:split` / `npm run verify:split`（`_site/` 轻壳 + `assets/` 全量数据） |
 | 外部数据与重资产（R2） | `assets/` → `r2:assets-study/`（共 `3,003` 文件 / `909.89 MiB`，覆盖全部 14 类可扩展数据与媒体路径） |
-| 运行时配置与离线协议 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；`dist/sw.js` 支持同源壳 + R2 数据混合离线缓存 |
+| 运行时配置与离线协议 | `dist/config.json` 中 `assetsBase`（`https://assets-study.forgottensword.top`）；`dist/sw.js` 支持同源壳 + R2 数据混合离线缓存；`dist/manifest.webmanifest` + `src/infra/pwa.ts` 提供 PWA 安装为 App（`#/install`） |
 | Git 跟踪体积 | 重资产已移出 Git 跟踪并写入 `.gitignore`（保留本地磁盘文件），Git 跟踪体积约 `33.5 MiB` |
 | 保留的旧模块 | `src/` 传递依赖的 24 个 `@legacy/*.mjs`、单测引用的 33 个 `.mjs`、3 个 Python 生成模块及 `dist/sw.js` |
 
@@ -32,7 +32,8 @@ flowchart LR
 - `npm run build:next` = `vite build && python3 scripts/build_static.py --web-dist .vite-dist`：
   - `vite.config.ts` 设置 `base: './'`、`publicDir: false`，输出到 `.vite-dist/`，JS/CSS 放在 `web-assets/`，避免与 `dist/assets/` 冲突。
   - `build_static.py --web-dist` 会删除 `dist/` 根目录下的 `.html/.css/.mjs/.js`（`sw.js` 除外），再复制 Vite 产物，并在 `build-manifest.json` 写入 `frontend: "vite"` 与 `webFiles`。
-  - `scripts/offline_manifest.py` 把 `web-assets/` 纳入离线 `shell`。
+  - `scripts/offline_manifest.py` 把 `web-assets/` 纳入离线 `shell`，并收录根目录 `manifest.webmanifest`。
+  - PWA 清单 `dist/manifest.webmanifest` 与图标 `dist/assets/brand/pwa-*.png` 随 `build_static.py` / `assemble_pages.mjs` 一并输出；`vite.config.ts` 在开发服务器中转发清单并设置 `application/manifest+json`，`server.py` 同样映射 `.webmanifest` MIME。
 - `npm run verify`：在 `frontend: "vite"` 模式下跳过 `dist/` 根目录前端文件的字节比对，但校验 `webFiles` 全部存在，并断言 `_site/` 中没有 `app.mjs`、`styles.css`、`glass-renderer.mjs`、`navigation-glass.*` 等旧前端文件。
 - 两种构建都写同一个 `_site/`，`npm run dev`（`server.py`）展示的是**最后一次构建**的那一套。
 
@@ -50,7 +51,7 @@ npm run build:web    # 只构建 .vite-dist/
 
 | 目录 | 职责 |
 | --- | --- |
-| `main.tsx` | 入口：加载偏好、存储、题库目录，挂载 `AppShell` |
+| `main.tsx` | 入口：加载偏好、存储、题库目录，调用 `initPwa()`（监听安装事件并注册轻量 Service Worker），挂载 `AppShell` |
 | `registry/` | `types.ts` 定义 `FeatureModule`；`index.ts` 是**唯一**的功能注册表 |
 | `shell/` | `AppShell`（MD3 自适应导航：Compact `< 768px` 底栏 + Modal `NavigationDrawer`、Medium `768–1023px` 88px Navigation Rail + Modal `NavigationDrawer`、Expanded `≥ 1024px` 可展开 Navigation Rail + 顶栏）、`NavigationDrawer`（左侧滑出抽屉，支持左滑关闭与分组徽标）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
 | `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`Tabs`、`Select` / `SearchableSelect`、`LinearProgress`、`CircularProgress`、`PageHeader`、`Dialog`、`Collapse`、`Disclosure`）；全站下拉选择统一采用页内 Portal 定位的 MD3 `Select`，不使用原生 `<select>` |
@@ -95,13 +96,20 @@ npm run build:web    # 只构建 .vite-dist/
 | 存储结构 | `src/infra/storage.ts` | `kv` + 追加写入的 `attempt:*` / `exam:*` 键、`version` 乐观锁、`BroadcastChannel` 多标签页冲突检测 |
 | 题目正文 | `src/infra/question-content.ts`、`src/infra/math-display.ts` | 分包按需加载、`materializeBank`、公式图深色反色（`data-invert-dark="true"`）、`prepareRichHtml`（避免多余的 `/api/question-*` 请求）、块级公式提升与算符归一化（`promoteDisplayMathHtml` / `enhanceMathExpression` + `renderMathIn` `preProcess` + `mathMode` / `compact` 守卫） |
 | 离线协议 | `src/infra/offline-client.ts`、`scripts/offline_manifest.py` | Service Worker 消息协议 `zhixing.offline.v1`；`offline-manifest.json` 章节项附带 `textbookId` / `textbookName`，`OfflinePage` 按「一级科目 Tabs + 二级教材 Tabs」分组并支持按下载状态筛选、章节搜索与整本教材一键离线（同时兼容未包含 `textbookId` 的旧清单，回退使用 `bank` 元数据补齐） |
+| PWA 安装为 App | `src/infra/pwa.ts`、`src/infra/offline-client.ts`、`dist/manifest.webmanifest`、`index.html`、`dist/sw.js` | 清单 `display: standalone`、`start_url`/`scope`/`id` 均为 `./`（兼容根路径与 `/repo/` 子路径）；入口启动时注册不带 `version` 的轻量 `sw.js`（提供 fetch 处理、不预下载离线清单），进入离线题库时升级为版本化离线 Worker；`beforeinstallprompt` 仅在浏览器提供原生安装对话框时显示学习概览提示，`appinstalled` / `display-mode: standalone` 隐藏提示；关闭状态存于 `localStorage['zhixing-install-prompt-dismissed:<path>']` |
 | 备份格式 | 数据与备份页 | 可导入 `local-neumathe.backup.v1`、`zhixing.backup.v2`、`zhixing.progress-backup.v1` |
 | GPA | `src/domain/gpa.ts` | 东北大学 5 分制，`localStorage['zhixing.gpa.v1']` |
 | 偏好 | `src/infra/preferences.ts` | 主题、字号、行距、减弱动效、每日目标 |
 
-## 5. 已迁移的功能（18 个）
+## 5. 已迁移的功能（19 个）
 
-`dashboard`（学习概览）、`practice`（刷题练习）、`compose`（自定义组题）、`spaced`（间隔复习）、`knowledge`（学习资料）、`review`（错题回顾）、`favorites`（我的收藏）、`final-exams`（历年真题）、`linear-practice`（线代随机练习，Go WASM Worker `linear-engine/worker.mjs`）、`cet`（英语四六级，复用 `formatCetPage`，独立懒加载 `cet-reader.css`）、`stats`（学习统计）、`gpa`（GPA 计算器）、`ai-practice`（AI 出题）、`offline`（离线题库）、`data`（数据与备份）、`ai-settings`（AI 设置）、`preferences`（偏好设置）、`about`（关于）。模拟考试独立模块已移除，其历史记录仍保留在 `state.exams` 以兼容备份与同步。
+`dashboard`（学习概览）、`practice`（刷题练习）、`compose`（自定义组题）、`spaced`（间隔复习）、`knowledge`（学习资料）、`review`（错题回顾）、`favorites`（我的收藏）、`final-exams`（历年真题）、`linear-practice`（线代随机练习，Go WASM Worker `linear-engine/worker.mjs`）、`cet`（英语四六级，复用 `formatCetPage`，独立懒加载 `cet-reader.css`）、`stats`（学习统计）、`gpa`（GPA 计算器）、`ai-practice`（AI 出题）、`offline`（离线题库）、`data`（数据与备份）、`ai-settings`（AI 设置）、`preferences`（偏好设置）、`install`（安装为 App）、`about`（关于）。模拟考试独立模块已移除，其历史记录仍保留在 `state.exams` 以兼容备份与同步。
+
+## 5.1 安装为 App（PWA）
+
+- **清单与元数据**：`dist/manifest.webmanifest` 使用 `display: standalone`、`start_url/scope/id: "./"`、192/512/maskable 图标，保证站点在根路径与子路径部署时都能以独立窗口启动；`index.html` 增加 `manifest` 链接与 `apple-mobile-web-app-capable` / `mobile-web-app-capable` 等 iOS/Android 元数据。
+- **Service Worker 双层模式**：`src/infra/pwa.ts` 的 `initPwa()` 在启动时通过 `ensurePwaServiceWorker()` 注册无版本参数的轻量 `sw.js`（满足 PWA 可安装性且不下载 1.7 MB 离线清单）；打开离线题库时 `createOfflineManager().ensure()` 检测到未版本化 Worker 后，自动升级并激活带 `?version=<sha256>` 的离线 Worker，原有 `zhixing.offline.v1` 协议保持不变。
+- **提示与页面**：学习概览仅在 `beforeinstallprompt` 可用（Chromium 系可拉起浏览器原生安装对话框）、未安装且未关闭提示时显示与 AI 提示同款的可选安装卡片，点击「立即安装」直接调用 `prompt()`；iOS Safari、桌面 Firefox 等无 `beforeinstallprompt` 的平台不主动提示，但侧栏「安装为 App」（`#/install`）仍提供运行模式检测、一键安装（可用时）、按设备手动步骤与「为何仍可能看到浏览器导航栏」说明。
 
 ## 6. 迁移缺口
 
@@ -138,11 +146,11 @@ npm run build:web    # 只构建 .vite-dist/
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 类型检查 | `npm run typecheck` | 通过 |
-| Node 单元测试 | `npm test` | 255 / 255 |
-| Python 单元测试 | `npm run test:python` | 70 / 70 |
-| Vite 构建 | `npm run build:web` | 入口 CSS 69.92 kB（gzip 12.07 kB），15 个功能页均为独立 chunk |
-| 静态校验 | `npm run build:split && npm run verify:split` | 10,900 题（含课程包 399 + 119 + 1069 + 888 题）、40,879 张共享插图、97 张课程包插图、52 份知识资料、454 份四六级资料、34 个 Vite 前端文件 |
-| 人工实测 | 桌面 1280×820、移动 390×844 | 15 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误 |
+| Node 单元测试 | `npm test` | 259 / 259 |
+| Python 单元测试 | `npm run test:python` | 71 / 71 |
+| Vite 构建 | `npm run build:web` | 入口 CSS 85.29 kB（gzip 14.10 kB），19 个功能页均为独立 chunk（安装页 11.90 kB / gzip 4.11 kB） |
+| 静态校验 | `npm run build:split && npm run verify:split` | 10,900 题（含课程包 399 + 119 + 1069 + 888 题）、40,879 张共享插图、97 张课程包插图、52 份知识资料、454 份四六级资料、35 个 Vite 前端文件 |
+| 人工实测 | 桌面 1280×820、移动 390×844 | 19 个功能页、深色公式反色、主题菜单、应用面板、移动底栏，控制台 0 错误；无头 Chromium 验证根路径与 `/test-repo/` 子路径的 manifest、SW 注册、安装提示显隐与离线 Worker 升级 |
 
 ---
 
