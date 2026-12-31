@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Button, Card, PageHeader, SegmentedButton } from '@/design-system/components';
+import { Button, Card, PageHeader, SearchableSelect, SegmentedButton } from '@/design-system/components';
 import { Icon } from '@/design-system/Icon';
 import { clearSavedExamSchool, normalizeFinalExamCatalog } from '@/domain/final-exams';
 import { clearSavedGpaPolicy, isSupportedGpaPolicy } from '@/domain/gpa';
@@ -67,8 +67,18 @@ export default function PreferencesPage() {
 
   const schoolOptions = useMemo(
     () => [
-      { value: '', label: '通用' },
-      ...schoolList.map(s => ({ value: s.id, label: s.name })),
+      {
+        value: '',
+        label: '通用',
+        description: '不预设学校',
+        keywords: ['default', 'all', '通用', '默认'],
+      },
+      ...schoolList.map(s => ({
+        value: s.id,
+        label: s.name,
+        description: s.shortName ? `${s.shortName} · ${s.id.toUpperCase()}` : s.id.toUpperCase(),
+        keywords: [s.id, s.shortName ?? ''],
+      })),
     ],
     [schoolList],
   );
@@ -192,27 +202,15 @@ export default function PreferencesPage() {
                 作为历年真题与 GPA 计算器的初始默认学校（仍可在模块内临时切换）
               </p>
             </div>
-            {schoolOptions.length <= 4 ? (
-              <SegmentedButton
-                ariaLabel="默认学校偏好"
-                value={settings.school}
-                onChange={handleSchoolChange}
-                options={schoolOptions}
-              />
-            ) : (
-              <select
-                aria-label="默认学校偏好"
-                value={settings.school}
-                onChange={e => handleSchoolChange((e.target as HTMLSelectElement).value)}
-                class="h-10 rounded-full border border-outline-variant bg-surface-lowest px-4 text-[13px] font-medium text-on-surface outline-none focus:border-primary"
-              >
-                {schoolOptions.map(opt => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            )}
+            <SearchableSelect
+              ariaLabel="默认学校偏好"
+              value={settings.school}
+              onChange={handleSchoolChange}
+              options={schoolOptions}
+              placeholder="选择学校"
+              searchPlaceholder="搜索学校名称、简称或代码…"
+              emptyText="未找到匹配的学校"
+            />
           </div>
           {settings.school && !isSupportedGpaPolicy(settings.school) && (
             <p class="text-[12px] text-on-surface-variant">

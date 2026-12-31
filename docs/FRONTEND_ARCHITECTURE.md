@@ -53,7 +53,7 @@ npm run build:web    # 只构建 .vite-dist/
 | `main.tsx` | 入口：加载偏好、存储、题库目录，挂载 `AppShell` |
 | `registry/` | `types.ts` 定义 `FeatureModule`；`index.ts` 是**唯一**的功能注册表 |
 | `shell/` | `AppShell`（桌面侧栏 + 移动 4 项底栏 + 顶栏）、`AppLauncherDialog`（左上角 `apps` 入口）、`SearchDialog`（`⌘K`）、`ThemeMenu`（跟随系统 / 浅色 / 深色）、`router.ts`（Hash 路由） |
-| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`Tabs`、`LinearProgress`、`PageHeader`、`Dialog`） |
+| `design-system/` | `Icon.tsx`（Material Icons）与 `components.tsx`（`Button`、`IconButton`、`Card`、`Chip`、`FilterChip`、`SegmentedButton`、`Tabs`、`SearchableSelect`、`LinearProgress`、`PageHeader`、`Dialog`） |
 | `styles/tokens.css` | MD3 Light/Dark 颜色角色、形状、阴影、动效，经 `@theme inline` 映射为 Tailwind 工具类；动效遵守 `prefers-reduced-motion` |
 | `infra/` | 与旧版兼容的基础设施（见第 4 节） |
 | `state/store.ts` | 全局状态（题库、学习记录、徽标计数） |

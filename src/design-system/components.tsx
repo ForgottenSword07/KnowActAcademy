@@ -457,6 +457,220 @@ export function Tabs<T extends string>({
   );
 }
 
+export interface SelectOption<T extends string = string> {
+  value: T;
+  label: string;
+  description?: string;
+  keywords?: string[];
+}
+
+interface SearchableSelectProps<T extends string> {
+  options: Array<SelectOption<T>>;
+  value: T;
+  onChange: (next: T) => void;
+  ariaLabel: string;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  class?: string;
+}
+
+export function SearchableSelect<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  placeholder = '请选择',
+  searchPlaceholder = '搜索选项…',
+  emptyText = '无匹配结果',
+  class: className = '',
+}: SearchableSelectProps<T>) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const selectedOption = options.find(opt => opt.value === value);
+
+  const filteredOptions = (() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter(opt => {
+      if (opt.label.toLowerCase().includes(q)) return true;
+      if (opt.value.toLowerCase().includes(q)) return true;
+      if (opt.description?.toLowerCase().includes(q)) return true;
+      return (opt.keywords ?? []).some(k => k && k.toLowerCase().includes(q));
+    });
+  })();
+
+  useEffect(() => {
+    if (!open) return;
+    setHighlightIdx(0);
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    const handlePointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (highlightIdx >= filteredOptions.length) {
+      setHighlightIdx(Math.max(0, filteredOptions.length - 1));
+    }
+  }, [filteredOptions.length, highlightIdx]);
+
+  const closeMenu = (restoreFocus = false) => {
+    setOpen(false);
+    setQuery('');
+    if (restoreFocus) triggerRef.current?.focus();
+  };
+
+  const commitOption = (opt: SelectOption<T>) => {
+    onChange(opt.value);
+    closeMenu(true);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMenu(true);
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+      } else if (filteredOptions.length > 0) {
+        setHighlightIdx(prev => (prev + 1) % filteredOptions.length);
+      }
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (open && filteredOptions.length > 0) {
+        setHighlightIdx(prev => (prev - 1 + filteredOptions.length) % filteredOptions.length);
+      }
+      return;
+    }
+    if (e.key === 'Enter' && open) {
+      e.preventDefault();
+      const target = filteredOptions[highlightIdx];
+      if (target) commitOption(target);
+    }
+  };
+
+  return (
+    <div ref={rootRef} class={`relative inline-block w-full sm:w-64 ${className}`} onKeyDown={handleKeyDown}>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => {
+          if (open) closeMenu();
+          else setOpen(true);
+        }}
+        class={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border bg-surface-lowest px-3.5 text-left text-[13.5px] font-medium text-on-surface transition-colors cursor-pointer ${
+          open ? 'border-primary ring-1 ring-primary/25' : 'border-outline-variant hover:border-outline'
+        }`}
+      >
+        <span class="min-w-0 truncate">{selectedOption ? selectedOption.label : placeholder}</span>
+        <Icon
+          name="chevronDown"
+          size={18}
+          class={`shrink-0 text-on-surface-variant transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div class="absolute left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-xl border border-outline-variant/70 bg-surface-high shadow-lg">
+          <div class="border-b border-outline-variant/50 p-2">
+            <div class="relative flex items-center">
+              <Icon
+                name="search"
+                size={16}
+                class="pointer-events-none absolute left-2.5 text-on-surface-variant"
+              />
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
+                aria-label={searchPlaceholder}
+                placeholder={searchPlaceholder}
+                onInput={e => {
+                  setQuery((e.target as HTMLInputElement).value);
+                  setHighlightIdx(0);
+                }}
+                class="h-8 w-full rounded-lg border border-outline-variant/70 bg-surface-lowest pl-8 pr-7 text-[12.5px] text-on-surface outline-none placeholder:text-on-surface-variant/70 focus:border-primary"
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="清空搜索"
+                  onClick={() => {
+                    setQuery('');
+                    inputRef.current?.focus();
+                  }}
+                  class="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container cursor-pointer"
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div role="listbox" aria-label={ariaLabel} class="max-h-60 overflow-y-auto py-1">
+            {filteredOptions.length === 0 ? (
+              <div class="px-3 py-4 text-center text-[12.5px] text-on-surface-variant">{emptyText}</div>
+            ) : (
+              filteredOptions.map((opt, idx) => {
+                const selected = opt.value === value;
+                const highlighted = idx === highlightIdx;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onMouseEnter={() => setHighlightIdx(idx)}
+                    onClick={() => commitOption(opt)}
+                    class={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-secondary-container/80 font-medium text-on-secondary-container'
+                        : highlighted
+                          ? 'bg-surface-container-highest text-on-surface'
+                          : 'text-on-surface hover:bg-surface-container-highest'
+                    }`}
+                  >
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate">{opt.label}</span>
+                      {opt.description && (
+                        <span class="block truncate text-[11px] font-normal opacity-75">{opt.description}</span>
+                      )}
+                    </span>
+                    {selected && <Icon name="check" size={16} class="shrink-0 text-primary" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LinearProgress({ value, max = 100, label }: { value: number; max?: number; label?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
