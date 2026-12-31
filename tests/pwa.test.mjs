@@ -116,6 +116,16 @@ test('pwa: beforeinstallprompt enables one-tap install and appinstalled updates 
   delete globalThis.window;
 });
 
+test('pwa: standalone mode contains scrolling to disable pull-to-refresh', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(rootDir, 'src/styles/tokens.css'), 'utf8');
+  assert.match(html, /dataset\.standalone = standalone \? '1' : '0'/);
+  assert.match(css, /@media \(display-mode: standalone\)/);
+  assert.match(css, /html\[data-standalone='1'\] #app/);
+  assert.match(css, /overscroll-behavior-y: none/);
+  assert.match(css, /overflow-y: auto/);
+});
+
 test('pwa: manifest is standalone, subpath-safe, and references existing icons', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist/manifest.webmanifest'), 'utf8'));
   assert.equal(manifest.display, 'standalone');

@@ -64,6 +64,13 @@
         document.documentElement.dataset.theme = resolved;
         document.documentElement.dataset.motion = reduced ? 'reduced' : 'full';
         document.documentElement.style.colorScheme = resolved;
+        const standalone =
+          (typeof matchMedia === 'function' &&
+            (matchMedia('(display-mode: standalone)').matches ||
+              matchMedia('(display-mode: fullscreen)').matches ||
+              matchMedia('(display-mode: window-controls-overlay)').matches)) ||
+          navigator.standalone === true;
+        document.documentElement.dataset.standalone = standalone ? '1' : '0';
         let surface = dark ? '#111318' : '#f8f9ff';
         if (saved.colorTokens && saved.colorTokensTheme === resolved && typeof saved.colorTokens === 'object') {
           for (const [k, v] of Object.entries(saved.colorTokens)) {

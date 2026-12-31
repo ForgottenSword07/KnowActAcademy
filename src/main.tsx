@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import './styles/tokens.css';
 import { installGlobalRipple } from './design-system/ripple';
-import { initPwa } from './infra/pwa';
+import { initPwa, isStandaloneMode } from './infra/pwa';
 import { bootstrapApp, useAppState } from './state/store';
 import { matchFeature } from './registry';
 import type { FeaturePageProps } from './registry/types';
@@ -178,4 +178,34 @@ if (mount) {
   installGlobalRipple();
   window.__zhixingMounted = true;
   render(<App />, mount);
+}
+
+// Belt-and-suspenders for installed windows: block the native pull-to-refresh
+// gesture when the app scroller is already at the top.
+if (isStandaloneMode()) {
+  const scroller = document.getElementById('app') ?? document.scrollingElement;
+  let startX = 0;
+  let startY = 0;
+  document.addEventListener(
+    'touchstart',
+    event => {
+      if (event.touches.length !== 1) return;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    'touchmove',
+    event => {
+      if (event.touches.length !== 1 || !scroller) return;
+      const dx = event.touches[0].clientX - startX;
+      const dy = event.touches[0].clientY - startY;
+      const atTop = (scroller as HTMLElement).scrollTop <= 0;
+      if (atTop && dy > 0 && Math.abs(dy) > Math.abs(dx)) {
+        event.preventDefault();
+      }
+    },
+    { passive: false },
+  );
 }

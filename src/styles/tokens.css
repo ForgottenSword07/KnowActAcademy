@@ -242,6 +242,40 @@
     outline: 2px solid var(--md-primary);
     outline-offset: 2px;
   }
+
+  /* Installed/standalone windows: keep scrolling inside #app so the native
+     pull-to-refresh gesture cannot trigger on the document root. */
+  @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: window-controls-overlay) {
+    html,
+    body {
+      height: 100dvh;
+      min-height: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: none;
+    }
+  }
+
+  html[data-standalone='1'],
+  html[data-standalone='1'] body {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html[data-standalone='1'] #app {
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+  }
 }
 
 /* Restrained MD3e micro-interactions (pure CSS, strictly honors reduced motion) */

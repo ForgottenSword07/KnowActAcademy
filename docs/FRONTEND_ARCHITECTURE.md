@@ -146,7 +146,7 @@ npm run build:web    # 只构建 .vite-dist/
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 类型检查 | `npm run typecheck` | 通过 |
-| Node 单元测试 | `npm test` | 259 / 259 |
+| Node 单元测试 | `npm test` | 260 / 260 |
 | Python 单元测试 | `npm run test:python` | 71 / 71 |
 | Vite 构建 | `npm run build:web` | 入口 CSS 85.29 kB（gzip 14.10 kB），19 个功能页均为独立 chunk（安装页 11.90 kB / gzip 4.11 kB） |
 | 静态校验 | `npm run build:split && npm run verify:split` | 10,900 题（含课程包 399 + 119 + 1069 + 888 题）、40,879 张共享插图、97 张课程包插图、52 份知识资料、454 份四六级资料、35 个 Vite 前端文件 |
@@ -243,4 +243,4 @@ npm run build:web    # 只构建 .vite-dist/
   - Medium（`768–1023px`）：隐藏底栏，左侧常驻 `88px` MD3 Navigation Rail（`56×32px` 激活胶囊 + 图标 + 下方短标签 + 角标徽章），点击顶栏菜单按钮可展开完整 `NavigationDrawer`。
   - Expanded（`≥ 1024px`）：现代可展开 MD3 Navigation Rail，支持在 `88px` Navigation Rail 与 `256px` 展开抽屉视图间通过 `menu` / `menuOpen` 平滑切换，隐藏导航滚动条占位以避免激活胶囊偏移。
 - **选择控件（`ChoiceOptionList` / `FilterChip` / `ToggleSwitch`）**：单选圆点、复选/筛选勾选图标使用 `.md-check-pop` 弹性缩放入场；开关滑块采用 `--md-motion-spring` 弹簧曲线。
-- **响应式布局适配**：`AppShell` 按 MD3 窗口尺寸分层（`px-4 md:px-6 lg:px-8`），配合 `viewport-fit=cover` 为顶栏预留 `env(safe-area-inset-top)`、为侧栏预留上下安全区，并为移动底栏与 Snackbar 预留 `env(safe-area-inset-bottom)` 安全区（深色模式下底色随 `bg-surface` / `bg-surface-container` 延伸至系统导航栏区域）；`Card` 与 `Dialog` 在小屏收窄内边距；`SegmentedButton` 换行时采用 `rounded-[22px] sm:rounded-full` 避免圆角裁切；`body` 启用 `overflow-x: clip` 防止横向滚动条且不影响 `position: sticky`，并在 `html` / `body` 全局设置 `overscroll-behavior-y: none` 禁用移动端顶部下拉刷新（属于全局基础样式，不放在安装为 App 模块）；统计 14 天柱图、AI 出题参数网格、面包屑及筛选输入框均针对窄屏做了弹性折行与防挤压处理。
+- **响应式布局适配**：`AppShell` 按 MD3 窗口尺寸分层（`px-4 md:px-6 lg:px-8`），配合 `viewport-fit=cover` 为顶栏预留 `env(safe-area-inset-top)`、为侧栏预留上下安全区，并为移动底栏与 Snackbar 预留 `env(safe-area-inset-bottom)` 安全区（深色模式下底色随 `bg-surface` / `bg-surface-container` 延伸至系统导航栏区域）；`Card` 与 `Dialog` 在小屏收窄内边距；`SegmentedButton` 换行时采用 `rounded-[22px] sm:rounded-full` 避免圆角裁切；`body` 启用 `overflow-x: clip` 防止横向滚动条且不影响 `position: sticky`，并在 `html` / `body` 全局设置 `overscroll-behavior-y: none`；独立安装模式（`display-mode: standalone/fullscreen/window-controls-overlay` 或 `html[data-standalone='1']`）进一步把文档根设为 `overflow: hidden`，改由 `#app` 内部滚动并设置 `overscroll-behavior-y: none`，配合 `main.tsx` 的顶部下拉 touch 守卫禁用原生下拉刷新（属于全局基础样式/入口，不放在安装为 App 模块）；统计 14 天柱图、AI 出题参数网格、面包屑及筛选输入框均针对窄屏做了弹性折行与防挤压处理。
